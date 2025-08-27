@@ -1,0 +1,87 @@
+﻿<UserControl x:Class="SimpleSuperBIN_472.View.UserControls.SteeringWheelPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:SimpleSuperBIN_472.View.UserControls"
+             mc:Ignorable="d" 
+             d:DesignHeight="50" d:DesignWidth="50">
+    <UserControl.Resources>
+        <PathGeometry x:Key="QuarterRingPathData"
+                  Figures="M -17.6777,-17.6777 A 25,25 0 0 1 17.6777,-17.6777 L 10.6066,-10.6066 A 15,15 0 0 0 -10.6066,-10.6066 Z" />
+        <PathGeometry x:Key="UpArrowPathData" Figures="M 0,-16.9 L -3.5,-11.9 L 3.5,-11.9 Z" />
+        <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type RadioButton}">
+            <Grid Width="40" Height="20" ClipToBounds="False">
+                <Path x:Name="ButtonRingPath" Margin="18 -1 0 0"
+                  Data="{StaticResource QuarterRingPathData}"
+                  Fill="{StaticResource BrushBlue-3}"
+                  Stroke="Transparent"
+                  StrokeThickness="{Binding Path=BorderThickness, RelativeSource={RelativeSource TemplatedParent}}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Path x:Name="ButtonArrowPath" Margin="4 -12 0 0"
+                  Data="{StaticResource UpArrowPathData}"
+                  Fill="{StaticResource BrushWhite}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Stretch="None"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="{StaticResource BrushBlue-2}" />
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushWhite}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushBlack}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="QuarterRingRadioButtonStyle" TargetType="{x:Type RadioButton}">
+            <Setter Property="Template" Value="{StaticResource QuarterRingButtonTemplate}" />
+            <Setter Property="Width" Value="50"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Viewbox Stretch="Uniform">
+            <Canvas Width="50" Height="50">
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Up"/>
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Right">
+                    <RadioButton.RenderTransform>
+                        <RotateTransform Angle="90"/>
+                    </RadioButton.RenderTransform>
+                </RadioButton>
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Down">
+                    <RadioButton.RenderTransform>
+                        <RotateTransform Angle="180"/>
+                    </RadioButton.RenderTransform>
+                </RadioButton>
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Left">
+                    <RadioButton.RenderTransform>
+                        <RotateTransform Angle="-90"/>
+                    </RadioButton.RenderTransform>
+                </RadioButton>
+                <TextBox Text="XY" Width="28" Height="28" IsHitTestVisible="False" IsReadOnly="True"
+                     BorderThickness="0" Background="Transparent" Foreground="{StaticResource BrushWhite}"
+                     TextAlignment="Center" VerticalContentAlignment="Center"
+                     Canvas.Left="11" Canvas.Top="11"/>
+
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Up" Canvas.Left="50"/>
+                <RadioButton Style="{StaticResource QuarterRingRadioButtonStyle}" ToolTip="Down" Canvas.Left="50">
+                    <RadioButton.RenderTransform>
+                        <RotateTransform Angle="180"/>
+                    </RadioButton.RenderTransform>
+                </RadioButton>
+                <TextBox Text="XY" Width="28" Height="28" IsHitTestVisible="False" IsReadOnly="True"
+                     BorderThickness="0" Background="Transparent" Foreground="{StaticResource BrushWhite}"
+                     TextAlignment="Center" VerticalContentAlignment="Center"
+                     Canvas.Left="11" Canvas.Top="11"/>
+            </Canvas>
+        </Viewbox>
+    </Grid>
+</UserControl>

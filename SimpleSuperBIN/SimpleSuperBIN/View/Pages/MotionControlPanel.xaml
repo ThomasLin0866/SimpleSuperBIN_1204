@@ -1,0 +1,75 @@
+﻿<UserControl x:Class="SimpleSuperBIN.View.Pages.MotionControlPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:SimpleSuperBIN.View.Pages"
+             mc:Ignorable="d" 
+             xmlns:framework="clr-namespace:SimpleSuperBIN.Framework" 
+             xmlns:controls="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
+             d:DesignHeight="450" d:DesignWidth="800"
+             Background="{StaticResource BrushBlue-2}"
+             ToolTip="MotionPage">
+    <UserControl.Resources>
+        <Style TargetType="{x:Type TextBlock}">
+            <Setter Property="Background" Value="{StaticResource BrushBlue-2}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Border Grid.Row="0" Grid.Column="0">
+        </Border>
+        <DataGrid ToolTip="Position" Grid.Row="0" Grid.Column="0"
+                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" AutoGenerateColumns="False"
+                  ItemsSource="{Binding MPTDatas}"
+                  SelectedItem="{Binding MotionPositionSelectedItem}"
+                  SelectedIndex="{Binding MotionPositionSelectIndex}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="位置名稱" Binding="{Binding Position_Name}" Width="2*"/>
+                <DataGridTextColumn Header="Axis 1(mm)" Binding="{Binding Axis_1}" Width="Auto"/>
+                <DataGridTextColumn Header="Axis 2(mm)" Binding="{Binding Axis_2}" Width="Auto"/>
+                <DataGridTextColumn Header="Label 1" Binding="{Binding Note_1}" Width="Auto"/>
+                <DataGridTextColumn Header="Label 2" Binding="{Binding Note_2}" Width="Auto"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel ToolTip="Move to" Grid.Row="0" Grid.Column="1">
+            <Button Command="{Binding SelectPageTypeCommand}"
+                        CommandParameter="{Binding MotionPositionSelectIndex}"
+                        framework:ButtonImageExtension.OffImageSource="{StaticResource MtTarget_off}"
+                        framework:ButtonImageExtension.OnImageSource="{StaticResource MtTarget_on}"
+                        framework:ButtonImageExtension.DisabledImageSource="{StaticResource MtTarget_off}"
+                        Margin="4"
+                        Style="{StaticResource ImageOnlyButtonStyle}">
+            </Button>
+            <Button Content="Set"
+                        Margin="4"
+                        Style="{StaticResource GlobalButtonStyle}"/>
+        </StackPanel>
+        <StackPanel ToolTip="Status" Grid.Row="1" Grid.Column="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <controls:AxisUserControl DataContext="{Binding AxisXControlViewModel}" Grid.Column="0" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisY0ControlViewModel}" Grid.Column="1" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisY1ControlViewModel}" Grid.Column="2" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisZControlViewModel}" Grid.Column="3" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisRControlViewModel}" Grid.Column="4" ClipToBounds="True"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

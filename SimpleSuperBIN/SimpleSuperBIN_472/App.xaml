@@ -1,0 +1,18 @@
+﻿<Application x:Class="SimpleSuperBIN_472.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SimpleSuperBIN_472"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Win_SuperBBase_DLL;component/Theme/Colors.xaml"/>
+                <ResourceDictionary Source="/Win_SuperBBase_DLL;component/Theme/Images.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Win_SuperBBase_DLL;component/Theme/Images.xaml"/>
+                <ResourceDictionary Source="/Win_SuperBBase_DLL;component/Framework/FrameworkStyle.xaml"/>
+                <ResourceDictionary Source="/Theme/Images/Images.xaml" />
+                <ResourceDictionary Source="/Theme/ToggleSwitch.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

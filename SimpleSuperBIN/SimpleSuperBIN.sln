@@ -1,0 +1,49 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35931.197
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_ACSController_472", "..\..\Win_ACSController\Win_ACSController\Win_ACSController_472\Win_ACSController_472.csproj", "{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperBIN_472", "SimpleSuperBIN_472\SimpleSuperBIN_472.csproj", "{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_DLL", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj", "{7E134B00-34E6-42FB-95F3-3055E6A9006C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_DXFConverter_DLL", "..\..\Win_DXFConverter\Win_DXFConverter\Win_DXFConverter_DLL\Win_DXFConverter_DLL.csproj", "{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_IOController_DLL", "..\..\Win_IOController\Win_IOController\Win_IOController_DLL\Win_IOController_DLL.csproj", "{F0D109C1-3B00-410C-B3C5-C572371B3390}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E8829807-1B73-4EED-A25B-7600F3EA7451}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,690 @@
+﻿<Window x:Class="SimpleSuperBIN_472.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SimpleSuperBIN_472"
+        xmlns:pgTypes="clr-namespace:SimpleSuperBIN_472.Enum"
+        xmlns:pages="clr-namespace:SimpleSuperBIN_472.View.Pages"
+        xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
+        xmlns:controls="clr-namespace:SimpleSuperBIN_472.View.UserControls"
+        xmlns:ACS_controls="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
+        xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
+        mc:Ignorable="d" Background="{StaticResource BrushBlue-3}"
+        Title="MainWindow" Height="Auto" Width="1600">
+    <Window.Resources>
+        <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
+            <BulletDecorator Cursor="Hand">
+                <Grid Background="Transparent">
+                    <Image x:Name="PART_Image"
+                       Stretch="Uniform"
+                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                       Source="{Binding Path=(framework:RadioButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Grid>
+            </BulletDecorator>
+
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Image" Property="Source"
+                        Value="{Binding Path=(framework:RadioButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Image" Property="Source"
+                        Value="{Binding Path=(framework:RadioButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyRadioButtonStyle" TargetType="{x:Type RadioButton}">
+            <Setter Property="Template" Value="{StaticResource ImageOnlyRadioButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <ControlTemplate x:Key="ImageTextRadioButtonTemplate" TargetType="{x:Type RadioButton}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="RadioButtonStyle" TargetType="{x:Type RadioButton}">
+            <Setter Property="Template" Value="{StaticResource ImageTextRadioButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <ControlTemplate x:Key="MainCheckBoxTemplate" TargetType="{x:Type CheckBox}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="BorderBox"
+                        Width="24" Height="24"
+                        CornerRadius="4"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="2"
+                        Background="{TemplateBinding Background}"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                    <Image x:Name="PART_Check"
+                           Source="{StaticResource CheckIconDrawingImageForPressed}"
+                           Width="18" Height="18"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+                </Border>
+                <TextBlock Text="{TemplateBinding Content}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{TemplateBinding Foreground}"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Check" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="BorderBox" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="BorderBox" Property="BorderBrush" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="MainCheckBoxStyle" TargetType="{x:Type CheckBox}">
+            <Setter Property="Template" Value="{StaticResource MainCheckBoxTemplate}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid ToolTip="Title" Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Height="45" Grid.Column="0" Orientation="Horizontal">
+                <TextBlock Text="SUPERB" Foreground="{StaticResource BrushBlue-1}" FontSize="40" FontWeight="Bold" Height="44"/>
+                <TextBlock Text="CON" Foreground="{StaticResource BrushGray-10}" FontSize="40" FontWeight="Bold" Height="44"/>
+            </StackPanel>
+            <controls:ClockControl HorizontalAlignment="Right" Grid.Column="1"/>
+        </Grid>
+        <Grid ToolTip="MainBar" Grid.Row="1" Background="{StaticResource BrushBlue-2}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Name="spPageType"
+                        Orientation="Horizontal" Margin="2 0" Grid.Column="0">
+                <RadioButton Command="{Binding LoginWindowCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.User}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource User_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource User_on}"
+                             GroupName="PageTypeGroup" Margin="2" IsChecked="True"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Home}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Home_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Home_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Engineer}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Eng_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Eng_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.DXF}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Dxf_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Dxf_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.MarkOut}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Markout_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Markout_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Analysis}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Analysis_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Analysis_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{Binding SecondPageConnection}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Log_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Log_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{Binding SecondPageConnection}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Error_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Error_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Status}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Status_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Status_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Process_Program}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Process_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Process_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.DataBase}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource DataBase_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource DataBase_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{Binding SecondPageConnection}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource IO_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource IO_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{Binding SecondPageConnection}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Manual_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Manual_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding OnCloseApplicationCommand}"
+                             CommandParameter="{Binding SecondPageConnection}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Exit_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Exit_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+            </StackPanel>
+            <StackPanel Name="spAlertTower"
+                        Orientation="Vertical" Margin="0 2" Grid.Column="2">
+                <!--<CheckBox IsChecked="{Binding IsRedLightOn}"
+                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
+                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Red-On}"
+                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Red-Off}">
+                </CheckBox>
+                <CheckBox IsChecked="{Binding IsYellowLightOn}"
+                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
+                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Yellow-On}"
+                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Yellow-Off}">
+                </CheckBox>
+                <CheckBox IsChecked="{Binding IsGreenLightOn}"
+                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
+                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Green-On}"
+                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Green-Off}">
+                </CheckBox>-->
+            </StackPanel>
+        </Grid>
+        <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex}">
+                <TabControl.Resources>
+                    <Style TargetType="{x:Type TabItem}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Style>
+                </TabControl.Resources>
+                <TabItem ToolTip="Home">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Image Source="{StaticResource RGBImageBackground}" VerticalAlignment="Top" Grid.Column="0"/>
+                            <StackPanel Grid.Column="1">
+                                
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Engineer">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0">
+                                    <RadioButton Command="{Binding StageCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}" Content="STAGE" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding CameraCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Camera}" Content="CAMERA" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding LaserCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}" Content="LASER" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding PointSensorCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}" Content="POINT SENSOR" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding PowerMeterCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.PowerMeter}" Content="POWER METER" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding DigitalIOCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.DIO}" Content="DIGITAL IO" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding Mapping2DCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}" Content="2D MAPPING" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2">
+                                    <Button Command="{Binding SetAndSaveCommand}" Content="SET &amp; SAVE" Width="150" Height="50"/>
+                                    <Button Command="{Binding SaveAsCommand}" Content="SAVE AS" Width="150" Height="50"/>
+                                    <Button Command="{Binding DeleteCommand}" Content="DELETE" Width="150" Height="50"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Grid.Column="1">
+                                
+                            </Grid>
+                            <Grid Grid.Column="2">
+                                <StackPanel>
+                                    <CheckBox Content="CCD Preview" IsChecked="False" Margin="8 4"/>
+                                    <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
+                                    <ACS_controls:MotionUserControl />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="DXF">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <Grid Height="32">
+                                    <TextBlock Text="{Binding DxfFilePath}" Margin="2"/>
+                                </Grid>
+                                <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" x:Name="dxfControlorg" Width="640" Height="360"/>
+                                
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="8 4">
+                                <Button Command="{Binding LoadDXFFileCommand}" Width="126" Height="49" HorizontalAlignment="Left"
+                                        Content="Load DXF"
+                                        framework:ButtonImageExtension.OffImageSource="{StaticResource DownloadIconDrawingImageForDisabled}"
+                                        framework:ButtonImageExtension.OnImageSource="{StaticResource DownloadIconDrawingImageForPressed}"
+                                        framework:ButtonImageExtension.DisabledImageSource="{StaticResource DownloadIconDrawingImageForDisabled}"/>
+                                <Button Command="{Binding AddToChuckCommand}" Width="126" Height="49" HorizontalAlignment="Left"
+                                        Content="Add To Chuck"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Border CornerRadius="8" Height="200" Background="{StaticResource BrushBlue-3}"/>
+                                
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Markout">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <!-- Markout 內容 -->
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Analysis">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <!-- Analysis 內容 -->
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Log">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <!-- Log 內容 -->
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Error">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <!-- Error 內容 -->
+                        </Grid>
+                    </Border>
+                </TabItem>
+                <TabItem ToolTip="Status">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <!-- Status 內容 -->
+                        </Grid>
+                    </Border>
+                </TabItem>
+            </TabControl>
+        </Grid>
+        <Grid Visibility="Collapsed" ToolTip="MainWorkspace" Grid.Row="2" Background="{StaticResource BrushBlue-2}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Frame ToolTip="MainPages" Grid.Column="0"/>
+            <Grid ToolTip="MainPages" Grid.Column="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel ToolTip="EngType" Grid.Column="0" Width="120">
+                    <!--<RadioButton Command="{Binding SelectEngTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:SubPageEnum.MotionController}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource MotionControl_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource MotionControl_on}"
+                             GroupName="EngTypeGroup" Margin="2" IsChecked="True"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                    <RadioButton Command="{Binding SelectEngTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:SubPageEnum.Camera}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Camera_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Camera_on}"
+                             GroupName="EngTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                    <RadioButton Command="{Binding SelectEngTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:SubPageEnum}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Laser_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Laser_on}"
+                             GroupName="EngTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                    <RadioButton Command="{Binding SelectEngTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:SubPageEnum.Canvas}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Canvas_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Canvas_on}"
+                             GroupName="EngTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>-->
+                </StackPanel>
+                <TabControl SelectedIndex="{Binding SelectedEngTypeIndex, Mode=TwoWay,FallbackValue=0}" Grid.Column="1"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                            Height="600"
+                            BorderThickness="0" Cursor="">
+                    <TabControl.Resources>
+                        <Style TargetType="{x:Type TabItem}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Style>
+                    </TabControl.Resources>
+                    <TabItem>
+                        <!--<pages:MotionControlPanel DataContext="{Binding MotionControlPanelModel}"/>-->
+                    </TabItem>
+                    <TabItem>
+                        <!--<pages:LaserPage DataContext="{Binding LaserPageModel}"/>-->
+                    </TabItem>
+                    <TabItem>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <!--<pages:LaserPage Grid.Column="0" Grid.Row="0" x:Name="laserItems"/>-->
+                        </Grid>
+                    </TabItem>
+                    <TabItem>
+                        <!--<pages:CanvasPage x:Name="canvasItems" DataContext="{Binding CanvasPageModel}"/>-->
+                    </TabItem>
+                </TabControl>
+                <StackPanel Grid.Column="1" Grid.Row="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                    <!--<Button Content="Save As" Style="{StaticResource GlobalButtonStyle}" Width="100" Height="50" Margin="4"/>
+                    <Button Content="Set and Save" Style="{StaticResource GlobalButtonStyle}" Width="100" Height="50" Margin="4"/>-->
+                </StackPanel>
+                <StackPanel ToolTip="Motion" Grid.Column="2">
+                    <Grid ToolTip="JOG"
+                        Margin="4" Width="300" Height="150">
+                        <Viewbox>
+                            <ACS_controls:MotionUserControl x:Name="ctrlJog" MotionType="Jog"/>
+                        </Viewbox>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="Speed (mm/s)"
+                                 Width="126" Height="30"/>
+                        <TextBox Text="{Binding SpeedStage,FallbackValue=30}"
+                                 Width="126" Height="30"/>
+                    </StackPanel>
+                    <Grid ToolTip="Step"
+                        Margin="4" Width="300" Height="150">
+                        <Viewbox>
+                            <ACS_controls:MotionUserControl x:Name="ctrlStep" MotionType="Step"/>
+                        </Viewbox>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Text="Step (mm)"
+                                 Width="126" Height="30"/>
+                        <TextBox Text="{Binding StepStage,StringFormat={}{0:F3},FallbackValue=1.000}"
+                                 Width="126" Height="30"/>
+                    </StackPanel>
+                    <StackPanel ToolTip="Current Position" Margin="4 12">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="Current Pos X"
+                                 Width="126" Height="30"/>
+                            <TextBox Text="{Binding MotionControlPanelModel.AxisX.ReferencePosition}" TextAlignment="Right"
+                                 Width="126" Height="30"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="Current Pos Y0"
+                                 Width="126" Height="30"/>
+                            <TextBox Text="{Binding MotionControlPanelModel.AxisY0.ReferencePosition}" TextAlignment="Right"
+                                 Width="126" Height="30"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="Current Pos Y1"
+                                 Width="126" Height="30"/>
+                            <TextBox Text="{Binding MotionControlPanelModel.AxisY1.ReferencePosition}" TextAlignment="Right"
+                                 Width="126" Height="30"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="Current Pos Z"
+                                 Width="126" Height="30"/>
+                            <TextBox Text="{Binding MotionControlPanelModel.AxisZ.ReferencePosition}" TextAlignment="Right"
+                                 Width="126" Height="30"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock Text="Current Pos R"
+                                 Width="126" Height="30"/>
+                            <TextBox Text="{Binding MotionControlPanelModel.AxisR.ReferencePosition}" TextAlignment="Right"
+                                 Width="126" Height="30"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel ToolTip="">
+                        <!--<Button Command="{Binding HomeStageCommand}"
+                                HorizontalAlignment="Right"
+                                framework:ButtonImageExtension.OffImageSource="{StaticResource HomeStage_off}"
+                                framework:ButtonImageExtension.OnImageSource="{StaticResource HomeStage_on}"
+                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource HomeStage_off}"
+                                Margin="4"
+                                Style="{StaticResource ImageOnlyButtonStyle}">
+                        </Button>
+                        <Button Command="{Binding StopStageCommand}"
+                                HorizontalAlignment="Right"
+                                framework:ButtonImageExtension.OffImageSource="{StaticResource StopStage_off}"
+                                framework:ButtonImageExtension.OnImageSource="{StaticResource StopStage_on}"
+                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource StopStage_off}"
+                                Margin="4"
+                                Style="{StaticResource ImageOnlyButtonStyle}">
+                        </Button>-->
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <Grid ToolTip="Logs" Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <ListBox ToolTip="Proc List"
+                         Grid.Row="0" Width="500" Height="360"
+                         Background="{StaticResource BrushBlack}"
+                         Foreground="{StaticResource BrushYellow-1}"
+                         x:Name="listBox_EngineerLog"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         HorizontalContentAlignment="Stretch">
+                    <!--ItemsSource="{Binding ElementName=MyMainWindow, Path=LogMessages}"-->
+
+                </ListBox>
+                <DataGrid ToolTip="LoggerLatest" Grid.Row="1" Width="500">
+
+                </DataGrid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
