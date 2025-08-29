@@ -1,4 +1,9 @@
-﻿namespace SimpleSuperBIN_472.Enum
+﻿using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+
+namespace SimpleSuperBIN_472.Enum
 {
     public enum PageEnum
     {
@@ -19,6 +24,20 @@
         Total = 14
     }
 
+    public class PageToBoolConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value != null && value.ToString() == parameter.ToString();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if ((bool)value)
+                return System.Enum.Parse(typeof(PageEnum), parameter.ToString());
+            return Binding.DoNothing;
+        }
+    }
     public enum EngSubPageEnum
     {
         MotionController,
@@ -31,5 +50,34 @@
         DIO,
         Mappting2D,
         Total = 9
+    }
+
+    public class EngSubPageToBoolConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value != null && value.ToString() == parameter.ToString();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if ((bool)value)
+                return System.Enum.Parse(typeof(EngSubPageEnum), parameter.ToString());
+            return Binding.DoNothing;
+        }
+    }
+
+    public class EngSubPageToToVisibilityConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            bool isMatch = value != null && value.ToString() == parameter.ToString();
+            return isMatch ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

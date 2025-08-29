@@ -20,7 +20,7 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
             // 初始化計時器
             _timer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(100) // 每 100 毫秒更新一次，以顯示 .s (十分之一秒)
+                Interval = TimeSpan.FromMilliseconds(33) // 每 100 毫秒更新一次，以顯示 .s (十分之一秒)
             };
             _timer.Tick += Timer_Tick;
             _timer.Start();

@@ -95,6 +95,12 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private PageEnum _SelectedPage = PageEnum.Home;
+        public PageEnum SelectedPage { get => _SelectedPage; set { _SelectedPage = value; OnPropertyChanged(nameof(SelectedPage)); } }
+
+        private EngSubPageEnum _SelectedEngSubPage = EngSubPageEnum.MotionController;
+        public EngSubPageEnum SelectedEngSubPage { get => _SelectedEngSubPage; set { _SelectedEngSubPage = value; OnPropertyChanged(nameof(SelectedEngSubPage)); } }
+
         private void LoadDXFFile()
         {
             DXFVM.DrawThick = 0.1;
@@ -117,6 +123,8 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand SetACSAxesCommand { get; }
         public RelayCommand GetACSPL_LCICommand { get; }
         public RelayCommand SelectPageTypeCommand { get; }
+
+        public RelayCommand LaserCommand { get; }
 
         #endregion
     }

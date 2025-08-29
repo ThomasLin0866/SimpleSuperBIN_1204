@@ -218,6 +218,10 @@
       <Project>{f0d109c1-3b00-410c-b3c5-c572371b3390}</Project>
       <Name>Win_IOController_DLL</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_LaserControl\Win_LaserControl\Win_LaserControl\Win_LaserControl.csproj">
+      <Project>{a6e570e1-5194-4aa2-a35f-e5493892a374}</Project>
+      <Name>Win_LaserControl</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj">
       <Project>{7e134b00-34e6-42fb-95f3-3055e6a9006c}</Project>
       <Name>Win_SuperBBase_DLL</Name>
