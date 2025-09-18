@@ -10,6 +10,8 @@ using Win_SuperBBase_DLL.ViewModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using SimpleSuperBIN_472.Enum;
 using System.Drawing.Printing;
+using SimpleSuperBIN_472.ViewModel.ControlModel;
+using Win_VisionControl_DLL.ViewModel;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -19,10 +21,60 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public MainWindowViewModel()
         {
+            InitializeCommands();
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
             DXFVM.ControlHeight = 180;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
+
+            VisionControlVM = new VisionUserControlModel();
+            VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
+            VisionControlVM.Connect();
+
+            AlertTowerUserControlModel = new AlertTowerControlModel();
+            AlertTowerUserControlModel.StateCode = 0; // 初始狀態
+            ClockControlModel = new ClockControlModel();
+            ClockControlModel.Initial();
+        }
+
+        private void VisionControlVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case "IsConnected":
+                    // 連線狀態改變時的處理
+                    if (VisionControlVM.IsConnected)
+                    {
+                        VisionControlVM.Grab();
+                        AlertTowerUserControlModel.StateCode = 1;
+                    }
+                    else
+                    {
+                        Task.Run(() =>
+                        {
+                            AlertTowerUserControlModel.StateCode = 4;
+                        });
+                    }
+                    break;
+            }
+        }
+
+        private double _VisionZoom = 1.0;
+        public double VisionZoom
+        {
+            get => _VisionZoom;
+            set
+            {
+                if (_VisionZoom != value)
+                {
+                    _VisionZoom = value;
+                    OnPropertyChanged(nameof(VisionZoom));
+                }
+            }
+        }
+
+        private void InitializeCommands()
+        {
             ZoomInCommand = new RelayCommand(_ => DXFVM.ZoomAtCenter(1.1));
             ZoomOutCommand = new RelayCommand(_ => DXFVM.ZoomAtCenter(1 / 1.1));
             LoadCommand = new RelayCommand(_ => DXFVM.LoadDxfFile());
@@ -37,9 +89,35 @@ namespace SimpleSuperBIN_472.ViewModel
             GetACSPL_LCICommand = new RelayCommand(_ => MessageBox.Show(TempText = DXFVM.ACSPL_LCI_GetCodeString(ACSPL_Converter.Enum_ACSPL_Converter_Mode.PULSE, 0.002f, 5), "ACSPL_LCI"));
             SelectPageTypeCommand = new RelayCommand(_ =>
             {
-                if (_ is PageEnum page) 
+                if (_ is PageEnum page)
                 {
                     SelectPageType(page);
+                }
+            });
+            AlertTowerTestCommand = new RelayCommand(_ =>
+            {
+                Task.Run(() =>
+                {
+                    // 測試 Alert Tower 狀態變化
+                    var states = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7 };
+                    foreach (var state in states)
+                    {
+                        AlertTowerUserControlModel.StateCode = state;
+                        System.Threading.Thread.Sleep(1000); // 暫停半秒以觀察變化
+                    }
+                });
+            });
+            VisionLiveCommand = new RelayCommand(_ => VisionControlVM.StartAcquisition());
+            VisionGrabCommand = new RelayCommand(_ => VisionControlVM.Grab());
+            VisionStopCommand = new RelayCommand(_ => VisionControlVM.StopAcquisition());
+            VisionZoomCommand = new RelayCommand(_ =>
+            {
+                if (_ is string direction)
+                {
+                    if (direction == "In")
+                        VisionZoom *= 1.1;
+                    else if (direction == "Out")
+                        VisionZoom /= 1.1;
                 }
             });
         }
@@ -57,10 +135,33 @@ namespace SimpleSuperBIN_472.ViewModel
         private string _TempText = string.Empty;
         private int _TabMainSelectedIndex = 0;
         private string _DxfFilePath = "";
+        private AlertTowerControlModel _AlertTowerUserControlModel = new AlertTowerControlModel();
+        private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
+        private VisionUserControlModel _VisionControlVM;
 
         #endregion
 
         #region Properties
+
+        public AlertTowerControlModel AlertTowerUserControlModel
+        {
+            get => _AlertTowerUserControlModel;
+            set
+            {
+                _AlertTowerUserControlModel = value;
+                OnPropertyChanged(nameof(AlertTowerUserControlModel));
+            }
+        }
+
+        public ClockControlModel ClockControlModel
+        {
+            get => _ClockClockUserControlModel;
+            set
+            {
+                _ClockClockUserControlModel = value;
+                OnPropertyChanged(nameof(ClockControlModel));
+            }
+        }
 
         public DxfCanvasUserControlModel DXFVM
         {
@@ -69,6 +170,16 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _DXFVM = value;
                 OnPropertyChanged(nameof(DXFVM));
+            }
+        }
+
+        public VisionUserControlModel VisionControlVM
+        {
+            get => _VisionControlVM;
+            set
+            {
+                _VisionControlVM = value;
+                OnPropertyChanged(nameof(VisionControlVM));
             }
         }
 
@@ -112,19 +223,26 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region Commands
 
-        public RelayCommand ZoomInCommand { get; }
-        public RelayCommand ZoomOutCommand { get; }
-        public RelayCommand LoadCommand { get; }
-        public RelayCommand LoadDXFFileCommand { get; }
-        public RelayCommand SaveCommand { get; }
-        public RelayCommand ResetViewCommand { get; }
-        public RelayCommand SpotLightCommand { get; }
-        public RelayCommand IntersectionCommand { get; }
-        public RelayCommand SetACSAxesCommand { get; }
-        public RelayCommand GetACSPL_LCICommand { get; }
-        public RelayCommand SelectPageTypeCommand { get; }
+        public RelayCommand ZoomInCommand { get; private set; }
+        public RelayCommand ZoomOutCommand { get; private set; }
+        public RelayCommand LoadCommand { get; private set; }
+        public RelayCommand LoadDXFFileCommand { get; private set; }
+        public RelayCommand SaveCommand { get; private set; }
+        public RelayCommand ResetViewCommand { get; private set; }
+        public RelayCommand SpotLightCommand { get; private set; }
+        public RelayCommand IntersectionCommand { get; private set; }
+        public RelayCommand SetACSAxesCommand { get; private set; }
+        public RelayCommand GetACSPL_LCICommand { get; private set; }
+        public RelayCommand SelectPageTypeCommand { get; private set; }
 
-        public RelayCommand LaserCommand { get; }
+        public RelayCommand LaserCommand { get; private set; }
+
+        public RelayCommand AlertTowerTestCommand { get; private set; }
+
+        public RelayCommand VisionLiveCommand { get; private set; }
+        public RelayCommand VisionGrabCommand { get; private set; }
+        public RelayCommand VisionStopCommand { get; private set; }
+        public RelayCommand VisionZoomCommand { get; private set; }
 
         #endregion
     }

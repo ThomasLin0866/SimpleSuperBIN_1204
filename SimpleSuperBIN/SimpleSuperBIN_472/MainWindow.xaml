@@ -11,6 +11,7 @@
         xmlns:ACS_controls="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
         xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
         xmlns:laser="clr-namespace:Win_LaserControl.View;assembly=Win_LaserControl"
+        xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
         mc:Ignorable="d" Background="{StaticResource BrushBlue-3}"
         Title="MainWindow" Height="Auto" Width="1600">
     <Window.Resources>
@@ -247,12 +248,14 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Height="45" Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="SUPERB" Foreground="{StaticResource BrushBlue-1}" FontSize="40" FontWeight="Bold" Height="44"/>
                 <TextBlock Text="CON" Foreground="{StaticResource BrushGray-10}" FontSize="40" FontWeight="Bold" Height="44"/>
             </StackPanel>
-            <controls:ClockControl HorizontalAlignment="Right" Grid.Column="1"/>
+            <controls:AlertTowerUserControl DataContext="{Binding AlertTowerUserControlModel}" HorizontalAlignment="Right" Grid.Column="1" Margin="0 0 8 0"/>
+            <controls:ClockControl DataContext="{Binding ClockControlModel}" HorizontalAlignment="Right" Grid.Column="2"/>
         </Grid>
         <Grid ToolTip="MainBar" Grid.Row="1" Background="{StaticResource BrushBlue-2}">
             <Grid.ColumnDefinitions>
@@ -363,24 +366,6 @@
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
             </StackPanel>
-            <StackPanel Name="spAlertTower"
-                        Orientation="Vertical" Margin="0 2" Grid.Column="2">
-                <!--<CheckBox IsChecked="{Binding IsRedLightOn}"
-                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
-                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Red-On}"
-                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Red-Off}">
-                </CheckBox>
-                <CheckBox IsChecked="{Binding IsYellowLightOn}"
-                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
-                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Yellow-On}"
-                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Yellow-Off}">
-                </CheckBox>
-                <CheckBox IsChecked="{Binding IsGreenLightOn}"
-                    Style="{StaticResource AlertTowerLightCheckBoxStyle}"
-                    framework:AlertTowerControl.CheckedBackgroundColor="{StaticResource BrushAlert-Green-On}"
-                    framework:AlertTowerControl.UnCheckedBackgroundColor="{StaticResource BrushAlert-Green-Off}">
-                </CheckBox>-->
-            </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
             <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=0}">
@@ -397,7 +382,24 @@
                                 <ColumnDefinition Width="600"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Image Source="{StaticResource RGBImageBackground}" VerticalAlignment="Top" Grid.Column="0"/>
+                            <StackPanel Grid.Column="0">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
+                                    <vc:VisionUserControl DataContext="{Binding VisionControlVM}">
+                                        <vc:VisionUserControl.LayoutTransform>
+                                            <ScaleTransform ScaleX="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}" 
+                                                            ScaleY="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        </vc:VisionUserControl.LayoutTransform>
+                                    </vc:VisionUserControl>
+                                </ScrollViewer>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Command="{Binding VisionLiveCommand}" Content="Live" Width="126" Height="50"/>
+                                    <Button Command="{Binding VisionGrabCommand}" Content="Grab" Width="126" Height="50"/>
+                                    <Button Command="{Binding VisionStopCommand}" Content="Stop" Width="126" Height="50"/>
+                                    <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Content="ZoomIn" Width="126" Height="50"/>
+                                    <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Content="ZoomOut" Width="126" Height="50"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <!--<Image Source="{StaticResource RGBImageBackground}" VerticalAlignment="Top" Grid.Column="0"/>-->
                             <StackPanel Grid.Column="1">
                                 <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200">
                                     

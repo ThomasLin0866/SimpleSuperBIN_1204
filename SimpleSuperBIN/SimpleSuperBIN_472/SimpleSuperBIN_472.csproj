@@ -36,6 +36,26 @@
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\x64\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <DebugType>full</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>true</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+    <OutputPath>bin\x64\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <Optimize>true</Optimize>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>true</Prefer32Bit>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="ACS.SPiiPlusNET">
       <HintPath>..\..\..\..\..\..\..\Program Files (x86)\ACS Motion Control\SPiiPlus ADK Suite v3.13.01\SPiiPlus .NET Library\ACS.SPiiPlusNET.dll</HintPath>
@@ -96,6 +116,7 @@
     </ApplicationDefinition>
     <Compile Include="Event\IOMessage.cs" />
     <Compile Include="Event\LogMessage.cs" />
+    <Compile Include="FlowControl\FlowControl.cs" />
     <Compile Include="Framework\AlertTowerControl.cs" />
     <Compile Include="Framework\ButtonTemplateExtension.cs" />
     <Compile Include="Framework\FlatButtonExtension.cs" />
@@ -111,6 +132,7 @@
     <Compile Include="Interface\IConnectionSelection.cs" />
     <Compile Include="Interface\IPageSelection.cs" />
     <Compile Include="ViewModel\CanvasPageModel.cs" />
+    <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
@@ -126,6 +148,9 @@
     </Compile>
     <Compile Include="View\Pages\MotionControlPanel.xaml.cs">
       <DependentUpon>MotionControlPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="View\UserControls\AlertTowerUserControl.xaml.cs">
+      <DependentUpon>AlertTowerUserControl.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\UserControls\ClockControl.xaml.cs">
       <DependentUpon>ClockControl.xaml</DependentUpon>
@@ -166,6 +191,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="View\Pages\MotionControlPanel.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\UserControls\AlertTowerUserControl.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -225,6 +254,10 @@
     <ProjectReference Include="..\..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj">
       <Project>{7e134b00-34e6-42fb-95f3-3055e6a9006c}</Project>
       <Name>Win_SuperBBase_DLL</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_VisionControl\Win_VisionControl\Win_VisionControl_DLL\Win_VisionControl_DLL.csproj">
+      <Project>{4a6a9e48-add5-4bab-9932-ae86fcd20c6b}</Project>
+      <Name>Win_VisionControl_DLL</Name>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>

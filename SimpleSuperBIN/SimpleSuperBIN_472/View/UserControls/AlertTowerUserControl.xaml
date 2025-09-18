@@ -1,0 +1,97 @@
+﻿<UserControl x:Class="SimpleSuperBIN_472.View.UserControls.AlertTowerUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:SimpleSuperBIN_472.View.UserControls"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <!-- 紅燈樣式 -->
+        <Style x:Key="RedLightCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
+								 Stroke="DarkRed" StrokeThickness="2"
+								 Fill="{StaticResource BrushAlert-Red-Off}"/>
+                            <TextBlock Text="Red" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsRedLightVisible}" Value="True">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Red-On}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsRedLightVisible}" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Red-Off}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- 黃燈樣式 -->
+        <Style x:Key="YellowLightCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
+								 Stroke="Goldenrod" StrokeThickness="2"
+								 Fill="{StaticResource BrushAlert-Yellow-Off}"/>
+                            <TextBlock Text="Yellow" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsYellowLightVisible}" Value="True">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Yellow-On}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsYellowLightVisible}" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Yellow-Off}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- 綠燈樣式 -->
+        <Style x:Key="GreenLightCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
+								 Stroke="DarkGreen" StrokeThickness="2"
+								 Fill="{StaticResource BrushAlert-Green-Off}"/>
+                            <TextBlock Text="Green" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsGreenLightVisible}" Value="True">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Green-On}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsGreenLightVisible}" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Green-Off}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Orientation="Vertical" HorizontalAlignment="Left" Margin="8">
+        <CheckBox Style="{StaticResource RedLightCheckBoxStyle}" IsChecked="{Binding IsRedLightOn}"/>
+        <CheckBox Style="{StaticResource YellowLightCheckBoxStyle}" IsChecked="{Binding IsYellowLightOn}"/>
+        <CheckBox Style="{StaticResource GreenLightCheckBoxStyle}" IsChecked="{Binding IsGreenLightOn}"/>
+    </StackPanel>
+
+</UserControl>

@@ -38,6 +38,7 @@ namespace SimpleSuperBIN_472.Enum
             return Binding.DoNothing;
         }
     }
+
     public enum EngSubPageEnum
     {
         MotionController,
