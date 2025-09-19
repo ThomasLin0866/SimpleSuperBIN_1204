@@ -531,9 +531,16 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Width="400" Background="Transparent">
-                                        <Image Source="{StaticResource RGBImageBackground}">
-
-                                        </Image>
+                                        <StackPanel Grid.Column="0">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
+                                                <vc:VisionUserControl DataContext="{Binding VisionControlVM}">
+                                                    <vc:VisionUserControl.LayoutTransform>
+                                                        <ScaleTransform ScaleX="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}" 
+                                                            ScaleY="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                    </vc:VisionUserControl.LayoutTransform>
+                                                </vc:VisionUserControl>
+                                            </ScrollViewer>
+                                        </StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -548,11 +555,12 @@
                                         </Grid>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
-                                        <Button Command="{Binding DeleteCommand}" Content="ZoomFit" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="ZoomIN" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="ZoomOUT" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="SNAP" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="SAVE" Width="150" Height="50"/>
+                                        <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Content="Zoom In" Width="100" Height="40"/>
+                                        <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Content="Zoom Out" Width="100" Height="40"/>
+                                        <Button Command="{Binding VisionGrabCommand}" Content="SNAP" Width="100" Height="40"/>
+                                        <Button Command="{Binding VisionLiveCommand}" Content="LIVE" Width="100" Height="40"/>
+                                        <Button Command="{Binding VisionStopCommand}" Content="STOP" Width="100" Height="40"/>
+                                        <Button Command="{Binding VisionSaveCommand}" Content="SAVE" Width="100" Height="40"/>
                                     </StackPanel>
                                 </Grid>
                                 <Grid Visibility="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToToVisibilityConverter},ConverterParameter=Laser,FallbackValue=Collapsed}">

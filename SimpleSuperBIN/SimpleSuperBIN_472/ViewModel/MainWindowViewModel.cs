@@ -120,6 +120,10 @@ namespace SimpleSuperBIN_472.ViewModel
                         VisionZoom /= 1.1;
                 }
             });
+            VisionSaveCommand = new RelayCommand(_ =>
+            {
+                VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
+            });
         }
 
         private void DXFVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -243,6 +247,7 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand VisionGrabCommand { get; private set; }
         public RelayCommand VisionStopCommand { get; private set; }
         public RelayCommand VisionZoomCommand { get; private set; }
+        public RelayCommand VisionSaveCommand { get; private set; }
 
         #endregion
     }
