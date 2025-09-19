@@ -12,7 +12,7 @@ namespace SimpleSuperBIN_472
         {
             InitializeComponent();
             this.DataContext = new MainWindowViewModel();
-            var t = typeof(SimpleSuperBIN_472.Enum.PageEnum);
+            //var t = typeof(SimpleSuperBIN_DLL.Enum.PageEnum);
         }
     }
 }

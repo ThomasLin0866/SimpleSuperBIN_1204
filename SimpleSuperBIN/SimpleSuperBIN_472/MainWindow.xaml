@@ -4,15 +4,20 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SimpleSuperBIN_472"
-        xmlns:pgTypes="clr-namespace:SimpleSuperBIN_472.Enum"
+        xmlns:pgTypes="clr-namespace:SimpleSuperBIN_DLL.Enum;assembly=SimpleSuperBIN_DLL"
         xmlns:pages="clr-namespace:SimpleSuperBIN_472.View.Pages"
         xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
         xmlns:controls="clr-namespace:SimpleSuperBIN_472.View.UserControls"
+        xmlns:vm="clr-namespace:SimpleSuperBIN_472.ViewModel"
         xmlns:ACS_controls="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
         xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
         xmlns:laser="clr-namespace:Win_LaserControl.View;assembly=Win_LaserControl"
         xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
         mc:Ignorable="d" Background="{StaticResource BrushBlue-3}"
+        xmlns:theme="clr-namespace:Win_SuperBBase_DLL.Theme;assembly=Win_SuperBBase_DLL"
+        xmlns:vm_Vision="clr-namespace:Win_VisionControl_DLL.ViewModel;assembly=Win_VisionControl_DLL"
+        xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
+        xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         Title="MainWindow" Height="Auto" Width="1600">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -234,9 +239,7 @@
             <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
         </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
-        <pgTypes:PageToBoolConverter x:Key="PageToBoolConverter"/>
-        <pgTypes:EngSubPageToBoolConverter x:Key="EngSubPageToBoolConverter"/>
-        <pgTypes:EngSubPageToToVisibilityConverter x:Key="EngSubPageToToVisibilityConverter"/>
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -383,21 +386,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
-                                    <vc:VisionUserControl DataContext="{Binding VisionControlVM}">
-                                        <vc:VisionUserControl.LayoutTransform>
-                                            <ScaleTransform ScaleX="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}" 
-                                                            ScaleY="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                        </vc:VisionUserControl.LayoutTransform>
-                                    </vc:VisionUserControl>
-                                </ScrollViewer>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Command="{Binding VisionLiveCommand}" Content="Live" Width="126" Height="50"/>
-                                    <Button Command="{Binding VisionGrabCommand}" Content="Grab" Width="126" Height="50"/>
-                                    <Button Command="{Binding VisionStopCommand}" Content="Stop" Width="126" Height="50"/>
-                                    <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Content="ZoomIn" Width="126" Height="50"/>
-                                    <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Content="ZoomOut" Width="126" Height="50"/>
-                                </StackPanel>
+                                <pages:CameraPage DataContext="{Binding VisionControlVM}"/>
                             </StackPanel>
                             <!--<Image Source="{StaticResource RGBImageBackground}" VerticalAlignment="Top" Grid.Column="0"/>-->
                             <StackPanel Grid.Column="1">
@@ -418,6 +407,10 @@
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}"/>
+                                </StackPanel>
+
+                                <StackPanel Width="600" Height="Auto">
+                                    <theme:IconGalleryUserControl/>
                                 </StackPanel>
                             </StackPanel>
                             <Grid Grid.Column="2">
@@ -470,13 +463,11 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <StackPanel Grid.Row="0">
-                                    <RadioButton Command="{Binding StageCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=MotionController}" Content="STAGE" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding CameraCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Camera}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=Camera}" Content="CAMERA" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding LaserCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=Laser}" Content="LASER" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding PointSensorCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=PointSensor}" IsEnabled="False" Content="POINT SENSOR" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding PowerMeterCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.PowerMeter}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=PowerMeter}" Content="POWER METER" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding DigitalIOCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.DIO}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=DIO}" Content="DIGITAL IO" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton Command="{Binding Mapping2DCommand}" CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}" IsChecked="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToBoolConverter},ConverterParameter=Mappting2D}" IsEnabled="False" Content="2D MAPPING" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton IsChecked="{Binding EngSubPageMotionController}" Content="Stage" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton IsChecked="{Binding EngSubPageVision}" Content="Vision" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton IsChecked="{Binding EngSubPageLaser}" Content="Laser" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton IsChecked="{Binding EngSubPagePowerMeter}" Content="POWER METER" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton IsChecked="{Binding EngSubPageDIO}" Content="DIGITAL IO" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="2">
                                     <Button Command="{Binding SetAndSaveCommand}" Content="SET &amp; SAVE" Width="150" Height="50"/>
@@ -484,87 +475,23 @@
                                     <Button Command="{Binding DeleteCommand}" Content="DELETE" Width="150" Height="50"/>
                                 </StackPanel>
                             </Grid>
+                            <ContentControl Content="{Binding CurrentEngSubPageViewModel}" Grid.Column="1">
+                                <ContentControl.Resources>
+                                    <DataTemplate DataType="{x:Type vm:MotionControlPanelModel}">
+                                        <pages:MotionControllerPage/>
+                                    </DataTemplate>
+                                    <DataTemplate DataType="{x:Type vm_Vision:VisionUserControlModel}">
+                                        <pages:CameraPage />
+                                    </DataTemplate>
+                                    <!--<DataTemplate DataType="{x:Type vm_Laser:LaserControlModel}">
+                                        <pages:LaserPage />
+                                    </DataTemplate>-->
+                                    <!-- 其他頁面 -->
+                                </ContentControl.Resources>
+                            </ContentControl>
                             <Grid Grid.Column="1" HorizontalAlignment="Left" Margin="8 4">
-                                <Grid Visibility="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToToVisibilityConverter},ConverterParameter=MotionController}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <DataGrid Grid.Column="0" Width="400" Background="Transparent">
-                                        <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
-                                                <Setter Property="Background" Value="Transparent"/>
-                                            </Style>
-                                        </DataGrid.ColumnHeaderStyle>
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="位置名稱" Width="160" Binding="{Binding}"/>
-                                            <DataGridTextColumn Header="Axis X(mm)" Width="80" Binding="{Binding}"/>
-                                            <DataGridTextColumn Header="Axis Y(mm)" Width="80" Binding="{Binding}"/>
-                                            <DataGridTextColumn Header="Axis Z(deg)" Width="80" Binding="{Binding}"/>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                    <StackPanel Grid.Column="1">
-                                        <Button Command="{Binding DeleteCommand}" Content="GO" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="SET" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="SAVE" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="RENEW" Width="150" Height="50"/>
-                                        <Button Command="{Binding DeleteCommand}" Content="DELETE" Width="150" Height="50"/>
-                                    </StackPanel>
-                                    <DataGrid Grid.Column="2" Width="200" Background="Transparent">
-                                        <DataGrid.ColumnHeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
-                                                <Setter Property="Background" Value="Transparent"/>
-                                            </Style>
-                                        </DataGrid.ColumnHeaderStyle>
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Name" Width="150" Binding="{Binding}"/>
-                                            <DataGridTextColumn Header="STATUS" Width="*" Binding="{Binding}"/>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </Grid>
-                                <Grid Visibility="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToToVisibilityConverter},ConverterParameter=Camera}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Width="400" Background="Transparent">
-                                        <StackPanel Grid.Column="0">
-                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
-                                                <vc:VisionUserControl DataContext="{Binding VisionControlVM}">
-                                                    <vc:VisionUserControl.LayoutTransform>
-                                                        <ScaleTransform ScaleX="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}" 
-                                                            ScaleY="{Binding DataContext.VisionZoom,RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                                    </vc:VisionUserControl.LayoutTransform>
-                                                </vc:VisionUserControl>
-                                            </ScrollViewer>
-                                        </StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Brightness(0~255)" Grid.Column="0" VerticalAlignment="Center" Margin="4" Background="Transparent" Foreground="{StaticResource BrushWhite}"/>
-                                            <ScrollBar Value="{Binding BrightnessVal}" Margin="4" Orientation="Horizontal" Grid.Column="1" Minimum="0" Maximum="255" SmallChange="1" LargeChange="5"/>
-                                            <TextBox Text="{Binding BrightnessVal,Mode=TwoWay,FallbackValue=1}" VerticalAlignment="Center" Width="30" Margin="4" Grid.Column="2"/>
-                                            <Button Command="{Binding SetBrightnessCommand}" Content="Default" Grid.Column="3" Width="80" Height="30"/>
-                                        </Grid>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1">
-                                        <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Content="Zoom In" Width="100" Height="40"/>
-                                        <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Content="Zoom Out" Width="100" Height="40"/>
-                                        <Button Command="{Binding VisionGrabCommand}" Content="SNAP" Width="100" Height="40"/>
-                                        <Button Command="{Binding VisionLiveCommand}" Content="LIVE" Width="100" Height="40"/>
-                                        <Button Command="{Binding VisionStopCommand}" Content="STOP" Width="100" Height="40"/>
-                                        <Button Command="{Binding VisionSaveCommand}" Content="SAVE" Width="100" Height="40"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid Visibility="{Binding SelectedEngSubPage,Converter={StaticResource EngSubPageToToVisibilityConverter},ConverterParameter=Laser,FallbackValue=Collapsed}">
-                                    <laser:LaserControl DataContext="{Binding LaserVM}"/>
+                                <Grid Visibility="{Binding EngSubPageLaser,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
+                                    <laser:LaserControl DataContext="{Binding LaserControlVM}"/>
                                 </Grid>
                             </Grid>
                             <Grid Grid.Column="2" Margin="8 4">

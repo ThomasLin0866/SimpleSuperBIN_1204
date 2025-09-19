@@ -8,10 +8,13 @@ using Win_DXFConverter_DLL.ViewModel;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_DXFConverter_DLL.Model.Converter;
-using SimpleSuperBIN_472.Enum;
+using SimpleSuperBIN_DLL.Enum;
 using System.Drawing.Printing;
 using SimpleSuperBIN_472.ViewModel.ControlModel;
 using Win_VisionControl_DLL.ViewModel;
+using System.Windows.Media.Media3D;
+using Win_LaserControl.ViewModel;
+using Win_LaserControl.View;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -30,6 +33,9 @@ namespace SimpleSuperBIN_472.ViewModel
             VisionControlVM = new VisionUserControlModel();
             VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
             VisionControlVM.Connect();
+
+            MotionControlVM = new MotionControlPanelModel();
+            LaserControlVM = new LaserControlModel();
 
             AlertTowerUserControlModel = new AlertTowerControlModel();
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
@@ -142,6 +148,8 @@ namespace SimpleSuperBIN_472.ViewModel
         private AlertTowerControlModel _AlertTowerUserControlModel = new AlertTowerControlModel();
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
+        private MotionControlPanelModel _MotionControlVM;
+        private LaserControlModel _LaserControlVM;
 
         #endregion
 
@@ -187,6 +195,26 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        public MotionControlPanelModel MotionControlVM
+        {
+            get => _MotionControlVM;
+            set
+            {
+                _MotionControlVM = value;
+                OnPropertyChanged(nameof(MotionControlPanelModel));
+            }
+        }
+
+        public LaserControlModel LaserControlVM
+        {
+            get => _LaserControlVM;
+            set
+            {
+                _LaserControlVM = value;
+                OnPropertyChanged(nameof(LaserControlVM));
+            }
+        }
+
         public int SpotLightPosX { get => _SpotLightPosX; set { _SpotLightPosX = value; OnPropertyChanged(nameof(SpotLightPosX)); } }
         public int SpotLightPosY { get => _SpotLightPosY; set { _SpotLightPosY = value; OnPropertyChanged(nameof(SpotLightPosY)); } }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
@@ -214,7 +242,103 @@ namespace SimpleSuperBIN_472.ViewModel
         public PageEnum SelectedPage { get => _SelectedPage; set { _SelectedPage = value; OnPropertyChanged(nameof(SelectedPage)); } }
 
         private EngSubPageEnum _SelectedEngSubPage = EngSubPageEnum.MotionController;
-        public EngSubPageEnum SelectedEngSubPage { get => _SelectedEngSubPage; set { _SelectedEngSubPage = value; OnPropertyChanged(nameof(SelectedEngSubPage)); } }
+        public EngSubPageEnum SelectedEngSubPage 
+        { 
+            get => _SelectedEngSubPage; 
+            set 
+            { 
+                _SelectedEngSubPage = value; 
+                OnPropertyChanged(nameof(SelectedEngSubPage));
+                UpdateCurrentEngSubPageViewModel();
+            }
+        }
+
+        private bool[] _SelectedEngSubPageBools = new bool[Enum.GetValues(typeof(EngSubPageEnum)).Length];
+        public bool GetSelectedEngSubPageBool(EngSubPageEnum page)
+        {
+            return _SelectedEngSubPageBools[(int)page];
+        }
+
+        public bool EngSubPageMotionController
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.MotionController);
+            set
+            {
+                _SelectedEngSubPageBools[0] = value;
+                SelectedEngSubPage = EngSubPageEnum.MotionController;
+            }
+        }
+
+        public bool EngSubPageVision
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.Vision);
+            set
+            {
+                _SelectedEngSubPageBools[1] = value;
+                SelectedEngSubPage = EngSubPageEnum.Vision;
+            }
+        }
+
+        public bool EngSubPageLaser
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.Laser);
+            set
+            {
+                _SelectedEngSubPageBools[2] = value;
+                SelectedEngSubPage = EngSubPageEnum.Laser;
+            }
+        }
+
+        public bool EngSubPagePowerMeter
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.PowerMeter);
+            set
+            {
+                _SelectedEngSubPageBools[4] = value;
+                SelectedEngSubPage = EngSubPageEnum.PowerMeter;
+            }
+        }
+
+        public bool EngSubPageDIO
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.DIO);
+            set
+            {
+                _SelectedEngSubPageBools[7] = value;
+                SelectedEngSubPage = EngSubPageEnum.DIO;
+            }
+        }
+
+        private object _currentEngSubPageViewModel;
+        public object CurrentEngSubPageViewModel
+        {
+            get => _currentEngSubPageViewModel;
+            set
+            {
+                _currentEngSubPageViewModel = value;
+                OnPropertyChanged(nameof(CurrentEngSubPageViewModel));
+            }
+        }
+
+        private void UpdateCurrentEngSubPageViewModel()
+        {
+            switch (SelectedEngSubPage)
+            {
+                case EngSubPageEnum.MotionController:
+                    CurrentEngSubPageViewModel = MotionControlVM;
+                    break;
+                case EngSubPageEnum.Vision:
+                    CurrentEngSubPageViewModel = VisionControlVM;
+                    break;
+                case EngSubPageEnum.Laser:
+                    CurrentEngSubPageViewModel = LaserControlVM;
+                    break;
+                // 其他子頁面...
+                default:
+                    CurrentEngSubPageViewModel = null;
+                    break;
+            }
+        }
 
         private void LoadDXFFile()
         {

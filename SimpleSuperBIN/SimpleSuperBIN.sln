@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_LaserControl", "..\..\W
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_VisionControl_DLL", "..\..\Win_VisionControl\Win_VisionControl\Win_VisionControl_DLL\Win_VisionControl_DLL.csproj", "{4A6A9E48-ADD5-4BAB-9932-AE86FCD20C6B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperBIN_DLL", "SimpleSuperBIN_DLL\SimpleSuperBIN_DLL.csproj", "{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -51,6 +53,9 @@ Global
 		{4A6A9E48-ADD5-4BAB-9932-AE86FCD20C6B}.Debug|x64.Build.0 = Debug|x64
 		{4A6A9E48-ADD5-4BAB-9932-AE86FCD20C6B}.Release|x64.ActiveCfg = Release|x64
 		{4A6A9E48-ADD5-4BAB-9932-AE86FCD20C6B}.Release|x64.Build.0 = Release|x64
+		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Debug|x64.ActiveCfg = Debug|x64
+		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Debug|x64.Build.0 = Debug|x64
+		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Release|x64.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,0 +1,151 @@
+﻿<UserControl x:Class="SimpleSuperBIN_472.View.Pages.CameraPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:SimpleSuperBIN_472.View.Pages"
+             xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
+             xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Background="Transparent">
+            <StackPanel Grid.Column="0">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
+                    <vc:VisionUserControl DataContext="{Binding}">
+                        <vc:VisionUserControl.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
+                        </vc:VisionUserControl.LayoutTransform>
+                    </vc:VisionUserControl>
+                </ScrollViewer>
+            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="ExposureTime(us)" Grid.Column="0" VerticalAlignment="Center" Margin="4" Background="Transparent" Foreground="{StaticResource BrushWhite}"/>
+                <ScrollBar Value="{Binding ExposureTime}" Margin="4" Orientation="Horizontal" Grid.Column="1" Minimum="10000" Maximum="500000" SmallChange="1" LargeChange="10000"/>
+                <TextBox Text="{Binding ExposureTime,Mode=TwoWay,FallbackValue=1}" VerticalAlignment="Center" Width="50" Margin="4" Grid.Column="2"/>
+                <Button Command="{Binding VisionSetExposureCommand}" Content="Set" Grid.Column="3" Width="80" Height="30"/>
+            </Grid>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Brightness(0~255)" Grid.Column="0" VerticalAlignment="Center" Margin="4" Background="Transparent" Foreground="{StaticResource BrushWhite}"/>
+                <ScrollBar Value="{Binding BrightnessVal}" Margin="4" Orientation="Horizontal" Grid.Column="1" Minimum="0" Maximum="255" SmallChange="1" LargeChange="5"/>
+                <TextBox Text="{Binding BrightnessVal,Mode=TwoWay,FallbackValue=1}" VerticalAlignment="Center" Width="50" Margin="4" Grid.Column="2"/>
+                <Button Command="{Binding SetBrightnessCommand}" Content="Set" Grid.Column="3" Width="80" Height="30"/>
+            </Grid>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+            <Button Command="{Binding VisionLiveCommand}" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource VideoIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionGrabCommand}" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource CameraIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionStopCommand}" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource ZoomInIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZoomInIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource ZoomInIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource ZoomOutIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZoomOutIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource ZoomOutIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionSaveCommand}" Width="50" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource SaveIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource SaveIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource SaveIconDrawingImageForPressed}"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

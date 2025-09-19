@@ -1,4 +1,4 @@
-﻿namespace SimpleSuperBIN_472.Enum
+﻿namespace SimpleSuperBIN_DLL.Enum
 {
     public enum Device_Init_Enum
     {

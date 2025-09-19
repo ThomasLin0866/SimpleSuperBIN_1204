@@ -124,19 +124,15 @@
     <Compile Include="Framework\RoundFlatButttonExtension.cs" />
     <Compile Include="Framework\TextBoxTemplateBaseExtension.cs" />
     <Compile Include="Framework\ToggleSwitchControl.cs" />
-    <Compile Include="Enum\ACSCOMEnum.cs" />
-    <Compile Include="Enum\ConnectionEnum.cs" />
-    <Compile Include="Enum\Device_Init_Enum.cs" />
-    <Compile Include="Enum\PageEnum.cs" />
-    <Compile Include="Interface\IACSCOM.cs" />
-    <Compile Include="Interface\IConnectionSelection.cs" />
-    <Compile Include="Interface\IPageSelection.cs" />
     <Compile Include="ViewModel\CanvasPageModel.cs" />
     <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
+    <Compile Include="View\Pages\CameraPage.xaml.cs">
+      <DependentUpon>CameraPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="View\Pages\CanvasPage.xaml.cs">
       <DependentUpon>CanvasPage.xaml</DependentUpon>
     </Compile>
@@ -145,6 +141,9 @@
     </Compile>
     <Compile Include="View\Pages\MainPage.xaml.cs">
       <DependentUpon>MainPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="View\Pages\MotionControllerPage.xaml.cs">
+      <DependentUpon>MotionControllerPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\Pages\MotionControlPanel.xaml.cs">
       <DependentUpon>MotionControlPanel.xaml</DependentUpon>
@@ -170,13 +169,17 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Page Include="Theme\Images\Images.xaml">
+    <Page Include="Theme\Images.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Theme\ToggleSwitch.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\Pages\CameraPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="View\Pages\CanvasPage.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -189,6 +192,10 @@
     <Page Include="View\Pages\MainPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\Pages\MotionControllerPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="View\Pages\MotionControlPanel.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -259,78 +266,84 @@
       <Project>{4a6a9e48-add5-4bab-9932-ae86fcd20c6b}</Project>
       <Name>Win_VisionControl_DLL</Name>
     </ProjectReference>
+    <ProjectReference Include="..\SimpleSuperBIN_DLL\SimpleSuperBIN_DLL.csproj">
+      <Project>{4e2dcd4e-d5d0-4294-b5fe-2a66fb544559}</Project>
+      <Name>SimpleSuperBIN_DLL</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\Camera_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Camera_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Canvas_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Canvas_ON.png" />
-    <Resource Include="Theme\Images\Pngs\CIM_Status_0.png" />
-    <Resource Include="Theme\Images\Pngs\CIM_Status_1.png" />
-    <Resource Include="Theme\Images\Pngs\CIM_Status_2.png" />
-    <Resource Include="Theme\Images\Pngs\CIM_Status_3.png" />
-    <Resource Include="Theme\Images\Pngs\ENGINEER_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\ENGINEER_ON.png" />
-    <Resource Include="Theme\Images\Pngs\ERROR_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\ERROR_ON.png" />
-    <Resource Include="Theme\Images\Pngs\EXIT_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\EXIT_ON.png" />
-    <Resource Include="Theme\Images\Pngs\HomeStage_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\HomeStage_ON.png" />
-    <Resource Include="Theme\Images\Pngs\HOME_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\HOME_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Inspect_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Inspect_ON.png" />
-    <Resource Include="Theme\Images\Pngs\IO_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\IO_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Laser_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Laser_ON.png" />
-    <Resource Include="Theme\Images\Pngs\LOG_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\LOG_ON.png" />
-    <Resource Include="Theme\Images\Pngs\MANUAL_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\MANUAL_ON.png" />
-    <Resource Include="Theme\Images\Pngs\MotionController_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\MotionController_ON.png" />
-    <Resource Include="Theme\Images\Pngs\MtTarget_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\MtTarget_ON.png" />
-    <Resource Include="Theme\Images\Pngs\PROCESS_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\PROCESS_ON.png" />
-    <Resource Include="Theme\Images\Pngs\StopStage_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\StopStage_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Unload_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Unload_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Up_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Up_ON.png" />
-    <Resource Include="Theme\Images\Pngs\USER_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\USER_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Camera_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Camera_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Canvas_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Canvas_ON.png" />
+    <Resource Include="Theme\Image\Pngs\CIM_Status_0.png" />
+    <Resource Include="Theme\Image\Pngs\CIM_Status_1.png" />
+    <Resource Include="Theme\Image\Pngs\CIM_Status_2.png" />
+    <Resource Include="Theme\Image\Pngs\CIM_Status_3.png" />
+    <Resource Include="Theme\Image\Pngs\ENGINEER_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\ENGINEER_ON.png" />
+    <Resource Include="Theme\Image\Pngs\ERROR_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\ERROR_ON.png" />
+    <Resource Include="Theme\Image\Pngs\EXIT_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\EXIT_ON.png" />
+    <Resource Include="Theme\Image\Pngs\HomeStage_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\HomeStage_ON.png" />
+    <Resource Include="Theme\Image\Pngs\HOME_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\HOME_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Inspect_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Inspect_ON.png" />
+    <Resource Include="Theme\Image\Pngs\IO_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\IO_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Laser_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Laser_ON.png" />
+    <Resource Include="Theme\Image\Pngs\LOG_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\LOG_ON.png" />
+    <Resource Include="Theme\Image\Pngs\MANUAL_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\MANUAL_ON.png" />
+    <Resource Include="Theme\Image\Pngs\MotionController_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\MotionController_ON.png" />
+    <Resource Include="Theme\Image\Pngs\MtTarget_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\MtTarget_ON.png" />
+    <Resource Include="Theme\Image\Pngs\PROCESS_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\PROCESS_ON.png" />
+    <Resource Include="Theme\Image\Pngs\StopStage_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\StopStage_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Unload_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Unload_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Up_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Up_ON.png" />
+    <Resource Include="Theme\Image\Pngs\USER_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\USER_ON.png" />
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="Enum\" />
+    <Folder Include="Interface\" />
     <Folder Include="Model\" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\DXF_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\DXF_ON.png" />
+    <Resource Include="Theme\Image\Pngs\DXF_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\DXF_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\MARKOUT_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\MARKOUT_ON.png" />
+    <Resource Include="Theme\Image\Pngs\MARKOUT_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\MARKOUT_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\ANALYSIS_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\ANALYSIS_ON.png" />
+    <Resource Include="Theme\Image\Pngs\ANALYSIS_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\ANALYSIS_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\DATABASE_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\DATABASE_ON.png" />
-    <Resource Include="Theme\Images\Pngs\Status_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\Status_ON.png" />
+    <Resource Include="Theme\Image\Pngs\DATABASE_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\DATABASE_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Status_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Status_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\RGB_Image.png" />
+    <Resource Include="Theme\Image\Pngs\RGB_Image.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Images\Pngs\LoadDXF_OFF.png" />
-    <Resource Include="Theme\Images\Pngs\LoadDXF_ON.png" />
+    <Resource Include="Theme\Image\Pngs\LoadDXF_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\LoadDXF_ON.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets" Condition="Exists('..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets')" />

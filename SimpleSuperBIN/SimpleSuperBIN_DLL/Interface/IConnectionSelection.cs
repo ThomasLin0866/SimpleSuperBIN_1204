@@ -1,6 +1,6 @@
-﻿using SimpleSuperBIN_472.Enum;
+﻿using SimpleSuperBIN_DLL.Enum;
 
-namespace SimpleSuperBIN_472.Interface
+namespace SimpleSuperBIN_DLL.Interface
 {
     public interface IConnectionSelection
     {

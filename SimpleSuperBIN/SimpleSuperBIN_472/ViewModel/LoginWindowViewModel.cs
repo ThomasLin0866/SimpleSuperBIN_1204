@@ -1,6 +1,6 @@
 ﻿using System;
 using CommunityToolkit.Mvvm.Messaging;
-using SimpleSuperBIN_472.Enum;
+using SimpleSuperBIN_DLL.Enum;
 using SimpleSuperBIN_472.Event;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;

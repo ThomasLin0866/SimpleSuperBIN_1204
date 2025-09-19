@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace SimpleSuperBIN_472.Enum
+namespace SimpleSuperBIN_DLL.Enum
 {
     public enum PageEnum
     {
@@ -42,7 +42,7 @@ namespace SimpleSuperBIN_472.Enum
     public enum EngSubPageEnum
     {
         MotionController,
-        Camera,
+        Vision,
         Laser,
         PointSensor,
         PowerMeter,
