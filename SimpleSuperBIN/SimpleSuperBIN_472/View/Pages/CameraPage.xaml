@@ -5,7 +5,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:SimpleSuperBIN_472.View.Pages"
              xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
-             xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL">
+             xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL"
+             Loaded="UserControl_Loaded">
     <UserControl.Resources>
         <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
             <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
@@ -79,6 +80,7 @@
         <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
             <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="Padding" Value="16"/>
+            <Setter Property="Width" Value="120" />
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -88,8 +90,8 @@
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" Background="Transparent">
             <StackPanel Grid.Column="0">
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Width="640" Height="480">
-                    <vc:VisionUserControl DataContext="{Binding}">
+                <ScrollViewer x:Name="visionViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxWidth="1024" MaxHeight="768">
+                    <vc:VisionUserControl x:Name="visionControl" DataContext="{Binding}">
                         <vc:VisionUserControl.LayoutTransform>
                             <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
                         </vc:VisionUserControl.LayoutTransform>
@@ -122,30 +124,34 @@
             </Grid>
         </StackPanel>
         <StackPanel Grid.Column="1">
-            <Button Command="{Binding VisionLiveCommand}" Width="50" Height="50"
-                    framework:ButtonImageExtension.OffImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.OnImageSource="{StaticResource VideoIconDrawingImageForPressed}"/>
-            <Button Command="{Binding VisionGrabCommand}" Width="50" Height="50"
-                    framework:ButtonImageExtension.OffImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.OnImageSource="{StaticResource CameraIconDrawingImageForPressed}"/>
-            <Button Command="{Binding VisionStopCommand}" Width="50" Height="50"
-                    framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
-                    framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
-            <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Width="50" Height="50"
+            <Button Command="{Binding VisionZoomCommand}" CommandParameter="Fit" Content="Zoom Fit" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource ZoomFitIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZoomFitIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource ZoomFitIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionZoomCommand}" CommandParameter="In" Content="Zoom In" Height="50"
                     framework:ButtonImageExtension.OffImageSource="{StaticResource ZoomInIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZoomInIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.OnImageSource="{StaticResource ZoomInIconDrawingImageForPressed}"/>
-            <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Width="50" Height="50"
+            <Button Command="{Binding VisionZoomCommand}" CommandParameter="Out" Content="Zoom Out" Height="50"
                     framework:ButtonImageExtension.OffImageSource="{StaticResource ZoomOutIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZoomOutIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.OnImageSource="{StaticResource ZoomOutIconDrawingImageForPressed}"/>
-            <Button Command="{Binding VisionSaveCommand}" Width="50" Height="50"
+            <Button Command="{Binding VisionGrabCommand}" Content="Snap" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource CameraIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource CameraIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionSaveCommand}" Content="Save" Height="50"
                     framework:ButtonImageExtension.OffImageSource="{StaticResource SaveIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.DisabledImageSource="{StaticResource SaveIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.OnImageSource="{StaticResource SaveIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionLiveCommand}" Content="Live" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource VideoIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource VideoIconDrawingImageForPressed}"/>
+            <Button Command="{Binding VisionStopCommand}" Content="Stop" Height="50"
+                    framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                    framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
         </StackPanel>
     </Grid>
 </UserControl>

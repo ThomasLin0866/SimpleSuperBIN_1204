@@ -8,19 +8,19 @@ namespace SimpleSuperBIN_DLL.Enum
     public enum PageEnum
     {
         User,
+        Recipe,
         Home,
         Engineer,
         DXF,
-        MarkOut,
+        Manual,
         Analysis,
         Log,
-        Error_Code,
+        Errors,
         Status,
-        Process_Program,
+        Process,
         DataBase,
         Exit,
         Digital_IO_Board,
-        Manual_Control,
         Total = 14
     }
 

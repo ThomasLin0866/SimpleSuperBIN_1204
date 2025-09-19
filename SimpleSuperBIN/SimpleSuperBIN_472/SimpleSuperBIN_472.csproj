@@ -298,8 +298,8 @@
     <Resource Include="Theme\Image\Pngs\Laser_ON.png" />
     <Resource Include="Theme\Image\Pngs\LOG_OFF.png" />
     <Resource Include="Theme\Image\Pngs\LOG_ON.png" />
-    <Resource Include="Theme\Image\Pngs\MANUAL_OFF.png" />
-    <Resource Include="Theme\Image\Pngs\MANUAL_ON.png" />
+    <Resource Include="Theme\Image\Pngs\MANUAL_CONTROL_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\MANUAL_CONTROL_ON.png" />
     <Resource Include="Theme\Image\Pngs\MotionController_OFF.png" />
     <Resource Include="Theme\Image\Pngs\MotionController_ON.png" />
     <Resource Include="Theme\Image\Pngs\MtTarget_OFF.png" />
@@ -325,8 +325,8 @@
     <Resource Include="Theme\Image\Pngs\DXF_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Theme\Image\Pngs\MARKOUT_OFF.png" />
-    <Resource Include="Theme\Image\Pngs\MARKOUT_ON.png" />
+    <Resource Include="Theme\Image\Pngs\Manual_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Manual_ON.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Theme\Image\Pngs\ANALYSIS_OFF.png" />
@@ -344,6 +344,10 @@
   <ItemGroup>
     <Resource Include="Theme\Image\Pngs\LoadDXF_OFF.png" />
     <Resource Include="Theme\Image\Pngs\LoadDXF_ON.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Theme\Image\Pngs\Recipe_OFF.png" />
+    <Resource Include="Theme\Image\Pngs\Recipe_ON.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets" Condition="Exists('..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets')" />

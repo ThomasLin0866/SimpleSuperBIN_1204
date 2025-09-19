@@ -268,7 +268,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Name="spPageType"
                         Orientation="Horizontal" Margin="2 0" Grid.Column="0">
-                <RadioButton Command="{Binding LoginWindowCommand}"
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
                              CommandParameter="{x:Static pgTypes:PageEnum.User}"
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource User_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource User_off}"
@@ -282,6 +282,14 @@
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Home_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Home_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Home_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Recipe}"
+                             framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Recipe_off}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Recipe_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Recipe_on}"
                              GroupName="PageTypeGroup" Margin="2"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
@@ -303,10 +311,10 @@
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:PageEnum.MarkOut}"
-                             framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Markout_off}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Markout_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Markout_on}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Manual}"
+                             framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Manual_off}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Manual_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Manual_on}"
                              GroupName="PageTypeGroup" Margin="2"
                              IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
@@ -345,7 +353,7 @@
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:PageEnum.Process_Program}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Process}"
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Process_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Process_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Process_on}"
@@ -535,10 +543,10 @@
                         </Grid>
                     </Border>
                 </TabItem>
-                <TabItem ToolTip="Markout">
+                <TabItem ToolTip="Manual">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
-                            <!-- Markout 內容 -->
+                            <!-- Manual 內容 -->
                         </Grid>
                     </Border>
                 </TabItem>
@@ -566,7 +574,142 @@
                 <TabItem ToolTip="Status">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
-                            <!-- Status 內容 -->
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <GroupBox Header="Stage : " Grid.Row="0">
+
+                                    </GroupBox>
+                                    <GroupBox Header="Laser And Chiller : " Grid.Row="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <StackPanel Margin="2">
+                                                <TextBlock Text="雷射CPU溫度 : " TextAlignment="Right" Margin="2"/>
+                                                <TextBlock Text="雷射模組溫度 : " TextAlignment="Right" Margin="2"/>
+                                                <TextBlock Text="雷射二極體溫度 : " TextAlignment="Right" Margin="2"/>
+                                            </StackPanel>
+                                            <StackPanel Margin="2">
+                                                <TextBox Text="{Binding LaserCPUTemp,FallbackValue=0.0}" Width="60" Margin="2" TextAlignment="Center"/>
+                                                <TextBox Text="{Binding LaserModuleTemp,FallbackValue=0.0}" Width="60" Margin="2" TextAlignment="Center"/>
+                                                <TextBox Text="{Binding LaserDiodeTemp,FallbackValue=0.0}" Width="60" Margin="2" TextAlignment="Center"/>
+                                            </StackPanel>
+                                            <StackPanel Margin="2">
+                                                <TextBlock Text="℃" Margin="2"/>
+                                                <TextBlock Text="℃" Margin="2"/>
+                                                <TextBlock Text="℃" Margin="2"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </GroupBox>
+                                    <GroupBox Header="Vaccume And Pressure :" Grid.Row="2">
+                                    </GroupBox>
+                                </Grid>
+                            </Grid>
+                            <Grid Grid.Column="1">
+                                <Grid.Resources>
+                                    <Style TargetType="TextBox">
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Setter Property="Background" Value="Red"/>
+                                        <Setter Property="Margin" Value="2"/>
+                                        <Setter Property="Height" Value="20"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                    </Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="White"/>
+                                        <Setter Property="Margin" Value="2"/>
+                                        <Setter Property="Height" Value="20"/>
+                                    </Style>
+                                </Grid.Resources>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="60"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="2" Grid.Column="0">
+                                    <TextBlock Background="Transparent"/>
+                                    <TextBlock Text="溫度1"/>
+                                    <TextBlock Text="溫度2"/>
+                                    <TextBlock Text="負壓1"/>
+                                    <TextBlock Text="負壓2"/>
+                                    <TextBlock Text="負壓3"/>
+                                    <TextBlock Text="電壓1"/>
+                                    <TextBlock Text="冰水機水溫"/>
+                                    <TextBlock Text="冰水機流量"/>
+                                    <TextBlock Text="冰水機液壓"/>
+                                    <TextBlock Text="冰水機狀態"/>
+                                    <TextBlock Text="雷射頭底板溫度"/>
+                                    <TextBlock Text="雷射模組組溫度"/>
+                                    <TextBlock Text="雷射CPU溫度"/>
+                                    <TextBlock Text="雷射Diode溫度"/>
+                                    <TextBlock Text="雷射SHG溫度"/>
+                                    <TextBlock Text="雷射THG溫度"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBox Text="Value" Background="Transparent"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBox Text="H" Background="Transparent"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="3">
+                                    <TextBox Text="L" Background="Transparent"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                    <TextBox Text="0.0"/>
+                                </StackPanel>
+                            </Grid>
                         </Grid>
                     </Border>
                 </TabItem>

@@ -11,8 +11,10 @@
     <BitmapImage x:Key="Eng_on" UriSource="/theme/Image/Pngs/engineer_on.png" />
     <BitmapImage x:Key="Dxf_off" UriSource="/theme/Image/Pngs/dxf_off.png" />
     <BitmapImage x:Key="Dxf_on" UriSource="/theme/Image/Pngs/dxf_on.png" />
-    <BitmapImage x:Key="Markout_off" UriSource="/theme/Image/Pngs/markout_off.png" />
-    <BitmapImage x:Key="Markout_on" UriSource="/theme/Image/Pngs/markout_on.png" />
+    <BitmapImage x:Key="Manual_off" UriSource="/theme/Image/Pngs/manual_off.png" />
+    <BitmapImage x:Key="Manual_on" UriSource="/theme/Image/Pngs/manual_on.png" />
+    <BitmapImage x:Key="Recipe_off" UriSource="/theme/Image/Pngs/Recipe_off.png" />
+    <BitmapImage x:Key="Recipe_on" UriSource="/theme/Image/Pngs/Recipe_on.png" />
     <BitmapImage x:Key="Analysis_off" UriSource="/theme/Image/Pngs/Analysis_off.png" />
     <BitmapImage x:Key="Analysis_on" UriSource="/theme/Image/Pngs/Analysis_on.png" />
     <BitmapImage x:Key="DataBase_off" UriSource="/theme/Image/Pngs/DataBase_off.png" />
@@ -24,8 +26,8 @@
     <BitmapImage x:Key="IO_on" UriSource="/theme/Image/Pngs/io_on.png" />
     <BitmapImage x:Key="Log_off" UriSource="/theme/Image/Pngs/log_off.png" />
     <BitmapImage x:Key="Log_on" UriSource="/theme/Image/Pngs/log_on.png" />
-    <BitmapImage x:Key="Manual_off" UriSource="/theme/Image/Pngs/manual_off.png" />
-    <BitmapImage x:Key="Manual_on" UriSource="/theme/Image/Pngs/manual_on.png" />
+    <BitmapImage x:Key="Manual_control_off" UriSource="/theme/Image/Pngs/manual_control_off.png" />
+    <BitmapImage x:Key="Manual_control_on" UriSource="/theme/Image/Pngs/manual_control_on.png" />
     <BitmapImage x:Key="Error_off" UriSource="/theme/Image/Pngs/error_off.png" />
     <BitmapImage x:Key="Error_on" UriSource="/theme/Image/Pngs/error_on.png" />
     <BitmapImage x:Key="Exit_off" UriSource="/theme/Image/Pngs/exit_off.png" />
