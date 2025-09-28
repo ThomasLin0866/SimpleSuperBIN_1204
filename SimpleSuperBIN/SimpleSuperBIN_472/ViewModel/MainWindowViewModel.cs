@@ -114,7 +114,11 @@ namespace SimpleSuperBIN_472.ViewModel
                 });
             });
             VisionLiveCommand = new RelayCommand(_ => VisionControlVM.StartAcquisition());
-            VisionGrabCommand = new RelayCommand(_ => VisionControlVM.Grab());
+            VisionGrabCommand = new RelayCommand(_ =>
+            {
+                VisionControlVM.Grab();
+            }
+            );
             VisionStopCommand = new RelayCommand(_ => VisionControlVM.StopAcquisition());
             VisionZoomCommand = new RelayCommand(_ =>
             {

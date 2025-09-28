@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Win_SuperBBase_DLL.DeviceTask;
 
@@ -13,20 +14,46 @@ namespace SimpleSuperBIN_472.FlowControl
 
         private readonly Queue<IDeviceTask> _tasks = new Queue<IDeviceTask>();
         private bool _isRunning = false;
+        private CancellationTokenSource _cts;
+        private bool _isPaused = false;
+        public bool IsPaused => _isPaused;
+
+        private IDeviceTask _currentTask;
+        public IDeviceTask CurrentTask => _currentTask;
 
         public void AddTask(IDeviceTask task) => _tasks.Enqueue(task);
 
-        public async Task StartAsync()
+        public async Task StartAsync(CancellationToken? externalToken = null)
         {
             _isRunning = true;
-            while (_tasks.Count > 0 && _isRunning)
+            _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
+
+            while (_tasks.Count > 0 && _isRunning && !_cts.Token.IsCancellationRequested)
             {
                 var task = _tasks.Dequeue();
+                _currentTask = task;
                 try
                 {
+                    switch (task.TaskType)
+                    {
+                        case DeviceTaskType.Vision:
+                            // 處理 Vision 任務（可加 log 或 UI 標示）
+                            break;
+                        case DeviceTaskType.Motion:
+                            // 處理 Motion 任務
+                            break;
+                            // 其他類型...
+                    }
+
                     TaskStarted?.Invoke(task);
-                    await task.ExecuteAsync();
+                    await task.ExecuteAsync(_cts.Token);
                     TaskCompleted?.Invoke(task);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 任務被取消
+                    TaskFailed?.Invoke(task, null);
+                    break;
                 }
                 catch (Exception ex)
                 {
@@ -35,12 +62,58 @@ namespace SimpleSuperBIN_472.FlowControl
                     // break; // 若要遇錯即停，可加這行
                     break;
                 }
+
+                while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
+                {
+                    await Task.Delay(100); // 等待 Resume
+                }
             }
+            _currentTask = null;
             _isRunning = false;
+            _tasks.Clear();
+            _cts.Dispose();
+            _cts = null;
         }
 
-        public void Stop() => _isRunning = false;
+        public void Pause() => _isPaused = true;
+
+        public void Resume() => _isPaused = false;
+
+        public void Stop()
+        {
+            _isRunning = false;
+            _cts?.Cancel();
+        }
+
         public void Clear() => _tasks.Clear();
+
+        public DeviceTaskType? NextTaskType
+        {
+            get
+            {
+                if (_tasks.Count > 0)
+                    return _tasks.Peek().TaskType;
+                return null;
+            }
+        }
+
+        public string NextTaskDescription
+        {
+            get
+            {
+                if (_tasks.Count > 0)
+                    return _tasks.Peek().Description;
+                return null;
+            }
+        }
+
+        public IReadOnlyList<IDeviceTask> PendingTasks
+        {
+            get
+            {
+                return _tasks.ToArray();
+            }
+        }
     }
 }
 
