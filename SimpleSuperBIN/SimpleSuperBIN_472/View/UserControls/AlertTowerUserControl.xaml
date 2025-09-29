@@ -15,7 +15,7 @@
                             <Rectangle x:Name="LightEllipse" Width="28" Height="28"
 								 Stroke="DarkRed" StrokeThickness="2"
 								 Fill="{StaticResource BrushAlert-Red-Off}"/>
-                            <TextBlock Text="Red" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsRedLightVisible}" Value="True">
@@ -42,7 +42,7 @@
                             <Rectangle x:Name="LightEllipse" Width="28" Height="28"
 								 Stroke="Goldenrod" StrokeThickness="2"
 								 Fill="{StaticResource BrushAlert-Yellow-Off}"/>
-                            <TextBlock Text="Yellow" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsYellowLightVisible}" Value="True">
@@ -69,7 +69,7 @@
                             <Rectangle x:Name="LightEllipse" Width="28" Height="28"
 								 Stroke="DarkGreen" StrokeThickness="2"
 								 Fill="{StaticResource BrushAlert-Green-Off}"/>
-                            <TextBlock Text="Green" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsGreenLightVisible}" Value="True">

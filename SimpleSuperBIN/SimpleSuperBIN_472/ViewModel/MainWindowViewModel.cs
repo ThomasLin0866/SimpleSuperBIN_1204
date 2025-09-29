@@ -318,13 +318,23 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        public bool EngSubPagePowerMeter
+        public bool EngSubPagePointSensor
         {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.PowerMeter);
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.PointSensor);
+            set
+            {
+                _SelectedEngSubPageBools[3] = value;
+                SelectedEngSubPage = EngSubPageEnum.PointSensor;
+            }
+        }
+
+        public bool EngSubPageLCIGalvo
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.LCIGalvo);
             set
             {
                 _SelectedEngSubPageBools[4] = value;
-                SelectedEngSubPage = EngSubPageEnum.PowerMeter;
+                SelectedEngSubPage = EngSubPageEnum.LCIGalvo;
             }
         }
 
@@ -333,8 +343,28 @@ namespace SimpleSuperBIN_472.ViewModel
             get => GetSelectedEngSubPageBool(EngSubPageEnum.DIO);
             set
             {
-                _SelectedEngSubPageBools[7] = value;
+                _SelectedEngSubPageBools[5] = value;
                 SelectedEngSubPage = EngSubPageEnum.DIO;
+            }
+        }
+
+        public bool EngSubPage2DMapping
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.Mappting2D);
+            set
+            {
+                _SelectedEngSubPageBools[6] = value;
+                SelectedEngSubPage = EngSubPageEnum.Mappting2D;
+            }
+        }
+
+        public bool EngSubPageSystem
+        {
+            get => GetSelectedEngSubPageBool(EngSubPageEnum.System);
+            set
+            {
+                _SelectedEngSubPageBools[7] = value;
+                SelectedEngSubPage = EngSubPageEnum.System;
             }
         }
 

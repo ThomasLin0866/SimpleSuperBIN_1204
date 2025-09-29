@@ -50,7 +50,9 @@ namespace SimpleSuperBIN_DLL.Enum
         Canvas,
         DIO,
         Mappting2D,
-        Total = 9
+        LCIGalvo,
+        System,
+        Total = 11
     }
 
     public class EngSubPageToBoolConverter : IValueConverter
