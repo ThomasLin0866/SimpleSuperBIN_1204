@@ -16,8 +16,10 @@
         mc:Ignorable="d" Background="{StaticResource BrushBlue-3}"
         xmlns:theme="clr-namespace:Win_SuperBBase_DLL.Theme;assembly=Win_SuperBBase_DLL"
         xmlns:vm_Vision="clr-namespace:Win_VisionControl_DLL.ViewModel;assembly=Win_VisionControl_DLL"
+        xmlns:v_Vision="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
         xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+        xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         Title="MainWindow" Height="Auto" Width="1600">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -277,19 +279,19 @@
                              IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Recipe}"
+                             framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Recipe_off}"
+                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Recipe_off}"
+                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Recipe_on}"
+                             GroupName="PageTypeGroup" Margin="2"
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                </RadioButton>
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
                              CommandParameter="{x:Static pgTypes:PageEnum.Home}"
                              IsChecked="True"
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Home_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Home_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Home_on}"
-                             GroupName="PageTypeGroup" Margin="2"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
-                </RadioButton>
-                <RadioButton Command="{Binding SelectPageTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:PageEnum.Recipe}"
-                             framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Recipe_off}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Recipe_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Recipe_on}"
                              GroupName="PageTypeGroup" Margin="2"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
@@ -302,12 +304,11 @@
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:PageEnum.DXF}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Canvas}"
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Dxf_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Dxf_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Dxf_on}"
                              GroupName="PageTypeGroup" Margin="2"
-                             IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -389,14 +390,37 @@
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="640"/>
-                                <ColumnDefinition Width="600"/>
+                                <ColumnDefinition Width="460"/>
+                                <ColumnDefinition Width="500"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <pages:CameraPage DataContext="{Binding VisionControlVM}"/>
-                            </StackPanel>
-                            <!--<Image Source="{StaticResource RGBImageBackground}" VerticalAlignment="Top" Grid.Column="0"/>-->
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2"/>
+                                <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
+                                    <StackPanel>
+                                        <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
+                                        <TextBlock Text="當前加工進度 → Processing Progress in %" FontSize="12"/>
+                                        <TextBlock Text="總加工圖元數 已完成圖元數 完成百分比" FontSize="12"/>
+                                        <TextBlock Text="剩餘加工時間 → Remaining Processing Time" FontSize="12"/>
+                                        <TextBlock Text="當前工件編號 / 工單編號 → Workpiece ID / Job ID" FontSize="12"/>
+                                        <TextBlock Text="---" FontSize="12"/>
+                                        <TextBlock Text="即時加工參數 (Real-time Processing Parameters)" FontSize="12"/>
+                                        <TextBlock Text="主軸/雷射功率 → Spindle/Laser Power" FontSize="12"/>
+                                        <TextBlock Text="進給速度 / 移動速度 → Feed Rate / Travel Speed" FontSize="12"/>
+                                        <TextBlock Text="加工位置座標 (X, Y, Z) → Processing Coordinates (X, Y, Z)" FontSize="12"/>
+                                        <TextBlock Text="---" FontSize="12"/>
+                                        <TextBlock Text="安全與告警資訊 (Safety &amp; Alarm Information)" FontSize="12"/>
+                                        <TextBlock Text="即時告警/錯誤訊息 → Real-time Alarms / Error Messages" FontSize="12"/>
+                                        <TextBlock Text="防護門狀態 → Safety Door Status" FontSize="12"/>
+                                        <TextBlock Text="氣體/冷卻系統壓力與流量 → Gas/Cooling System Pressure &amp; Flow" FontSize="12"/>
+                                        <TextBlock Text="溫度監控 → Temperature Monitoring" FontSize="12"/>
+                                    </StackPanel>
+                                </GroupBox>
+                            </Grid>
                             <StackPanel Grid.Column="1">
                                 <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200">
                                     
@@ -426,32 +450,27 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <DataGrid Grid.Row="0" Background="Transparent">
-                                    <DataGrid.ColumnHeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader">
-                                            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
-                                            <Setter Property="Background" Value="Transparent"/>
-                                        </Style>
-                                    </DataGrid.ColumnHeaderStyle>
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Time" Width="150" Binding="{Binding LoggerTimeItems}"/>
-                                        <DataGridTextColumn Header="Describtion" Width="*" Binding="{Binding LoggerDescribtionItems}"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                                <DataGrid Grid.Row="1" Background="Transparent">
-                                    <DataGrid.ColumnHeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader">
-                                            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
-                                            <Setter Property="Background" Value="Transparent"/>
-                                        </Style>
-                                    </DataGrid.ColumnHeaderStyle>
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="No" Width="*" Binding="{Binding ProcListNoItems}"/>
-                                        <DataGridTextColumn Header="Step Name" Width="*" Binding="{Binding ProcListStepNameItems}"/>
-                                        <DataGridTextColumn Header="Status" Width="*" Binding="{Binding ProcListStatusItems}"/>
-                                        <DataGridTextColumn Header="Time" Width="150" Binding="{Binding ProcListTimeItems}"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="75"/>
+                                            <ColumnDefinition Width="50"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="175"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="TimeStamp" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Source" Grid.Column="1" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="SimpleContent" Grid.Column="2" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Content" Grid.Column="3" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Detail" Grid.Column="4" Foreground="{StaticResource BrushWhite}"/>
+                                    </Grid>
+                                    <vBase:LogMessageControl x:Name="LogList" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
+                                </Grid>
                             </Grid>
                         </Grid>
                     </Border>

@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_VisionControl_DLL", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperBIN_DLL", "SimpleSuperBIN_DLL\SimpleSuperBIN_DLL.csproj", "{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_472", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_472\Win_SuperBBase_472.csproj", "{B5AF6BA2-7225-64CA-E751-3AA25E367057}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -56,6 +58,10 @@ Global
 		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Debug|x64.ActiveCfg = Debug|x64
 		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Debug|x64.Build.0 = Debug|x64
 		{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}.Release|x64.ActiveCfg = Release|x64
+		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Debug|x64.ActiveCfg = Debug|x64
+		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Debug|x64.Build.0 = Debug|x64
+		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Release|x64.ActiveCfg = Release|x64
+		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

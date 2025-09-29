@@ -15,6 +15,9 @@ using Win_VisionControl_DLL.ViewModel;
 using System.Windows.Media.Media3D;
 using Win_LaserControl.ViewModel;
 using Win_LaserControl.View;
+using Win_SuperBBase_472.ViewModel;
+using CommunityToolkit.Mvvm.Messaging;
+using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -22,13 +25,21 @@ namespace SimpleSuperBIN_472.ViewModel
     {
         public override string ModelName { get; set; } = "MainWindowViewModel";
 
-        public MainWindowViewModel()
+        public MainWindowViewModel(IMessenger messenger, LogMessageControlModel logMessageControlModel)
         {
+            _Messenger = messenger;
+            LogMessageControlModel = logMessageControlModel;
+            LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
+
             InitializeCommands();
+
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
             DXFVM.ControlHeight = 180;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
+
+            AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
+            AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
             VisionControlVM = new VisionUserControlModel();
             VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
@@ -37,10 +48,10 @@ namespace SimpleSuperBIN_472.ViewModel
             MotionControlVM = new MotionControlPanelModel();
             LaserControlVM = new LaserControlModel();
 
-            AlertTowerUserControlModel = new AlertTowerControlModel();
-            AlertTowerUserControlModel.StateCode = 0; // 初始狀態
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
+
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
 
         private void VisionControlVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -134,6 +145,8 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
             });
+
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
 
         private void DXFVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -143,17 +156,19 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region Fields
 
+        private readonly IMessenger _Messenger;
         private DxfCanvasUserControlModel _DXFVM;
         private int _SpotLightPosX = 0;
         private int _SpotLightPosY = 0;
         private string _TempText = string.Empty;
         private int _TabMainSelectedIndex = 0;
         private string _DxfFilePath = "";
-        private AlertTowerControlModel _AlertTowerUserControlModel = new AlertTowerControlModel();
+        private AlertTowerControlModel _AlertTowerUserControlModel;
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
         private MotionControlPanelModel _MotionControlVM;
         private LaserControlModel _LaserControlVM;
+        private LogMessageControlModel _LogMessageControlModel;
 
         #endregion
 
@@ -219,6 +234,16 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        public LogMessageControlModel LogMessageControlModel
+        {
+            get => _LogMessageControlModel;
+            set
+            {
+                _LogMessageControlModel = value;
+                OnPropertyChanged(nameof(LogMessageControlModel));
+            }
+        }
+
         public int SpotLightPosX { get => _SpotLightPosX; set { _SpotLightPosX = value; OnPropertyChanged(nameof(SpotLightPosX)); } }
         public int SpotLightPosY { get => _SpotLightPosY; set { _SpotLightPosY = value; OnPropertyChanged(nameof(SpotLightPosY)); } }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
@@ -236,7 +261,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.Engineer:
                     TabMainSelectedIndex = 1;
                     break;
-                case PageEnum.DXF:
+                case PageEnum.Canvas:
                     TabMainSelectedIndex = 2;
                     break;
             }

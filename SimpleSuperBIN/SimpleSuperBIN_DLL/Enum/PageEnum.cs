@@ -11,7 +11,7 @@ namespace SimpleSuperBIN_DLL.Enum
         Recipe,
         Home,
         Engineer,
-        DXF,
+        Canvas,
         Manual,
         Analysis,
         Log,

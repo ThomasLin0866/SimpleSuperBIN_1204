@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Messaging;
+using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperBIN_472.ViewModel.ControlModel
@@ -15,8 +17,9 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
     public class AlertTowerControlModel : NotifyObjectBase
     {
         public override string ModelName { get; set; } = "AlertTowerControlModel";
-        public AlertTowerControlModel()
+        public AlertTowerControlModel(IMessenger messenger)
         {
+            _Messenger = messenger;
             for (int i = 0; i < 8; i++)
             {
                 TowerStates.Add(i, new AlertTowerState
@@ -27,6 +30,12 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
                 });
             }
         }
+
+        #region Fields
+
+        private readonly IMessenger _Messenger;
+
+        #endregion
 
         public Dictionary<int, AlertTowerState> TowerStates { get; set; } = new Dictionary<int, AlertTowerState>();
         public int StateCode
@@ -52,21 +61,38 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
         public bool IsRedLightOn
         {
             get => _isRedLightOn;
-            set { _isRedLightOn = value; OnPropertyChanged(nameof(IsRedLightOn)); UpdateRedBlink(); }
+            set
+            { 
+                _isRedLightOn = value;
+                _Messenger?.Send(new LogMessage(LogSource.UI, "紅燈", "狀態改變", value.ToString()));
+                OnPropertyChanged(nameof(IsRedLightOn)); 
+                UpdateRedBlink(); 
+            }
         }
 
         private bool _isYellowLightOn;
         public bool IsYellowLightOn
         {
             get => _isYellowLightOn;
-            set { _isYellowLightOn = value; OnPropertyChanged(nameof(IsYellowLightOn)); UpdateYellowBlink(); }
+            set 
+            { 
+                _isYellowLightOn = value;
+                _Messenger?.Send(new LogMessage(LogSource.UI, "黃燈", "狀態改變", value.ToString())); 
+                OnPropertyChanged(nameof(IsYellowLightOn)); 
+                UpdateYellowBlink();
+            }
         }
 
         private bool _isGreenLightOn;
         public bool IsGreenLightOn
         {
             get => _isGreenLightOn;
-            set { _isGreenLightOn = value; OnPropertyChanged(nameof(IsGreenLightOn)); UpdateGreenBlink(); }
+            set 
+            {
+                _isGreenLightOn = value;
+                _Messenger?.Send(new LogMessage(LogSource.UI, "綠燈", "狀態改變", value.ToString())); 
+                OnPropertyChanged(nameof(IsGreenLightOn)); UpdateGreenBlink(); 
+            }
         }
 
         #region Blink Control

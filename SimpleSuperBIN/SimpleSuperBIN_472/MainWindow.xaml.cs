@@ -1,5 +1,7 @@
 ﻿using System.Windows;
+using CommunityToolkit.Mvvm.Messaging;
 using SimpleSuperBIN_472.ViewModel;
+using Win_SuperBBase_472.ViewModel;
 
 namespace SimpleSuperBIN_472
 {
@@ -11,7 +13,10 @@ namespace SimpleSuperBIN_472
         public MainWindow()
         {
             InitializeComponent();
-            this.DataContext = new MainWindowViewModel();
+            var message = WeakReferenceMessenger.Default;
+            var LogListDataContext = new LogMessageControlModel(message);
+            LogList = new Win_SuperBBase_472.View.LogMessageControl(LogListDataContext);
+            this.DataContext = new ViewModel.MainWindowViewModel(message, LogListDataContext);
             //var t = typeof(SimpleSuperBIN_DLL.Enum.PageEnum);
         }
     }
