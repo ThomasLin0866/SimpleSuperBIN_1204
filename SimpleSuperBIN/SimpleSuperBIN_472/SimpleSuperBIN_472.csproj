@@ -17,25 +17,6 @@
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <DebugSymbols>true</DebugSymbols>
     <OutputPath>bin\x64\Debug\</OutputPath>
@@ -249,6 +230,10 @@
     <ProjectReference Include="..\..\..\Win_DXFConverter\Win_DXFConverter\Win_DXFConverter_DLL\Win_DXFConverter_DLL.csproj">
       <Project>{9daf45e0-0f6e-4f95-9d57-ee568614eb97}</Project>
       <Name>Win_DXFConverter_DLL</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_IOController\Win_IOController\Win_IOController_472\Win_IOController_472.csproj">
+      <Project>{74eef60e-8d2c-413e-a9bb-2670d6096ac1}</Project>
+      <Name>Win_IOController_472</Name>
     </ProjectReference>
     <ProjectReference Include="..\..\..\Win_IOController\Win_IOController\Win_IOController_DLL\Win_IOController_DLL.csproj">
       <Project>{f0d109c1-3b00-410c-b3c5-c572371b3390}</Project>

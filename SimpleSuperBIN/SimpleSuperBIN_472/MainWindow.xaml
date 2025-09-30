@@ -9,7 +9,7 @@
         xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
         xmlns:controls="clr-namespace:SimpleSuperBIN_472.View.UserControls"
         xmlns:vm="clr-namespace:SimpleSuperBIN_472.ViewModel"
-        xmlns:ACS_controls="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
+        xmlns:v_Motion="clr-namespace:Win_ACSController_472.View;assembly=Win_ACSController_472"
         xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
         xmlns:laser="clr-namespace:Win_LaserControl.View;assembly=Win_LaserControl"
         xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
@@ -20,7 +20,7 @@
         xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
-        Title="MainWindow" Height="1072" Width="1600">
+        Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
             <BulletDecorator Cursor="Hand">
@@ -242,6 +242,33 @@
         </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        
+        <Style x:Key="CheckBoxCircleStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="LightEllipse" Width="22" Height="22"
+								 Stroke="{StaticResource BrushBlue-3}" StrokeThickness="5"
+								 Fill="{StaticResource BrushWhite}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushWhite}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -423,7 +450,7 @@
                             </Grid>
                             <StackPanel Grid.Column="1">
                                 <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200">
-                                    
+
                                 </Border>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Command="{Binding StopCommand}" Content="STOP" Width="126" Height="50"
@@ -489,15 +516,31 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0">
-                                    <RadioButton IsChecked="{Binding EngSubPageMotionController}" Content="Stage" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPageVision}" Content="Camera" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPageLaser}" Content="Laser" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPagePointSensor}" Content="Point Sensor" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPageLCIGalvo}" Content="LCI &amp; Galvo" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPageDIO}" Content="DIGITAL IO" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPage2DMapping}" Content="2D Mapping" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                    <RadioButton IsChecked="{Binding EngSubPageSystem}" Content="System" GroupName="EngineerSubPageGroup" Width="150" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                <StackPanel Grid.Row="0" Width="150">
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                 Content="Stage" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.Vision}"
+                                                 Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
+                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}"
+                                                 Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.LCIGalvo}"
+                                                 Content="LCI &amp; Galvo" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.DIO}"
+                                                 Content="Digital IO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}"
+                                                 Content="2D Mapping" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.System}"
+                                                 Content="System" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="2">
                                     <Button Command="{Binding SetAndSaveCommand}" Content="SET &amp; SAVE" Width="150" Height="50"/>
@@ -519,7 +562,217 @@
                                     <!-- 其他頁面 -->
                                 </ContentControl.Resources>
                             </ContentControl>
-                            <Grid Grid.Column="1" HorizontalAlignment="Left" Margin="8 4">
+                            <Grid Grid.Column="1" Margin="8 4">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=0}">
+                                    <TabControl.Resources>
+                                        <Style TargetType="{x:Type TabItem}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </Style>
+                                    </TabControl.Resources>
+                                    <TabItem ToolTip="Stage">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <GroupBox Grid.Column="0" Header="Motion Status" Margin="2" Foreground="{StaticResource BrushWhite}">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="*"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Grid Grid.Row="0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="50"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
+                                                            <TextBlock Text="STATUS" Grid.Column="1" Margin="2" HorizontalAlignment="Center"/>
+                                                        </Grid>
+                                                        <ItemsControl ItemsSource="{Binding MotionStatus}" Grid.Row="1">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="50"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="{Binding Content}" Grid.Column="0" HorizontalAlignment="Left"/>
+                                                                        <CheckBox Grid.Column="1" IsChecked="{Binding Value,Mode=TwoWay}" Style="{StaticResource CheckBoxCircleStyle}" HorizontalAlignment="Center"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Grid>
+                                                </GroupBox>
+                                                <GroupBox Grid.Column="1" Header="Point" Margin="2" Foreground="{StaticResource BrushWhite}">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="*"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Grid Grid.Row="0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="3*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="位置名稱" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
+                                                            <TextBlock Text="Axis X(mm)" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
+                                                            <TextBlock Text="Axis Y(mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
+                                                            <TextBlock Text="Axis Z(mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
+                                                        </Grid>
+                                                        <ItemsControl ItemsSource="{Binding MotionPositionData}" Grid.Row="1">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="3*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="{Binding Content}" Grid.Column="0" Margin="2" HorizontalAlignment="Left"/>
+                                                                        <TextBlock Text="{Binding PositionX}" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
+                                                                        <TextBlock Text="{Binding PositionY}" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
+                                                                        <TextBlock Text="{Binding PositionZ}" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </Grid>
+                                                </GroupBox>
+                                                <StackPanel Grid.Column="2" Margin="2">
+                                                    <RadioButton Command="{Binding }"
+                                                         CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                         Content="GO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding }"
+                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                        Content="Set" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding }"
+                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                        Content="Save" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding }"
+                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                        Content="Renew" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding }"
+                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}" IsEnabled="False"
+                                                        Content="Delete" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="Camera">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="Camera"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="Laser">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="Laser"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="Point Sensor">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="Point Sensor"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="LCI &amp; Galvo">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="LCI &amp; Galvo"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="Digital IO">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <GroupBox Grid.Column="0" Header="{Binding IOControlInputHeader,FallbackValue=DIGITAL INOUT}" Margin="2" Foreground="{StaticResource BrushWhite}">
+                                                    <ItemsControl ItemsSource="{Binding DIPorts}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Index}" Grid.Column="0"/>
+                                                                    <TextBlock Text="{Binding Content}" Grid.Column="1"/>
+                                                                    <CheckBox Grid.Column="2" IsChecked="{Binding Value,Mode=TwoWay}" Style="{StaticResource CheckBoxCircleStyle}"/>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </GroupBox>
+                                                <GroupBox Grid.Column="1" Header="{Binding IOControlOutputHeader,FallbackValue=DIGITAL OUTOUT}" Margin="2" Foreground="{StaticResource BrushWhite}">
+                                                    <ItemsControl ItemsSource="{Binding DOPorts}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Index}" Grid.Column="0"/>
+                                                                    <TextBlock Text="{Binding Content}" Grid.Column="1"/>
+                                                                    <CheckBox Grid.Column="2" IsChecked="{Binding Value,Mode=TwoWay}" Command="{Binding SetValueCommand}" Style="{StaticResource CheckBoxCircleStyle}"/>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </GroupBox>
+                                                <GroupBox Grid.Column="2" Header="DIGITAL FLAG" Margin="2" Foreground="{StaticResource BrushWhite}">
+                                                    <ItemsControl ItemsSource="{Binding DIOFlags}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Index}" Grid.Column="0"/>
+                                                                    <TextBlock Text="{Binding Content}" Grid.Column="1"/>
+                                                                    <CheckBox Grid.Column="2" IsChecked="{Binding Value,Mode=TwoWay}" Command="{Binding SetValueCommand}" Style="{StaticResource CheckBoxCircleStyle}"/>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </GroupBox>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="2D Mappting">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="2D Mapping"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="System">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="System"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                </TabControl>
                                 <Grid Visibility="{Binding EngSubPageLaser,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
                                     <laser:LaserControl DataContext="{Binding LaserControlVM}"/>
                                 </Grid>
@@ -528,7 +781,7 @@
                                 <StackPanel>
                                     <CheckBox Content="CCD Preview" IsChecked="False" Margin="8 4"/>
                                     <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
-                                    <ACS_controls:MotionUserControl />
+                                    <v_Motion:MotionDashboard/>
                                 </StackPanel>
                             </Grid>
                         </Grid>
@@ -680,7 +933,7 @@
                                     </Grid>
                                     <Grid Grid.Row="1">
                                         <Border Background="{StaticResource BrushBlue-3}" BorderThickness="3" BorderBrush="{StaticResource BrushWhite}">
-                                            
+
                                         </Border>
                                     </Grid>
                                     <Grid Grid.Row="2">
@@ -911,182 +1164,6 @@
                     </Border>
                 </TabItem>
             </TabControl>
-        </Grid>
-        <Grid Visibility="Collapsed" ToolTip="MainWorkspace" Grid.Row="2" Background="{StaticResource BrushBlue-2}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Frame ToolTip="MainPages" Grid.Column="0"/>
-            <Grid ToolTip="MainPages" Grid.Column="0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <StackPanel ToolTip="EngType" Grid.Column="0" Width="120">
-                    <!--<RadioButton Command="{Binding SelectEngTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:SubPageEnum.MotionController}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource MotionControl_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource MotionControl_on}"
-                             GroupName="EngTypeGroup" Margin="2" IsChecked="True"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                    <RadioButton Command="{Binding SelectEngTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:SubPageEnum.Camera}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Camera_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Camera_on}"
-                             GroupName="EngTypeGroup" Margin="2"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                    <RadioButton Command="{Binding SelectEngTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:SubPageEnum}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Laser_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Laser_on}"
-                             GroupName="EngTypeGroup" Margin="2"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                    <RadioButton Command="{Binding SelectEngTypeCommand}"
-                             CommandParameter="{x:Static pgTypes:SubPageEnum.Canvas}"
-                             framework:RadioButtonImageExtension.OffImageSource="{StaticResource Canvas_off}"
-                             framework:RadioButtonImageExtension.OnImageSource="{StaticResource Canvas_on}"
-                             GroupName="EngTypeGroup" Margin="2"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}"/>-->
-                </StackPanel>
-                <TabControl SelectedIndex="{Binding SelectedEngTypeIndex, Mode=TwoWay,FallbackValue=0}" Grid.Column="1"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Top"
-                            Height="600"
-                            BorderThickness="0" Cursor="">
-                    <TabControl.Resources>
-                        <Style TargetType="{x:Type TabItem}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                        </Style>
-                    </TabControl.Resources>
-                    <TabItem>
-                        <!--<pages:MotionControlPanel DataContext="{Binding MotionControlPanelModel}"/>-->
-                    </TabItem>
-                    <TabItem>
-                        <!--<pages:LaserPage DataContext="{Binding LaserPageModel}"/>-->
-                    </TabItem>
-                    <TabItem>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <!--<pages:LaserPage Grid.Column="0" Grid.Row="0" x:Name="laserItems"/>-->
-                        </Grid>
-                    </TabItem>
-                    <TabItem>
-                        <!--<pages:CanvasPage x:Name="canvasItems" DataContext="{Binding CanvasPageModel}"/>-->
-                    </TabItem>
-                </TabControl>
-                <StackPanel Grid.Column="1" Grid.Row="1" HorizontalAlignment="Right" Orientation="Horizontal">
-                    <!--<Button Content="Save As" Style="{StaticResource GlobalButtonStyle}" Width="100" Height="50" Margin="4"/>
-                    <Button Content="Set and Save" Style="{StaticResource GlobalButtonStyle}" Width="100" Height="50" Margin="4"/>-->
-                </StackPanel>
-                <StackPanel ToolTip="Motion" Grid.Column="2">
-                    <Grid ToolTip="JOG"
-                        Margin="4" Width="300" Height="150">
-                        <Viewbox>
-                            <ACS_controls:MotionUserControl x:Name="ctrlJog" MotionType="Jog"/>
-                        </Viewbox>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <TextBlock Text="Speed (mm/s)"
-                                 Width="126" Height="30"/>
-                        <TextBox Text="{Binding SpeedStage,FallbackValue=30}"
-                                 Width="126" Height="30"/>
-                    </StackPanel>
-                    <Grid ToolTip="Step"
-                        Margin="4" Width="300" Height="150">
-                        <Viewbox>
-                            <ACS_controls:MotionUserControl x:Name="ctrlStep" MotionType="Step"/>
-                        </Viewbox>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <TextBlock Text="Step (mm)"
-                                 Width="126" Height="30"/>
-                        <TextBox Text="{Binding StepStage,StringFormat={}{0:F3},FallbackValue=1.000}"
-                                 Width="126" Height="30"/>
-                    </StackPanel>
-                    <StackPanel ToolTip="Current Position" Margin="4 12">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="Current Pos X"
-                                 Width="126" Height="30"/>
-                            <TextBox Text="{Binding MotionControlPanelModel.AxisX.ReferencePosition}" TextAlignment="Right"
-                                 Width="126" Height="30"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="Current Pos Y0"
-                                 Width="126" Height="30"/>
-                            <TextBox Text="{Binding MotionControlPanelModel.AxisY0.ReferencePosition}" TextAlignment="Right"
-                                 Width="126" Height="30"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="Current Pos Y1"
-                                 Width="126" Height="30"/>
-                            <TextBox Text="{Binding MotionControlPanelModel.AxisY1.ReferencePosition}" TextAlignment="Right"
-                                 Width="126" Height="30"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="Current Pos Z"
-                                 Width="126" Height="30"/>
-                            <TextBox Text="{Binding MotionControlPanelModel.AxisZ.ReferencePosition}" TextAlignment="Right"
-                                 Width="126" Height="30"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock Text="Current Pos R"
-                                 Width="126" Height="30"/>
-                            <TextBox Text="{Binding MotionControlPanelModel.AxisR.ReferencePosition}" TextAlignment="Right"
-                                 Width="126" Height="30"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel ToolTip="">
-                        <!--<Button Command="{Binding HomeStageCommand}"
-                                HorizontalAlignment="Right"
-                                framework:ButtonImageExtension.OffImageSource="{StaticResource HomeStage_off}"
-                                framework:ButtonImageExtension.OnImageSource="{StaticResource HomeStage_on}"
-                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource HomeStage_off}"
-                                Margin="4"
-                                Style="{StaticResource ImageOnlyButtonStyle}">
-                        </Button>
-                        <Button Command="{Binding StopStageCommand}"
-                                HorizontalAlignment="Right"
-                                framework:ButtonImageExtension.OffImageSource="{StaticResource StopStage_off}"
-                                framework:ButtonImageExtension.OnImageSource="{StaticResource StopStage_on}"
-                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource StopStage_off}"
-                                Margin="4"
-                                Style="{StaticResource ImageOnlyButtonStyle}">
-                        </Button>-->
-                    </StackPanel>
-                </StackPanel>
-            </Grid>
-            <Grid ToolTip="Logs" Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <ListBox ToolTip="Proc List"
-                         Grid.Row="0" Width="500" Height="360"
-                         Background="{StaticResource BrushBlack}"
-                         Foreground="{StaticResource BrushYellow-1}"
-                         x:Name="listBox_EngineerLog"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         HorizontalContentAlignment="Stretch">
-                    <!--ItemsSource="{Binding ElementName=MyMainWindow, Path=LogMessages}"-->
-
-                </ListBox>
-                <DataGrid ToolTip="LoggerLatest" Grid.Row="1" Width="500">
-
-                </DataGrid>
-            </Grid>
         </Grid>
     </Grid>
 </Window>

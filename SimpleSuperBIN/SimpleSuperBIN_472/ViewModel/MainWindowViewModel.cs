@@ -18,6 +18,13 @@ using Win_LaserControl.View;
 using Win_SuperBBase_472.ViewModel;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.Model;
+using System.Collections.ObjectModel;
+using Win_IOController_472.ViewModel;
+using Win_IOController_DLL.Enum;
+using Win_IOController_DLL.Model.IOControl;
+using Win_IOController_DLL.Model;
+using Win_SuperBBase_DLL.Model.Config;
+using Win_ACSController_472.ViewModel;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -32,6 +39,8 @@ namespace SimpleSuperBIN_472.ViewModel
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
             InitializeCommands();
+            InitializeIOControls();
+            InitializeMotionControls();
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -63,13 +72,14 @@ namespace SimpleSuperBIN_472.ViewModel
                     if (VisionControlVM.IsConnected)
                     {
                         VisionControlVM.Grab();
-                        AlertTowerUserControlModel.StateCode = 1;
+                        //AlertTowerUserControlModel.StateCode = 1;
                     }
                     else
                     {
                         Task.Run(() =>
                         {
-                            AlertTowerUserControlModel.StateCode = 4;
+                            IOManager.Get("PCIE-1756H").DoSetBit(0, 0, 1);
+                            //AlertTowerUserControlModel.StateCode = 4;
                         });
                     }
                     break;
@@ -109,6 +119,13 @@ namespace SimpleSuperBIN_472.ViewModel
                 if (_ is PageEnum page)
                 {
                     SelectPageType(page);
+                }
+            });
+            SelectEngPageTypeCommand = new RelayCommand(_ =>
+            {
+                if(_ is EngSubPageEnum page)
+                {
+                    SelectEngPageType(page);
                 }
             });
             AlertTowerTestCommand = new RelayCommand(_ =>
@@ -154,6 +171,135 @@ namespace SimpleSuperBIN_472.ViewModel
             OnPropertyChanged(e.PropertyName);
         }
 
+        private void InitializeIOControls()
+        {
+            var pcie1756h = IOControlFactory.Create(IOControlVendor.Advantech, IOControlBoardType.PCIe);
+            _IOManager.Register("PCIE-1756H", pcie1756h);
+            IOManager.Get("PCIE-1756H").IntervalTime = IntervalTime;
+            bool opened = false;
+
+            for (int i = 0; i < 2; i++)
+            {
+                try
+                {
+                    switch (i)
+                    {
+                        case 0:
+                            IOControlInputHeader = $"PCIE-1756H,BID#0 DI";
+                            IOControlOutputHeader = $"PCIE-1756H,BID#0 DO";
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0"));
+                            opened = IOManager.Get("PCIE-1756H").Open("PCIE-1756H,BID#0", IOControlVendor.Advantech, IOControlBoardType.PCIe);
+                            if (opened)
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0 OK"));
+                            else
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0 Fail"));
+                            break;
+                        case 1:
+                        default:
+                            IOControlInputHeader = $"DemoDevice,BID#0 DI";
+                            IOControlOutputHeader = $"DemoDevice,BID#0 DO";
+                            opened = IOManager.Get("PCIE-1756H").Open("DemoDevice,BID#0", IOControlVendor.Advantech, IOControlBoardType.PCIe);
+                            if (opened)
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "DemoDevice,BID#0 OK"));
+                            else
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "DemoDevice,BID#0 Fail"));
+                            break;
+                    }
+                    if (opened) break;
+                }
+                catch (Exception ex)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "IO卡開啟失敗", "PCIE-1756H", ex.Message));
+                }
+            }
+
+            CIniFile DIOFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\IOCard.ini");
+            DIPorts = new ObservableCollection<DIOPortViewModel>();
+            for (int p = 0; p < 4; p++)
+            {
+                for (int b = 0; b < 8; b++)
+                {
+                    var content = DIOFile.GetKeyValue($"DIPort{p}Bit{b}", "Content", $"DI_Port{p}_Bit{b}");
+                    DIPorts.Add(new DIOPortViewModel(p * 8 + b, content, false));
+                }
+            }
+            DOPorts = new ObservableCollection<DIOPortViewModel>();
+            for(int p = 0; p < 4; p++)
+            {
+                for(int b = 0; b < 8; b++)
+                {
+                    var content = DIOFile.GetKeyValue($"DOPort{p}Bit{b}", "Content", $"DO_Port{p}_Bit{b}");
+                    var port = new DIOPortViewModel(p * 8 + b, content, false);
+                    port.SetValueCommand = new RelayCommand(_ =>
+                    {
+                        int curPort = port.Index / 8;
+                        byte value = 0;
+                        for (int i = 0; i < 8; i++)
+                            if (DOPorts[curPort * 8 + i].Value) value |= (byte)(1 << i);
+
+                        IOManager.Get("PCIE-1756H").DoSetByte(curPort, value);
+                        DOPorts[curPort * 8 + b].Value = ((value >> b) & 0x01) != 0;
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"DOPort {curPort}", $"{port.Value}"));
+                    });
+                    DOPorts.Add(port);
+                }
+            }
+            DIOFlags = new ObservableCollection<DIOPortViewModel>();
+            for (int p = 0; p < 4; p++)
+            {
+                for (int b = 0; b < 8; b++)
+                {
+                    var content = DIOFile.GetKeyValue($"DIOFlagPort{p}Bit{b}", "Content", $"Flag_Port{p}_Bit{b}");
+                    DIOFlags.Add(new DIOPortViewModel(p * 8 + b, $"Flag_Port{p}_Bit{b}", false));
+                }
+            }
+
+            pcie1756h.StatusChanged += (s, e) =>
+            {
+                if (e.Port.HasValue)
+                {
+                    if (e.Value.HasValue)
+                    {
+                        int port = e.Port.Value;
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{e.Direction} Port:{e.Port.Value}", $"{e.Value}"));
+                        for (int i = 0; i < 8; i++)
+                        {
+                            if (e.Direction == IOControlDirection.Output)
+                            {
+                                DOPorts[port * 8 + i].Value = ((e.Value >> i) & 0x01) != 0;
+                                continue;
+                            }
+                            else if (e.Direction == IOControlDirection.Input)
+                            {
+                                DIPorts[port * 8 + i].Value = ((e.Value >> i) & 0x01) != 0;
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        private void InitializeMotionControls()
+        {
+            CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
+            MotionStatus = new ObservableCollection<DIOPortViewModel>();
+            for (int i = 0; i < 30; i++)
+            {
+                var content = MotionStatusFile.GetKeyValue($"MotionStatus{i}", "Content", $"MotionStatus{i}");
+                MotionStatus.Add(new DIOPortViewModel(i, content, false));
+            }
+
+            MotionPositionData = new ObservableCollection<MotionPositionViewModel>();
+            for (int i = 0; i < 8; i++)
+            {
+                var content = MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "Content", $"MotionPositionData{i}");
+                var posX = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosX", "0"));
+                var posY = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosY", "0"));
+                var posZ = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosZ", "0"));
+                MotionPositionData.Add(new MotionPositionViewModel(i, content, posX, posY, posZ));
+            }
+        }
+
         #region Fields
 
         private readonly IMessenger _Messenger;
@@ -169,6 +315,109 @@ namespace SimpleSuperBIN_472.ViewModel
         private MotionControlPanelModel _MotionControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
+
+        private int _TabEngSelectedIndex = 0;
+
+        #region Motion Control
+
+        private ObservableCollection<DIOPortViewModel> _MotionStatus = new ObservableCollection<DIOPortViewModel>();
+        public ObservableCollection<DIOPortViewModel> MotionStatus
+        {
+            get => _MotionStatus;
+            set
+            {
+                _MotionStatus = value;
+                OnPropertyChanged(nameof(MotionStatus));
+            }
+        }
+
+        private ObservableCollection<MotionPositionViewModel> _MotionPositionData = new ObservableCollection<MotionPositionViewModel>();
+        public ObservableCollection<MotionPositionViewModel> MotionPositionData
+        {
+            get => _MotionPositionData;
+            set
+            {
+                _MotionPositionData = value;
+                OnPropertyChanged(nameof(MotionPositionData));
+            }
+        }
+
+        #endregion
+
+        #region Digital IOControl
+
+        private IOManager _IOManager = new IOManager();
+        private string _IOCardName = "DemoDevice,BID#0";//"PCIE-1756H,BID#0";
+        private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
+        public IOManager IOManager
+        {
+            get => _IOManager;
+            set
+            {
+                _IOManager = value;
+                OnPropertyChanged(nameof(IOManager));
+            }
+        }
+
+        public IOControlPCIE1756H IOControlPCIE1756H
+        {
+            get { return IOManager.Get("PCIE-1756H") as IOControlPCIE1756H; }
+        }
+        public int IntervalTime { get => _IntervalTime; set { _IntervalTime = value; OnPropertyChanged(nameof(IntervalTime)); } }
+
+        public string IOCardName { get => _IOCardName; set { _IOCardName = value; OnPropertyChanged(nameof(IOCardName)); } }
+
+        private ObservableCollection<DIOPortViewModel> _DIPorts = new ObservableCollection<DIOPortViewModel>();
+        public ObservableCollection<DIOPortViewModel> DIPorts
+        {
+            get => _DIPorts;
+            set
+            {
+                _DIPorts = value;
+                OnPropertyChanged(nameof(DIPorts));
+            }
+        }
+
+        private ObservableCollection<DIOPortViewModel> _DOPorts = new ObservableCollection<DIOPortViewModel>();
+        public ObservableCollection<DIOPortViewModel> DOPorts
+        {
+            get
+            {
+                if (_DOPorts.Count > 3)
+                {
+                    if (null != AlertTowerUserControlModel)
+                    {
+                        AlertTowerUserControlModel.IsRedLightOn = _DOPorts[0].Value;
+                        AlertTowerUserControlModel.IsYellowLightOn = _DOPorts[1].Value;
+                        AlertTowerUserControlModel.IsGreenLightOn = _DOPorts[2].Value;
+                    }
+                }
+                return _DOPorts;
+            }
+            set
+            {
+                _DOPorts = value;
+                OnPropertyChanged(nameof(DOPorts));
+            }
+        }
+
+        private ObservableCollection<DIOPortViewModel> _DIOFlags = new ObservableCollection<DIOPortViewModel>();
+        public ObservableCollection<DIOPortViewModel> DIOFlags
+        {
+            get => _DIOFlags;
+            set
+            {
+                _DIOFlags = value;
+                OnPropertyChanged(nameof(DIOFlags));
+            }
+        }
+
+        private string _IOControlInputHeader = "DIGITAL INOUT";
+        private string _IOControlOutputHeader = "DIGITAL OUTPUT";
+        public string IOControlInputHeader { get => _IOControlInputHeader; set { _IOControlInputHeader = value; OnPropertyChanged(nameof(IOControlInputHeader)); } }
+        public string IOControlOutputHeader { get => _IOControlOutputHeader; set { _IOControlOutputHeader = value; OnPropertyChanged(nameof(IOControlOutputHeader)); } }
+
+        #endregion
 
         #endregion
 
@@ -248,7 +497,7 @@ namespace SimpleSuperBIN_472.ViewModel
         public int SpotLightPosY { get => _SpotLightPosY; set { _SpotLightPosY = value; OnPropertyChanged(nameof(SpotLightPosY)); } }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
         public int TabMainSelectedIndex { get => _TabMainSelectedIndex; set { _TabMainSelectedIndex = value; OnPropertyChanged(nameof(TabMainSelectedIndex)); } }
-
+        public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { _TabEngSelectedIndex = value; OnPropertyChanged(nameof(TabEngSelectedIndex)); } }
         public string DxfFilePath { get => _DxfFilePath; set { _DxfFilePath = value; OnPropertyChanged(nameof(DxfFilePath)); } }
 
         private void SelectPageType(PageEnum pageEnum)
@@ -264,6 +513,38 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.Canvas:
                     TabMainSelectedIndex = 2;
                     break;
+            }
+        }
+
+        private void SelectEngPageType(EngSubPageEnum pageEnum)
+        {
+            switch (pageEnum)
+            {
+                case EngSubPageEnum.MotionController:
+                    TabEngSelectedIndex = 0;
+                    break;
+                case EngSubPageEnum.Vision:
+                    TabEngSelectedIndex = 1;
+                    break;
+                case EngSubPageEnum.Laser:
+                    TabEngSelectedIndex = 2;
+                    break;
+                case EngSubPageEnum.PointSensor:
+                    TabEngSelectedIndex = 3;
+                    break;
+                case EngSubPageEnum.LCIGalvo:
+                    TabEngSelectedIndex = 4;
+                    break;
+                case EngSubPageEnum.DIO:
+                    TabEngSelectedIndex = 5;
+                    break;
+                case EngSubPageEnum.Mappting2D:
+                    TabEngSelectedIndex = 6;
+                    break;
+                case EngSubPageEnum.System:
+                    TabEngSelectedIndex = 7;
+                    break;
+
             }
         }
 
@@ -286,86 +567,6 @@ namespace SimpleSuperBIN_472.ViewModel
         public bool GetSelectedEngSubPageBool(EngSubPageEnum page)
         {
             return _SelectedEngSubPageBools[(int)page];
-        }
-
-        public bool EngSubPageMotionController
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.MotionController);
-            set
-            {
-                _SelectedEngSubPageBools[0] = value;
-                SelectedEngSubPage = EngSubPageEnum.MotionController;
-            }
-        }
-
-        public bool EngSubPageVision
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.Vision);
-            set
-            {
-                _SelectedEngSubPageBools[1] = value;
-                SelectedEngSubPage = EngSubPageEnum.Vision;
-            }
-        }
-
-        public bool EngSubPageLaser
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.Laser);
-            set
-            {
-                _SelectedEngSubPageBools[2] = value;
-                SelectedEngSubPage = EngSubPageEnum.Laser;
-            }
-        }
-
-        public bool EngSubPagePointSensor
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.PointSensor);
-            set
-            {
-                _SelectedEngSubPageBools[3] = value;
-                SelectedEngSubPage = EngSubPageEnum.PointSensor;
-            }
-        }
-
-        public bool EngSubPageLCIGalvo
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.LCIGalvo);
-            set
-            {
-                _SelectedEngSubPageBools[4] = value;
-                SelectedEngSubPage = EngSubPageEnum.LCIGalvo;
-            }
-        }
-
-        public bool EngSubPageDIO
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.DIO);
-            set
-            {
-                _SelectedEngSubPageBools[5] = value;
-                SelectedEngSubPage = EngSubPageEnum.DIO;
-            }
-        }
-
-        public bool EngSubPage2DMapping
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.Mappting2D);
-            set
-            {
-                _SelectedEngSubPageBools[6] = value;
-                SelectedEngSubPage = EngSubPageEnum.Mappting2D;
-            }
-        }
-
-        public bool EngSubPageSystem
-        {
-            get => GetSelectedEngSubPageBool(EngSubPageEnum.System);
-            set
-            {
-                _SelectedEngSubPageBools[7] = value;
-                SelectedEngSubPage = EngSubPageEnum.System;
-            }
         }
 
         private object _currentEngSubPageViewModel;
@@ -421,7 +622,7 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand SetACSAxesCommand { get; private set; }
         public RelayCommand GetACSPL_LCICommand { get; private set; }
         public RelayCommand SelectPageTypeCommand { get; private set; }
-
+        public RelayCommand SelectEngPageTypeCommand { get; private set; }
         public RelayCommand LaserCommand { get; private set; }
 
         public RelayCommand AlertTowerTestCommand { get; private set; }
