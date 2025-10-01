@@ -20,7 +20,8 @@
         xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
-        Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top">
+        Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top"
+        Closed="Window_Closed">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
             <BulletDecorator Cursor="Hand">
@@ -563,7 +564,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=0}">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=1}">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -668,7 +669,45 @@
                                     <TabItem ToolTip="Camera">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
-                                                <TextBlock Text="Camera"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Grid.Column="0" Margin="2" MinHeight="480"/>
+                                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="2">
+                                                    <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Fit"
+                                                         Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="In"
+                                                        Content="ZoomIN" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Out"
+                                                        Content="ZoomOut" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionGrabCommand}"
+                                                        Content="Snap" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionLiveCommand}"
+                                                        Content="Live" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionStopCommand}"
+                                                        Content="Stop" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding VisionSaveCommand}"
+                                                        Content="Save" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                </StackPanel>
+                                                <Grid Grid.Row="1" Grid.Column="0" Margin="2" VerticalAlignment="Center">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Brightness(0~255):" Grid.Column="0" Margin="8 0" Foreground="{StaticResource BrushWhite}"/>
+                                                    <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LighControlValue_0,Mode=TwoWay}" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                                    <TextBox Grid.Column="2" Text="{Binding LighControlValue_0,Mode=TwoWay,FallbackValue=1}" Width="30" Height="24"/>
+                                                </Grid>
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="2">
+                                                    <RadioButton Command="{Binding VisionSaveCommand}"
+                                                        Content="Default" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                </StackPanel>
                                             </Grid>
                                         </Border>
                                     </TabItem>

@@ -25,10 +25,11 @@ using Win_IOController_DLL.Model.IOControl;
 using Win_IOController_DLL.Model;
 using Win_SuperBBase_DLL.Model.Config;
 using Win_ACSController_472.ViewModel;
+using Win_VisionControl_DLL.Model;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
-    public class MainWindowViewModel : NotifyObjectBase
+    public class MainWindowViewModel : NotifyObjectBase, IDisposable
     {
         public override string ModelName { get; set; } = "MainWindowViewModel";
 
@@ -41,6 +42,7 @@ namespace SimpleSuperBIN_472.ViewModel
             InitializeCommands();
             InitializeIOControls();
             InitializeMotionControls();
+            InitializeVisionControls();
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -54,6 +56,19 @@ namespace SimpleSuperBIN_472.ViewModel
             VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
             VisionControlVM.Connect();
 
+            OPTLightControlModel = new OPTLightControlModel();
+            OPTLightControlModel.Connect(LighControlIPAddress);
+            if (OPTLightControlModel.IsConnected)
+            {
+                for (int i = 0; i < LighControlChannelCount; i++)
+                {
+                    if (OPTLightControlModel.TurnLight(i + 1, true))
+                    {
+                        OPTLightControlModel.SetLight(i + 1, _LighControlValue[i]);
+                    }
+                }
+            }
+
             MotionControlVM = new MotionControlPanelModel();
             LaserControlVM = new LaserControlModel();
 
@@ -61,6 +76,23 @@ namespace SimpleSuperBIN_472.ViewModel
             ClockControlModel.Initial();
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
+        }
+
+        public new void Dispose()
+        {
+            if (OPTLightControlModel.IsConnected)
+            {
+                for (int i = 0; i < LighControlChannelCount; i++)
+                {
+                    OPTLightControlModel.TurnLight(i + 1, false);
+                }
+                OPTLightControlModel.Disconnect();
+            }
+
+            if (VisionControlVM.IsConnected)
+            {
+                VisionControlVM.Disconnect();
+            }
         }
 
         private void VisionControlVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -144,6 +176,10 @@ namespace SimpleSuperBIN_472.ViewModel
             VisionLiveCommand = new RelayCommand(_ => VisionControlVM.StartAcquisition());
             VisionGrabCommand = new RelayCommand(_ =>
             {
+                if (VisionControlVM.IsAcquiring)
+                {
+                    VisionControlVM.StopAcquisition();
+                }
                 VisionControlVM.Grab();
             }
             );
@@ -156,6 +192,8 @@ namespace SimpleSuperBIN_472.ViewModel
                         VisionZoom *= 1.1;
                     else if (direction == "Out")
                         VisionZoom /= 1.1;
+                    else if (direction == "Fit")
+                        VisionZoom = 1;
                 }
             });
             VisionSaveCommand = new RelayCommand(_ =>
@@ -178,7 +216,7 @@ namespace SimpleSuperBIN_472.ViewModel
             IOManager.Get("PCIE-1756H").IntervalTime = IntervalTime;
             bool opened = false;
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 1; i++)
             {
                 try
                 {
@@ -300,6 +338,18 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private void InitializeVisionControls()
+        {
+            CIniFile VisionFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Vision.ini");
+            LighControlIPAddress = VisionFile.GetKeyValue("LightControl", "IPAddress", "192.168.1.20");
+            LighControlChannelCount = int.Parse(VisionFile.GetKeyValue("LightControl", "ChannelCount", "4"));
+            LighControlValue_0 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel0", "0"));
+            LighControlValue_1 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel1", "0"));
+            LighControlValue_2 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel2", "0"));
+            LighControlValue_3 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel3", "0"));
+
+        }
+
         #region Fields
 
         private readonly IMessenger _Messenger;
@@ -312,6 +362,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private AlertTowerControlModel _AlertTowerUserControlModel;
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
+        private OPTLightControlModel _OPTLightControlModel;
         private MotionControlPanelModel _MotionControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
@@ -419,6 +470,102 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #endregion
 
+        #region Vision
+
+        public VisionUserControlModel VisionControlVM
+        {
+            get => _VisionControlVM;
+            set
+            {
+                _VisionControlVM = value;
+                OnPropertyChanged(nameof(VisionControlVM));
+            }
+        }
+
+        private string _LighControlIPAddress = "127.0.0.1";
+        public string LighControlIPAddress { get => _LighControlIPAddress; set { _LighControlIPAddress = value; OnPropertyChanged(nameof(LighControlIPAddress)); } }
+
+        public OPTLightControlModel OPTLightControlModel
+        {
+            get => _OPTLightControlModel;
+            set
+            {
+                _OPTLightControlModel = value;
+                OnPropertyChanged(nameof(OPTLightControlModel));
+            }
+        }
+
+        private int _LighControlChannelCount = 4;
+        public int LighControlChannelCount { get => _LighControlChannelCount; set { _LighControlChannelCount = value; OnPropertyChanged(nameof(LighControlChannelCount)); } }
+
+        private int[] _LighControlValue = new int[4] { 0, 0, 0, 0 };
+        public int LighControlValue_0 
+        { 
+            get => _LighControlValue[0]; 
+            set 
+            {
+                if (_LighControlValue[0] != value)
+                {
+                    _LighControlValue[0] = value;
+                    OnPropertyChanged(nameof(LighControlValue_0));
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        OPTLightControlModel.SetLight(1, value);
+                    }
+                }
+            } 
+        }
+        public int LighControlValue_1
+        {
+            get => _LighControlValue[1];
+            set
+            {
+                if (_LighControlValue[1] != value)
+                {
+                    _LighControlValue[1] = value;
+                    OnPropertyChanged(nameof(LighControlValue_1));
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        OPTLightControlModel.SetLight(2, value);
+                    }
+                }
+            }
+        }
+        public int LighControlValue_2
+        {
+            get => _LighControlValue[2];
+            set
+            {
+                if (_LighControlValue[2] != value)
+                {
+                    _LighControlValue[2] = value;
+                    OnPropertyChanged(nameof(LighControlValue_2));
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        OPTLightControlModel.SetLight(3, value);
+                    }
+                }
+            }
+        }
+        public int LighControlValue_3
+        {
+            get => _LighControlValue[3];
+            set
+            {
+                if (_LighControlValue[3] != value)
+                {
+                    _LighControlValue[3] = value;
+                    OnPropertyChanged(nameof(LighControlValue_3));
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        OPTLightControlModel.SetLight(4, value);
+                    }
+                }
+            }
+        }
+
+        #endregion
+
         #endregion
 
         #region Properties
@@ -450,16 +597,6 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _DXFVM = value;
                 OnPropertyChanged(nameof(DXFVM));
-            }
-        }
-
-        public VisionUserControlModel VisionControlVM
-        {
-            get => _VisionControlVM;
-            set
-            {
-                _VisionControlVM = value;
-                OnPropertyChanged(nameof(VisionControlVM));
             }
         }
 

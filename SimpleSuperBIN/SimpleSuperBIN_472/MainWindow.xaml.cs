@@ -19,5 +19,10 @@ namespace SimpleSuperBIN_472
             this.DataContext = new ViewModel.MainWindowViewModel(message, LogListDataContext);
             //var t = typeof(SimpleSuperBIN_DLL.Enum.PageEnum);
         }
+
+        private void Window_Closed(object sender, System.EventArgs e)
+        {
+            (this.DataContext as ViewModel.MainWindowViewModel)?.Dispose();
+        }
     }
 }
