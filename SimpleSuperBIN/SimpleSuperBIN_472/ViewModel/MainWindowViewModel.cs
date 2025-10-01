@@ -26,16 +26,31 @@ using Win_IOController_DLL.Model;
 using Win_SuperBBase_DLL.Model.Config;
 using Win_ACSController_472.ViewModel;
 using Win_VisionControl_DLL.Model;
+using System.Windows.Media;
+using Win_ACSController_472.ViewModel.ControlModel;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
     public class MainWindowViewModel : NotifyObjectBase, IDisposable
     {
         public override string ModelName { get; set; } = "MainWindowViewModel";
+        private Brush _Background = Brushes.Transparent;
+        public Brush Background
+        {
+            get => _Background;
+            set
+            {
+                _Background = value;
+                OnPropertyChanged(nameof(Background));
+            }
+        }
 
         public MainWindowViewModel(IMessenger messenger, LogMessageControlModel logMessageControlModel)
         {
             _Messenger = messenger;
+            messenger.Register<VisionTaskCommandMessage>(this, HandleVisionTaskCommandMessage);
+            messenger.Register<LightControlTaskCommandMessage>(this, HandleLightControlTaskCommandMessage);
+
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
@@ -71,7 +86,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
             MotionControlVM = new MotionControlPanelModel();
             LaserControlVM = new LaserControlModel();
-
+            MotionDashboardVM = new MotionDashboardVM(_Messenger);
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
 
@@ -366,6 +381,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private MotionControlPanelModel _MotionControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
+        private MotionDashboardVM _MotionDashboardVM;
 
         private int _TabEngSelectedIndex = 0;
 
@@ -610,6 +626,16 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        public MotionDashboardVM MotionDashboardVM
+        {
+            get => _MotionDashboardVM;
+            set
+            {
+                _MotionDashboardVM = value;
+                OnPropertyChanged(nameof(MotionDashboardVM));
+            }
+        }
+
         public LaserControlModel LaserControlVM
         {
             get => _LaserControlVM;
@@ -771,5 +797,71 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand VisionSaveCommand { get; private set; }
 
         #endregion
+
+        #region Task Handlers
+
+        private void HandleVisionTaskCommandMessage(object recipient, VisionTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case VisionTaskCommand.Snap:
+                    if (VisionControlVM.IsAcquiring)
+                    {
+                        VisionControlVM.StopAcquisition();
+                    }
+                    VisionControlVM.Grab();
+                    break;
+                case VisionTaskCommand.StartAcquisition:
+                    if (!VisionControlVM.IsAcquiring)
+                    {
+                        VisionControlVM.StartAcquisition();
+                    }
+                    break;
+                case VisionTaskCommand.StopAcquisition:
+                    if (VisionControlVM.IsAcquiring)
+                    {
+                        VisionControlVM.StopAcquisition();
+                    }
+                    break;
+                case VisionTaskCommand.SaveImage:
+                    VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");
+                    break;
+            }
+        }
+
+        public void HandleLightControlTaskCommandMessage(object recipient, LightControlTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case LightControlTaskCommand.SetIntensity:
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        var channel = message.Parameters.ContainsKey("Channel") ? int.Parse(message.Parameters["Channel"]) : 0;
+                        var value = message.Parameters.ContainsKey("Value") ? int.Parse(message.Parameters["Value"]) : 0;
+                        if (channel >= 1 && channel <= LighControlChannelCount)
+                        {
+                            OPTLightControlModel.SetLight(channel, Clamp(value, 0, 255));
+                        }
+                    }
+                    break;
+                case LightControlTaskCommand.TurnOnOffChannel:
+                    if (null != OPTLightControlModel && OPTLightControlModel.IsConnected)
+                    {
+                        var channel = message.Parameters.ContainsKey("Channel") ? int.Parse(message.Parameters["Channel"]) : 0;
+                        var value = message.Parameters.ContainsKey("Value") ? int.Parse(message.Parameters["Value"]) > 0 : false;
+                        if (channel >= 1 && channel <= LighControlChannelCount)
+                        {
+                            OPTLightControlModel.TurnLight(channel, value);
+                        }
+                    }
+                    break;
+            }
+        }
+
+        #endregion
+        public static int Clamp(int value, int min, int max)
+        {
+            return value < min ? min : (value > max ? max : value);
+        }
     }
 }

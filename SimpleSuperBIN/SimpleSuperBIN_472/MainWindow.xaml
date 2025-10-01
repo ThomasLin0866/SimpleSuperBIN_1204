@@ -9,7 +9,7 @@
         xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
         xmlns:controls="clr-namespace:SimpleSuperBIN_472.View.UserControls"
         xmlns:vm="clr-namespace:SimpleSuperBIN_472.ViewModel"
-        xmlns:v_Motion="clr-namespace:Win_ACSController_472.View;assembly=Win_ACSController_472"
+        xmlns:v_Motion="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
         xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
         xmlns:laser="clr-namespace:Win_LaserControl.View;assembly=Win_LaserControl"
         xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
@@ -820,7 +820,7 @@
                                 <StackPanel>
                                     <CheckBox Content="CCD Preview" IsChecked="False" Margin="8 4"/>
                                     <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
-                                    <v_Motion:MotionDashboard/>
+                                    <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardVM}"/>
                                 </StackPanel>
                             </Grid>
                         </Grid>

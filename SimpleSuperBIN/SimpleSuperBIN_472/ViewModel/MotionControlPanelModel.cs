@@ -13,6 +13,7 @@ using Win_ACSController_472.Interface;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model.Config;
 using System.Collections.ObjectModel;
+using Win_VisionControl_DLL.Model;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -23,16 +24,20 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public MotionControlPanelModel(IMessenger messenger, AcsControllerService acsControllerService, AxisData[] axisDatas, PointPositionData pointPositionData, MotionPositionData motionPositionData)
         {
-            this._messenger = messenger;
+            if (null == messenger)
+                _Messenger = WeakReferenceMessenger.Default;
+            else
+                _Messenger = messenger;
             this._AcsControllerService = acsControllerService;
-            _messenger.Register<AxisData>(this);
-            _messenger.Register<AxisEventData>(this);
+            _Messenger.Register<AxisData>(this);
+            _Messenger.Register<AxisEventData>(this);
+            _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
             AxisData = axisDatas;
-            AxisXControlViewModel = new AxisUserControlModel(_messenger, acsControllerService, AxisData[0]);
-            AxisY0ControlViewModel = new AxisUserControlModel(_messenger, acsControllerService, AxisData[1]);
-            AxisY1ControlViewModel = new AxisUserControlModel(_messenger, acsControllerService, AxisData[2]);
-            AxisZControlViewModel = new AxisUserControlModel(_messenger, acsControllerService, AxisData[3]);
-            AxisRControlViewModel = new AxisUserControlModel(_messenger, acsControllerService, AxisData[4]);
+            AxisXControlViewModel = new AxisUserControlModel(_Messenger, acsControllerService, AxisData[0]);
+            AxisY0ControlViewModel = new AxisUserControlModel(_Messenger, acsControllerService, AxisData[1]);
+            AxisY1ControlViewModel = new AxisUserControlModel(_Messenger, acsControllerService, AxisData[2]);
+            AxisZControlViewModel = new AxisUserControlModel(_Messenger, acsControllerService, AxisData[3]);
+            AxisRControlViewModel = new AxisUserControlModel(_Messenger, acsControllerService, AxisData[4]);
 
             this.Default_PP = new ObservableCollection<PPType>(pointPositionData.PPDatas);
             this.MPTDatas = new ObservableCollection<MPTType>(motionPositionData.MPTDatas);
@@ -76,7 +81,7 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private readonly IMessenger _messenger;
+        private readonly IMessenger _Messenger;
         private AcsControllerService _AcsControllerService;
         private AxisData[] _AxisData = new AxisData[5] { new AxisData(), new AxisData(), new AxisData(), new AxisData(), new AxisData() };
 
@@ -223,7 +228,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public void Receive(AxisData axisData)
         {
-            _messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
+            _Messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
 
             double lfVel_Pos_Dis = 0;
             switch (axisData.MotionAxis)
@@ -388,7 +393,6 @@ namespace SimpleSuperBIN_472.ViewModel
             }
             if (success)
             {
-
                 _AcsControllerService?.EnableAxis(AxisX.AxisNo);
                 _AcsControllerService?.EnableAxis(AxisY0.AxisNo);
                 _AcsControllerService?.EnableAxis(AxisY1.AxisNo);
@@ -403,9 +407,36 @@ namespace SimpleSuperBIN_472.ViewModel
         {
             if (disposing)
             {
+                _Messenger.UnregisterAll(this);
             }
             base.Dispose(disposing);
         }
 
+        public void HandleMotionTaskCommandMessage(object recipient, MotionTaskCommandMessage message)
+        {
+            var axis = message.Parameters.ContainsKey("Axis") ? (Axis)Enum.Parse(typeof(Axis), message.Parameters["Axis"]) : Axis.ACSC_NONE;
+            if (Axis.ACSC_NONE == axis) return;
+            int ptrAxis = -1;
+            for (int i = 0; i < _AxisData.Length; i++)
+            {
+                if (axis == _AxisData[i].AxisNo)
+                {
+                    ptrAxis = i;
+                }
+            }
+            if (ptrAxis < 0) return;
+            switch (message.Instruction)
+            {
+                case MotionTaskCommand.Halt:
+                    _AxisData[ptrAxis].MotionForward = MotionForward.Halt;
+                    break;
+                case MotionTaskCommand.Forward_Positive:
+                    _AxisData[ptrAxis].MotionForward = MotionForward.Positive;
+                    break;
+                case MotionTaskCommand.Forward_Negative:
+                    _AxisData[ptrAxis].MotionForward = MotionForward.Negative;
+                    break;
+            }
+        }
     }
 }

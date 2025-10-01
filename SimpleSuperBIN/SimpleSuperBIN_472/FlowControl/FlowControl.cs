@@ -42,6 +42,8 @@ namespace SimpleSuperBIN_472.FlowControl
                         case DeviceTaskType.Motion:
                             // 處理 Motion 任務
                             break;
+                        case DeviceTaskType.LighControl:
+                            break;
                             // 其他類型...
                     }
 
