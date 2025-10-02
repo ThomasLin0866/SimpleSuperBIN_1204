@@ -430,11 +430,15 @@ namespace SimpleSuperBIN_472.ViewModel
                 case MotionTaskCommand.Halt:
                     _AxisData[ptrAxis].MotionForward = MotionForward.Halt;
                     break;
-                case MotionTaskCommand.Forward_Positive:
-                    _AxisData[ptrAxis].MotionForward = MotionForward.Positive;
-                    break;
-                case MotionTaskCommand.Forward_Negative:
-                    _AxisData[ptrAxis].MotionForward = MotionForward.Negative;
+                //case MotionTaskCommand.Forward_Positive:
+                //    _AxisData[ptrAxis].MotionForward = MotionForward.Positive;
+                //    break;
+                //case MotionTaskCommand.Forward_Negative:
+                //    _AxisData[ptrAxis].MotionForward = MotionForward.Negative;
+                //    break;
+                case MotionTaskCommand.MoveTo_Position:
+                    var posX = message.Parameters.ContainsKey("Position") ? double.Parse(message.Parameters["Position"]) : 0.0;
+                    _AcsControllerService.MoveToPoint(axis, posX, message.Parameters.ContainsKey("Relative") ? bool.Parse(message.Parameters["Relative"]) : false);
                     break;
             }
         }

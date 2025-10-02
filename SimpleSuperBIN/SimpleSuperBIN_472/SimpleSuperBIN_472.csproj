@@ -123,12 +123,6 @@
     <Compile Include="View\Pages\MainPage.xaml.cs">
       <DependentUpon>MainPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="View\Pages\MotionControllerPage.xaml.cs">
-      <DependentUpon>MotionControllerPage.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="View\Pages\MotionControlPanel.xaml.cs">
-      <DependentUpon>MotionControlPanel.xaml</DependentUpon>
-    </Compile>
     <Compile Include="View\UserControls\AlertTowerUserControl.xaml.cs">
       <DependentUpon>AlertTowerUserControl.xaml</DependentUpon>
     </Compile>
@@ -171,14 +165,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="View\Pages\MainPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="View\Pages\MotionControllerPage.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="View\Pages\MotionControlPanel.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

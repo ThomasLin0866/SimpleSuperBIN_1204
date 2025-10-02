@@ -449,7 +449,7 @@
                                     </StackPanel>
                                 </GroupBox>
                             </Grid>
-                            <StackPanel Grid.Column="1">
+                            <StackPanel Grid.Column="1" Cursor="Hand">
                                 <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200">
 
                                 </Border>
@@ -551,9 +551,9 @@
                             </Grid>
                             <ContentControl Content="{Binding CurrentEngSubPageViewModel}" Grid.Column="1">
                                 <ContentControl.Resources>
-                                    <DataTemplate DataType="{x:Type vm:MotionControlPanelModel}">
+                                    <!--<DataTemplate DataType="{x:Type vm:MotionControlPanelModel}">
                                         <pages:MotionControllerPage/>
-                                    </DataTemplate>
+                                    </DataTemplate>-->
                                     <DataTemplate DataType="{x:Type vm_Vision:VisionUserControlModel}">
                                         <pages:CameraPage />
                                     </DataTemplate>
@@ -626,8 +626,10 @@
                                                             <TextBlock Text="Axis Y(mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
                                                             <TextBlock Text="Axis Z(mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
                                                         </Grid>
-                                                        <ItemsControl ItemsSource="{Binding MotionPositionData}" Grid.Row="1">
-                                                            <ItemsControl.ItemTemplate>
+                                                        <ListBox ItemsSource="{Binding MotionPositionData}" Grid.Row="1"
+                                                                 SelectedItem="{Binding SelectedMotionPosition,Mode=TwoWay}"
+                                                                 Background="Transparent">
+                                                            <ListBox.ItemTemplate>
                                                                 <DataTemplate>
                                                                     <Grid>
                                                                         <Grid.ColumnDefinitions>
@@ -642,12 +644,12 @@
                                                                         <TextBlock Text="{Binding PositionZ}" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
                                                                     </Grid>
                                                                 </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
+                                                            </ListBox.ItemTemplate>
+                                                        </ListBox>
                                                     </Grid>
                                                 </GroupBox>
                                                 <StackPanel Grid.Column="2" Margin="2">
-                                                    <RadioButton Command="{Binding }"
+                                                    <RadioButton Command="{Binding EngStageGoCommand}"
                                                          CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
                                                          Content="GO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                                     <RadioButton Command="{Binding }"

@@ -28,6 +28,8 @@ using Win_ACSController_472.ViewModel;
 using Win_VisionControl_DLL.Model;
 using System.Windows.Media;
 using Win_ACSController_472.ViewModel.ControlModel;
+using Win_ACSController_472.Model;
+using Win_ACSController_472.Interface;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -83,8 +85,6 @@ namespace SimpleSuperBIN_472.ViewModel
                     }
                 }
             }
-
-            MotionControlVM = new MotionControlPanelModel();
             LaserControlVM = new LaserControlModel();
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
             ClockControlModel = new ClockControlModel();
@@ -336,14 +336,16 @@ namespace SimpleSuperBIN_472.ViewModel
         {
             CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
             MotionStatus = new ObservableCollection<DIOPortViewModel>();
-            for (int i = 0; i < 30; i++)
+            int motionStatusCount = int.Parse(MotionStatusFile.GetKeyValue($"MotionStatus", "Count", "0"));
+            for (int i = 0; i < motionStatusCount; i++)
             {
                 var content = MotionStatusFile.GetKeyValue($"MotionStatus{i}", "Content", $"MotionStatus{i}");
                 MotionStatus.Add(new DIOPortViewModel(i, content, false));
             }
 
             MotionPositionData = new ObservableCollection<MotionPositionViewModel>();
-            for (int i = 0; i < 8; i++)
+            int motionPositionData = int.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData", "Count", "0"));
+            for (int i = 0; i < motionPositionData; i++)
             {
                 var content = MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "Content", $"MotionPositionData{i}");
                 var posX = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosX", "0"));
@@ -351,6 +353,36 @@ namespace SimpleSuperBIN_472.ViewModel
                 var posZ = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosZ", "0"));
                 MotionPositionData.Add(new MotionPositionViewModel(i, content, posX, posY, posZ));
             }
+
+            //_AcsControllerService = new AcsControllerService(_Messenger);
+            MotionDashboardVM = new MotionDashboardVM(_Messenger);
+
+            EngStageGoCommand = new RelayCommand(_ =>
+            {
+                if (null != SelectedMotionPosition && null != MotionDashboardVM && MotionDashboardVM.IsConnected)
+                {
+                    //var Parameters = new Dictionary<string, string>()
+                    //    {
+                    //        {"Axis","X" },
+                    //        { "Position", SelectedMotionPosition.PositionX.ToString("0.000") }
+                    //    };
+                    //var moveToPointmsg = new MotionTaskCommandMessage(nameof(EngStageGoCommand),
+                    //                                                  MotionTaskCommand.MoveTo_Position,
+                    //                                                  Parameters);
+                    var Parameters = new Dictionary<string, string>()
+                        {
+                            { "PositionX", SelectedMotionPosition.PositionX.ToString("0.000") },
+                            { "PositionY", SelectedMotionPosition.PositionY.ToString("0.000") },
+                            { "PositionZ", SelectedMotionPosition.PositionZ.ToString("0.000") },
+                            { "IsRelative", "True" }
+                        };
+                    var moveToPointmsg = new MotionTaskCommandMessage(nameof(EngStageGoCommand),
+                                                                      MotionTaskCommand.MoveTo_Position_Axes,
+                                                                      Parameters);
+                    _Messenger.Send(moveToPointmsg);
+                }
+            });
+            //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
         }
 
         private void InitializeVisionControls()
@@ -378,7 +410,6 @@ namespace SimpleSuperBIN_472.ViewModel
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
         private OPTLightControlModel _OPTLightControlModel;
-        private MotionControlPanelModel _MotionControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
@@ -386,6 +417,8 @@ namespace SimpleSuperBIN_472.ViewModel
         private int _TabEngSelectedIndex = 0;
 
         #region Motion Control
+
+        private AcsControllerService _AcsControllerService;
 
         private ObservableCollection<DIOPortViewModel> _MotionStatus = new ObservableCollection<DIOPortViewModel>();
         public ObservableCollection<DIOPortViewModel> MotionStatus
@@ -408,6 +441,19 @@ namespace SimpleSuperBIN_472.ViewModel
                 OnPropertyChanged(nameof(MotionPositionData));
             }
         }
+
+        private MotionPositionViewModel _SelectedMotionPosition;
+        public MotionPositionViewModel SelectedMotionPosition
+        {
+            get => _SelectedMotionPosition;
+            set
+            {
+                _SelectedMotionPosition = value;
+                OnPropertyChanged(nameof(SelectedMotionPosition));
+            }
+        }
+
+        public RelayCommand EngStageGoCommand { get; private set; }
 
         #endregion
 
@@ -616,16 +662,6 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        public MotionControlPanelModel MotionControlVM
-        {
-            get => _MotionControlVM;
-            set
-            {
-                _MotionControlVM = value;
-                OnPropertyChanged(nameof(MotionControlPanelModel));
-            }
-        }
-
         public MotionDashboardVM MotionDashboardVM
         {
             get => _MotionDashboardVM;
@@ -667,6 +703,10 @@ namespace SimpleSuperBIN_472.ViewModel
         {
             switch (pageEnum)
             {
+                case PageEnum.User:
+                    break;
+                case PageEnum.Recipe:
+                    break;
                 case PageEnum.Home:
                     TabMainSelectedIndex = 0;
                     break;
@@ -675,6 +715,23 @@ namespace SimpleSuperBIN_472.ViewModel
                     break;
                 case PageEnum.Canvas:
                     TabMainSelectedIndex = 2;
+                    break;
+                case PageEnum.Manual:
+                    break;
+                case PageEnum.Analysis:
+                    break;
+                case PageEnum.Log:
+                    break;
+                case PageEnum.Errors:
+                    break;
+                case PageEnum.Status:
+                    break;
+                case PageEnum.Process:
+                    break;
+                case PageEnum.DataBase:
+                    break;
+                case PageEnum.Exit:
+                    this.Dispose();
                     break;
             }
         }
@@ -748,7 +805,7 @@ namespace SimpleSuperBIN_472.ViewModel
             switch (SelectedEngSubPage)
             {
                 case EngSubPageEnum.MotionController:
-                    CurrentEngSubPageViewModel = MotionControlVM;
+                    CurrentEngSubPageViewModel = MotionDashboardVM;
                     break;
                 case EngSubPageEnum.Vision:
                     CurrentEngSubPageViewModel = VisionControlVM;
