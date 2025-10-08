@@ -30,6 +30,7 @@ using System.Windows.Media;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.Interface;
+using System.Windows.Media.Imaging;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -244,8 +245,29 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
                 scaledBitmap.Render(visual);
 
+                int width = scaledBitmap.PixelWidth;
+                int height = scaledBitmap.PixelHeight;
+                int stride = width * 4;
+                byte[] pixels = new byte[height * stride];
+                scaledBitmap.CopyPixels(pixels, stride, 0);
+
+                for (int i = 0; i < pixels.Length; i += 4)
+                {
+                    byte b = pixels[i + 0];
+                    byte g = pixels[i + 1];
+                    byte r = pixels[i + 2];
+                    byte a = pixels[i + 3];
+                    if (r == 0 && g == 0 && b == 0 && a == 255)
+                    {
+                        pixels[i + 3] = 0; // 設為透明
+                    }
+                }
+
+                var writable = new WriteableBitmap(width, height, scaledBitmap.DpiX, scaledBitmap.DpiY, PixelFormats.Pbgra32, null);
+                writable.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+
                 AddtoChuckOffsets.Add(new Point(AddtoChuckOffsetX, AddtoChuckOffsetY));
-                DxfCanvases.Add(scaledBitmap);
+                DxfCanvases.Add(writable);
                 OnDxfCanvasesUpdated?.Invoke();
                 //var dxfControl = this.dxfControlorg; // x:Name="dxfControlorg"
                 //if (dxfControl == null) return;
@@ -253,8 +275,8 @@ namespace SimpleSuperBIN_472.ViewModel
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
 
-        private ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap> _DxfCanvases = new ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap>();
-        public ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap> DxfCanvases
+        private ObservableCollection<BitmapSource> _DxfCanvases = new ObservableCollection<BitmapSource>();
+        public ObservableCollection<BitmapSource> DxfCanvases
         {
             get => _DxfCanvases;
             set
