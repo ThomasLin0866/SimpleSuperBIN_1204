@@ -64,6 +64,9 @@ namespace SimpleSuperBIN_472.ViewModel
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
             DXFVM.ControlHeight = 180;
+            DXFVM.AllowSelectedListSize = 1;
+            DXFVM.DrawThick = 0.5;
+            DXFVM.IsUseSupportLine = false;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
 
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
@@ -215,9 +218,69 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
             });
+            AddToChuckCommand = new RelayCommand(_ =>
+            {
+                DXFVM.ExportCanvasCommand.Execute(null);
+                var sourceBitmap = DXFVM.CanvasBitmap;
+                if (sourceBitmap == null) return;
 
+                double scale = 1 * DXFVM.DxfBounds.Width / 300;
+
+                int scaledWidth = (int)(2 * sourceBitmap.PixelWidth * DXFVM.DxfBounds.Width / 300);
+                int scaledHeight = (int)(2 * sourceBitmap.PixelHeight * DXFVM.DxfBounds.Height / 300);
+
+                var scaledBitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                scaledWidth, scaledHeight,
+                sourceBitmap.DpiX, sourceBitmap.DpiY,
+                PixelFormats.Pbgra32);
+
+                var visual = new DrawingVisual();
+                using (var context = visual.RenderOpen())
+                {
+                    // 套用縮放
+                    context.PushTransform(new ScaleTransform(scale, scale));
+                    context.DrawImage(sourceBitmap, new Rect(0, 0, sourceBitmap.PixelWidth, sourceBitmap.PixelHeight));
+                    context.Pop();
+                }
+                scaledBitmap.Render(visual);
+
+                AddtoChuckOffsets.Add(new Point(AddtoChuckOffsetX, AddtoChuckOffsetY));
+                DxfCanvases.Add(scaledBitmap);
+                OnDxfCanvasesUpdated?.Invoke();
+                //var dxfControl = this.dxfControlorg; // x:Name="dxfControlorg"
+                //if (dxfControl == null) return;
+            });
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
+
+        private ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap> _DxfCanvases = new ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap>();
+        public ObservableCollection<System.Windows.Media.Imaging.RenderTargetBitmap> DxfCanvases
+        {
+            get => _DxfCanvases;
+            set
+            {
+                _DxfCanvases = value;
+                OnPropertyChanged(nameof(DxfCanvases));
+            }
+        }
+
+        private ObservableCollection<Point> _AddtoChuckOffsets = new ObservableCollection<Point>();
+        public ObservableCollection<Point> AddtoChuckOffsets
+        {
+            get => _AddtoChuckOffsets;
+            set
+            {
+                _AddtoChuckOffsets = value;
+                OnPropertyChanged(nameof(AddtoChuckOffsets));
+            }
+        }
+
+        public event Action OnDxfCanvasesUpdated;
+
+        private double _AddtoChuckOffsetX = 1.000;
+        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = value; OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
+        private double _AddtoChuckOffsetY = 1.000;
+        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = value; OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
 
         private void DXFVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -400,7 +463,6 @@ namespace SimpleSuperBIN_472.ViewModel
         #region Fields
 
         private readonly IMessenger _Messenger;
-        private DxfCanvasUserControlModel _DXFVM;
         private int _SpotLightPosX = 0;
         private int _SpotLightPosY = 0;
         private string _TempText = string.Empty;
@@ -628,6 +690,47 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #endregion
 
+        #region DXF
+
+        private DxfCanvasUserControlModel _DXFVM;
+
+        public DxfCanvasUserControlModel DXFVM
+        {
+            get => _DXFVM;
+            set
+            {
+                _DXFVM = value;
+                OnPropertyChanged(nameof(DXFVM));
+            }
+        }
+
+        private ObservableCollection<DxfPathInfo> _DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>();
+        public ObservableCollection<DxfPathInfo> DXFSegmentsListItems
+        {
+            get => _DXFSegmentsListItems;
+            set
+            {
+                _DXFSegmentsListItems = value;
+                OnPropertyChanged(nameof(DXFSegmentsListItems));
+            }
+        }
+
+        private DxfPathInfo _SelectedDXFSegment;
+        public DxfPathInfo SelectedDXFSegment
+        {
+            get => _SelectedDXFSegment;
+            set
+            {
+                _SelectedDXFSegment = value;
+                OnPropertyChanged(nameof(SelectedDXFSegment));
+                DXFVM.UpdateDisplay();
+                if (null != _SelectedDXFSegment)
+                    DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
+            }
+        }
+
+        #endregion
+
         #endregion
 
         #region Properties
@@ -649,16 +752,6 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _ClockClockUserControlModel = value;
                 OnPropertyChanged(nameof(ClockControlModel));
-            }
-        }
-
-        public DxfCanvasUserControlModel DXFVM
-        {
-            get => _DXFVM;
-            set
-            {
-                _DXFVM = value;
-                OnPropertyChanged(nameof(DXFVM));
             }
         }
 
@@ -822,9 +915,10 @@ namespace SimpleSuperBIN_472.ViewModel
 
         private void LoadDXFFile()
         {
-            DXFVM.DrawThick = 0.1;
+            DXFVM.DrawThick = 0.5;
             DXFVM.LoadDxfFile();
             DxfFilePath = DXFVM.PathDXFFile;
+            DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
         }
 
         #endregion
@@ -852,6 +946,9 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand VisionStopCommand { get; private set; }
         public RelayCommand VisionZoomCommand { get; private set; }
         public RelayCommand VisionSaveCommand { get; private set; }
+
+        
+        public RelayCommand AddToChuckCommand { get; private set; }
 
         #endregion
 
