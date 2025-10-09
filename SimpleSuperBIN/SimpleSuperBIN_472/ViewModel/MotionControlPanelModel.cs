@@ -414,7 +414,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public void HandleMotionTaskCommandMessage(object recipient, MotionTaskCommandMessage message)
         {
-            var axis = message.Parameters.ContainsKey("Axis") ? (Axis)Enum.Parse(typeof(Axis), message.Parameters["Axis"]) : Axis.ACSC_NONE;
+            var axis = message.Parameters.ContainsKey("Axis") ? (Axis)System.Enum.Parse(typeof(Axis), message.Parameters["Axis"]) : Axis.ACSC_NONE;
             if (Axis.ACSC_NONE == axis) return;
             int ptrAxis = -1;
             for (int i = 0; i < _AxisData.Length; i++)

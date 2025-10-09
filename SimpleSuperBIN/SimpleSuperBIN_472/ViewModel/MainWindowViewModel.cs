@@ -96,9 +96,18 @@ namespace SimpleSuperBIN_472.ViewModel
             ClockControlModel.Initial();
 
             LaserControlList = new ObservableCollection<string>();
+            LaserControlList.Add("Disabled");
             LaserControlList.Add("Galvo");
             LaserControlList.Add("DirectedBeam");
-            SelectedLaserControlSelectedItem = LaserControlList[0];
+            SelectedLaserControlItem = LaserControlList[0];
+
+            LaserSettingList = new ObservableCollection<string>()
+            {
+                "3W",
+                "6W",
+                "11W"
+            };
+            SelectedLaserSettingItem = LaserSettingList[0];
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
@@ -278,6 +287,29 @@ namespace SimpleSuperBIN_472.ViewModel
                 //var dxfControl = this.dxfControlorg; // x:Name="dxfControlorg"
                 //if (dxfControl == null) return;
             });
+
+            UpdateSegmentSettingCommand = new RelayCommand(_ =>
+            {
+                if (DXFSegmentsListItems.Count > 0 && null != SelectedDXFSegment)
+                {
+                    //var temp = DXFSegmentsListItems.Contains(_SelectedDXFSegment) ? _SelectedDXFSegment : DXFSegmentsListItems[0];
+                    //temp.ControlParameter = SelectedLaserControlItem;
+                    //temp.LaserParameter = SelectedLaserSettingItem;
+                    //temp.Offset = new Point(SelectedDXFSegmentOffsetX, SelectedDXFSegmentOffsetY);
+                    //temp.LayerName = $"{temp.ControlParameter}_{temp.LaserParameter}";
+
+                    //SelectedDXFSegment = null;
+                    //SelectedDXFSegment = temp;
+                    //SelectedDXFSegment = DXFSegmentsListItems.Contains(_SelectedDXFSegment) ? _SelectedDXFSegment : DXFSegmentsListItems[0];
+                    //OnPropertyChanged(nameof(DXFSegmentsListItems));
+                }
+            });
+
+            SaveDefaultCommand = new RelayCommand(_ =>
+            {
+
+            });
+
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
 
@@ -749,13 +781,35 @@ namespace SimpleSuperBIN_472.ViewModel
             get => _SelectedDXFSegment;
             set
             {
-                _SelectedDXFSegment = value;
-                OnPropertyChanged(nameof(SelectedDXFSegment));
-                DXFVM.UpdateDisplay();
-                if (null != _SelectedDXFSegment)
-                    DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
+                try
+                {
+                    _SelectedDXFSegment = value;
+                    OnPropertyChanged(nameof(SelectedDXFSegment));
+                    DXFVM.UpdateDisplay();
+                    if (null != _SelectedDXFSegment)
+                    {
+                        DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
+                        SelectedDXFSegmentName = _SelectedDXFSegment.SegmentName;
+                        SelectedLaserControlItem = LaserControlList.Contains(_SelectedDXFSegment.ControlParameter) ? _SelectedDXFSegment.ControlParameter : LaserControlList[0];
+                        SelectedLaserSettingItem = LaserSettingList.Contains(_SelectedDXFSegment.LaserParameter) ? _SelectedDXFSegment.LaserParameter : LaserSettingList[0];
+                        SelectedDXFSegmentOffsetX = _SelectedDXFSegment.Offset.X;
+                        SelectedDXFSegmentOffsetY = _SelectedDXFSegment.Offset.Y;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"SelectedDXFSegment Exception:{ex.Message}");
+                }
             }
         }
+
+        private string _SelectedDXFSegmentName = string.Empty;
+        public string SelectedDXFSegmentName { get => _SelectedDXFSegmentName; set { _SelectedDXFSegmentName = value; OnPropertyChanged(nameof(SelectedDXFSegmentName)); } }
+
+        private double _SelectedDXFSegmentOffsetX = 0;
+        private double _SelectedDXFSegmentOffsetY = 0;
+        public double SelectedDXFSegmentOffsetX { get => _SelectedDXFSegmentOffsetX; set { _SelectedDXFSegmentOffsetX = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetX)); } }
+        public double SelectedDXFSegmentOffsetY { get => _SelectedDXFSegmentOffsetY; set { _SelectedDXFSegmentOffsetY = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetY)); } }
 
         private ObservableCollection<string> _LaserControlList = new ObservableCollection<string>();
         public ObservableCollection<string> LaserControlList
@@ -768,13 +822,34 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
         private string _SelectedLaserControlItem;
-        public string SelectedLaserControlSelectedItem
+        public string SelectedLaserControlItem
         {
             get => _SelectedLaserControlItem;
             set
             {
                 _SelectedLaserControlItem = value;
-                OnPropertyChanged(nameof(SelectedLaserControlSelectedItem));
+                OnPropertyChanged(nameof(SelectedLaserControlItem));
+            }
+        }
+
+        private ObservableCollection<string> _LaserSettingList = new ObservableCollection<string>();
+        public ObservableCollection<string> LaserSettingList
+        {
+            get => _LaserSettingList;
+            set
+            {
+                _LaserSettingList = value;
+                OnPropertyChanged(nameof(LaserSettingList));
+            }
+        }
+        private string _SelectedLaserSettingItem;
+        public string SelectedLaserSettingItem
+        {
+            get => _SelectedLaserSettingItem;
+            set
+            {
+                _SelectedLaserSettingItem = value;
+                OnPropertyChanged(nameof(SelectedLaserSettingItem));
             }
         }
 
@@ -925,7 +1000,7 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private bool[] _SelectedEngSubPageBools = new bool[Enum.GetValues(typeof(EngSubPageEnum)).Length];
+        private bool[] _SelectedEngSubPageBools = new bool[System.Enum.GetValues(typeof(EngSubPageEnum)).Length];
         public bool GetSelectedEngSubPageBool(EngSubPageEnum page)
         {
             return _SelectedEngSubPageBools[(int)page];
@@ -968,6 +1043,20 @@ namespace SimpleSuperBIN_472.ViewModel
             DXFVM.LoadDxfFile();
             DxfFilePath = DXFVM.PathDXFFile;
             DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
+            foreach(var cell in DXFSegmentsListItems)
+            {
+                if (cell.Bounds.Width <= 35 && cell.Bounds.Height < 35)
+                {
+                    cell.ControlParameter = "Galvo";
+                    cell.LaserParameter = SelectedLaserSettingItem;
+                }
+                else
+                {
+                    cell.ControlParameter = "DirectedBeam";
+                    cell.LaserParameter = SelectedLaserSettingItem;
+                }
+                cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
+            }
         }
 
         #endregion
@@ -998,6 +1087,8 @@ namespace SimpleSuperBIN_472.ViewModel
 
         
         public RelayCommand AddToChuckCommand { get; private set; }
+        public RelayCommand UpdateSegmentSettingCommand { get; private set; }
+        public RelayCommand SaveDefaultCommand { get; private set; }
 
         #endregion
 

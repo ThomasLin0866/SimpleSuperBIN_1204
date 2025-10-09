@@ -860,14 +860,53 @@
                                     <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" x:Name="dxfControlorg" Grid.Row="1" Width="640" Height="360"/>
                                 </Grid>
                             </GroupBox>
-                            <GroupBox Header="DXF Settings : " Grid.Column="1" Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
-                                    </Grid.RowDefinitions>
-                                    <Grid Grid.Row="0">
+                            <Grid Grid.Column="1" Grid.Row="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <GroupBox Header="DXF Settings : " Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
+                                    <Grid>
                                         <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="105"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Position X :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBox Text="{Binding AddtoChuckOffsetX,FallbackValue=1.000}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
+                                            <TextBlock Text="mm" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <Grid Grid.Row="1">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="105"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Position Y :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBox Text="{Binding AddtoChuckOffsetY,FallbackValue=1.000}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
+                                            <TextBlock Text="mm" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <Grid Grid.Row="2">
+                                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                                                <Button Command="{Binding SetToChuckCommand}" Content="Set" Width="120"/>
+                                                <Button Command="{Binding SaveDefaultCommand}" Content="SAVE DEFAULT" Width="120"/>
+                                                <Button Command="{Binding AddToChuckCommand}" Content="Add To Chuck" Width="120"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Grid>
+                                </GroupBox>
+                                <GroupBox Header="Segment Settings : " Grid.Row="1" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
@@ -879,22 +918,17 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="105"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Laser Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <ComboBox ItemsSource="{Binding LaserList}" SelectedItem="{Binding SelectedLaser}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding EditLasetSettingCommand}" Grid.Column="2"
-                                                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
-                                                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
-                                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
+                                            <TextBlock Text="Objecy Name :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding SelectedDXFSegmentName}" Grid.Column="1" Margin="2"/>
                                         </Grid>
                                         <Grid Grid.Row="1">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="105"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Object Name :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <TextBox Text="Test" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
+                                            <TextBlock Text="Layer Name :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBox Text="{Binding SelectedDXFSegment.LayerName}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
                                         </Grid>
                                         <Grid Grid.Row="2">
                                             <Grid.ColumnDefinitions>
@@ -904,7 +938,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Offset X :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <TextBox Text="{Binding AddtoChuckOffsetX,FallbackValue=1.000}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
+                                            <TextBox Text="{Binding SelectedDXFSegmentOffsetX,FallbackValue=0.000,Mode=TwoWay}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
                                             <TextBlock Text="mm" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
                                             <CheckBox Content="Set as Markout" Grid.Column="3" IsEnabled="False" Margin="2" Width="120" HorizontalAlignment="Right"/>
                                         </Grid>
@@ -916,9 +950,9 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Offset Y :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <TextBox Text="{Binding AddtoChuckOffsetY,FallbackValue=1.000}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
+                                            <TextBox Text="{Binding SelectedDXFSegmentOffsetY,FallbackValue=0.000,Mode=TwoWay}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
                                             <TextBlock Text="mm" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
-                                            <CheckBox Content="Fix-Beam?" Grid.Column="3" Margin="2" Width="120" HorizontalAlignment="Right"/>
+                                            <CheckBox Content="Fix-Beam?" Grid.Column="3" Margin="2" Width="120" HorizontalAlignment="Right" IsEnabled="False"/>
                                         </Grid>
                                         <Grid Grid.Row="4">
                                             <Grid.ColumnDefinitions>
@@ -926,12 +960,12 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Control Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <ComboBox ItemsSource="{Binding LaserControlList}" SelectedItem="{Binding SelectedControlLaser}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding EditControlSettingCommand}" Grid.Column="2"
-                                                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
-                                                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
-                                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
+                                            <TextBlock Text="LaserSetting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <ComboBox ItemsSource="{Binding LaserSettingList}" SelectedItem="{Binding SelectedLaserSettingItem}" Grid.Column="1" Margin="2"/>
+                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
+                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
+                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
                                         </Grid>
                                         <Grid Grid.Row="5">
                                             <Grid.ColumnDefinitions>
@@ -939,23 +973,29 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Control Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                            <ComboBox ItemsSource="{Binding LaserControlList}" SelectedItem="{Binding SelectedLaserControlItem}" Grid.Column="1" Margin="2"/>
+                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
+                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
+                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
+                                        </Grid>
+                                        <Grid Grid.Row="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="105"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
                                             <TextBlock Text="RCP Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
                                             <ComboBox ItemsSource="{Binding LaserList}" SelectedItem="{Binding SelectedLaser}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding EditRCPSettingCommand}" Grid.Column="2"
-                                                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
-                                                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
-                                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
+                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
+                framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
+                framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
                                         </Grid>
                                     </Grid>
-                                    <Grid Grid.Row="1">
-                                        <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right">
-                                            <Button Command="{Binding SetToChuckCommand}" Content="Set" Width="120"/>
-                                            <Button Command="{Binding SaveDefaultCommand}" Content="SAVE DEFAULT" Width="120"/>
-                                            <Button Command="{Binding AddToChuckCommand}" Content="Add To Chuck" Width="120"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Grid>
-                            </GroupBox>
+                                </GroupBox>
+                            </Grid>
                             <GroupBox Header="Recipe Information : " Grid.Column="2" Grid.Row="0" Grid.RowSpan="2" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
                                 <Grid>
                                     <Grid.RowDefinitions>
@@ -1049,8 +1089,8 @@
                                                 <TextBlock Text="{Binding Handle}" Grid.Column="1" Margin="2"/>
                                                 <TextBlock Text="{Binding Center.X, StringFormat=0.000}" Grid.Column="2" Margin="2"/>
                                                 <TextBlock Text="{Binding Center.Y, StringFormat=0.000}" Grid.Column="3" Margin="2"/>
-                                                <TextBox Text="{Binding Offset.X, StringFormat=0.000,Mode=TwoWay}" Grid.Column="4" Margin="2" Background="Transparent" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding Offset.Y, StringFormat=0.000,Mode=TwoWay}" Grid.Column="5" Margin="2" Background="Transparent" Foreground="{StaticResource BrushWhite}"/>
+                                                <TextBlock Text="{Binding Offset.X, StringFormat=0.000}" Grid.Column="4" Margin="2"/>
+                                                <TextBlock Text="{Binding Offset.Y, StringFormat=0.000}" Grid.Column="5" Margin="2"/>
                                                 <TextBlock Text="{Binding PPType}" Grid.Column="6" Margin="2"/>
                                                 <TextBlock Text="{Binding DXFFileName}" Grid.Column="7" Margin="2"/>
                                                 <TextBlock Text="{Binding LaserParameter}" Grid.Column="8" Margin="2"/>
