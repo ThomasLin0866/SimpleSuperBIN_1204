@@ -31,6 +31,7 @@ using Win_ACSController_472.ViewModel.ControlModel;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.Interface;
 using System.Windows.Media.Imaging;
+using SimpleSuperBIN_472.Enum;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -93,6 +94,11 @@ namespace SimpleSuperBIN_472.ViewModel
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
+
+            LaserControlList = new ObservableCollection<string>();
+            LaserControlList.Add("Galvo");
+            LaserControlList.Add("DirectedBeam");
+            SelectedLaserControlSelectedItem = LaserControlList[0];
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
@@ -748,6 +754,27 @@ namespace SimpleSuperBIN_472.ViewModel
                 DXFVM.UpdateDisplay();
                 if (null != _SelectedDXFSegment)
                     DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
+            }
+        }
+
+        private ObservableCollection<string> _LaserControlList = new ObservableCollection<string>();
+        public ObservableCollection<string> LaserControlList
+        {
+            get => _LaserControlList;
+            set
+            {
+                _LaserControlList = value;
+                OnPropertyChanged(nameof(LaserControlList));
+            }
+        }
+        private string _SelectedLaserControlItem;
+        public string SelectedLaserControlSelectedItem
+        {
+            get => _SelectedLaserControlItem;
+            set
+            {
+                _SelectedLaserControlItem = value;
+                OnPropertyChanged(nameof(SelectedLaserControlSelectedItem));
             }
         }
 

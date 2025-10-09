@@ -95,6 +95,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="Enum\LaserControlEnum.cs" />
     <Compile Include="Event\IOMessage.cs" />
     <Compile Include="Event\LogMessage.cs" />
     <Compile Include="FlowControl\FlowControl.cs" />
@@ -291,7 +292,6 @@
     <Resource Include="Theme\Image\Pngs\USER_ON.png" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Enum\" />
     <Folder Include="Interface\" />
     <Folder Include="Model\" />
   </ItemGroup>

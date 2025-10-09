@@ -927,7 +927,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Control Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <ComboBox ItemsSource="{Binding LaserList}" SelectedItem="{Binding SelectedLaser}" Grid.Column="1" Margin="2"/>
+                                            <ComboBox ItemsSource="{Binding LaserControlList}" SelectedItem="{Binding SelectedControlLaser}" Grid.Column="1" Margin="2"/>
                                             <Button Command="{Binding EditControlSettingCommand}" Grid.Column="2"
                                                 framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
                                                 framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
