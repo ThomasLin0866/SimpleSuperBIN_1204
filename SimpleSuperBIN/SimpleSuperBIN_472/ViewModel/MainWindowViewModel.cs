@@ -74,7 +74,7 @@ namespace SimpleSuperBIN_472.ViewModel
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
-            VisionControlVM = new VisionUserControlModel();
+            VisionControlVM = new VisionUserControlModel(_Messenger, "OPT");
             VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
             VisionControlVM.Connect();
 
@@ -341,6 +341,17 @@ namespace SimpleSuperBIN_472.ViewModel
         public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = value; OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
         private double _AddtoChuckOffsetY = 1.000;
         public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = value; OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
+
+        private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
+        public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
+        {
+            get => _DXFControlList;
+            set
+            {
+                _DXFControlList = value;
+                OnPropertyChanged(nameof(DXFControlList));
+            }
+        }
 
         private void DXFVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {

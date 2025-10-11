@@ -332,4 +332,7 @@
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets'))" />
   </Target>
+  <PropertyGroup>
+    <PostBuildEvent>move /Y "$(TargetDir)DLL\SciCamSDK.dll" "$(TargetDir)SciCamSDK.dll"</PostBuildEvent>
+  </PropertyGroup>
 </Project>
