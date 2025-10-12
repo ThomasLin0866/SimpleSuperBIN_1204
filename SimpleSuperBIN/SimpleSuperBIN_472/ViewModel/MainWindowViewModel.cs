@@ -74,10 +74,6 @@ namespace SimpleSuperBIN_472.ViewModel
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
-            VisionControlVM = new VisionUserControlModel(_Messenger, "OPT");
-            VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged; 
-            VisionControlVM.Connect();
-
             OPTLightControlModel = new OPTLightControlModel();
             OPTLightControlModel.Connect(LighControlIPAddress);
             if (OPTLightControlModel.IsConnected)
@@ -529,6 +525,10 @@ namespace SimpleSuperBIN_472.ViewModel
             LighControlValue_2 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel2", "0"));
             LighControlValue_3 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel3", "0"));
 
+            string mode = VisionFile.GetKeyValue("CAMERA01", "Type", "OPT");
+            VisionControlVM = new VisionUserControlModel(_Messenger, mode);
+            VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged;
+            VisionControlVM.Connect();
         }
 
         #region Fields
