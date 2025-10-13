@@ -32,6 +32,15 @@ using Win_ACSController_472.Model;
 using Win_ACSController_472.Interface;
 using System.Windows.Media.Imaging;
 using SimpleSuperBIN_472.Enum;
+using Win_SerialControl_DLL.Service;
+using Win_SerialControl_DLL.Model;
+using System.Windows.Markup;
+using Win_SerialControl_DLL.Enum;
+using Win_SerialControl_DLL.Event;
+using Win_SerialControl_DLL.Interface;
+using Win_SerialControl_DLL.ViewModel;
+using System.Threading;
+using System.Windows.Threading;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -62,6 +71,7 @@ namespace SimpleSuperBIN_472.ViewModel
             InitializeIOControls();
             InitializeMotionControls();
             InitializeVisionControls();
+            InitializeSerialControls();
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -110,6 +120,13 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public new void Dispose()
         {
+            _Disposed = true;
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "程式關閉", "程式關閉", "Dispose"));
+            if (_serialPollingTimer != null)
+            {
+                _serialPollingTimer.Stop();
+                _serialPollingTimer = null;
+            }
             if (OPTLightControlModel.IsConnected)
             {
                 for (int i = 0; i < LighControlChannelCount; i++)
@@ -123,6 +140,7 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 VisionControlVM.Disconnect();
             }
+            base.Dispose();
         }
 
         private void VisionControlVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -531,8 +549,80 @@ namespace SimpleSuperBIN_472.ViewModel
             VisionControlVM.Connect();
         }
 
+        private void InitializeSerialControls()
+        {
+            CIniFile PressureMeterFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\PressureMeter.ini");
+            string[] sp = PressureMeterFile.GetKeyValue("PressureMeter", "dev_parameter", "").Split(';');
+            //"COM10;9600;0;0;1,2,3,4,5,6,7,8,10;1,1,1,1,1,1,1,1,2"
+            if (sp.Length == 7)
+            {
+                var config = new SerialConfig
+                {
+                    PortName = sp[0],
+                    BaudRate = int.Parse(sp[1]),
+                    Parity = System.IO.Ports.Parity.None,
+                    DataBits = 8,
+                    StopBits = System.IO.Ports.StopBits.One,
+                    PackageType = Win_SerialControl_DLL.Enum.EnumPackageType.ModbusRTU,
+                    NewLine = "\n"
+                };
+                SerialConfig = config;
+
+                _SerialControlIDs.Clear();
+                string[] deviceID = sp[4].Split(','); // "1,2,3,4,5,6,7,8,10"
+                string[] deviceTitle = sp[6].Split(',');
+                int idx = 0;
+                foreach (var cell in deviceID)
+                {
+                    _SerialControlIDs.Add(int.Parse(cell));
+                    var serialControlModel = new SerialControlPaserModels() { };
+                    if (idx < deviceTitle.Length)
+                    {
+                        serialControlModel.Title = deviceTitle[idx].Replace("\"","");
+                        idx++;
+                    }
+                    serialControlModel.Value = 0;
+                    serialControlModel.ConditionMin = 0;
+                    serialControlModel.ConditionMax = 100;
+                    _SerialControlValues.Add(serialControlModel);
+                }
+
+                SerialControlService.DataReceived += serialDataReceivedHandler;
+                IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+
+                if (_serialPollingTimer != null)
+                {
+                    _serialPollingTimer.Stop();
+                    _serialPollingTimer = null;
+                }
+
+                _serialPollingTimer = new DispatcherTimer();
+                _serialPollingTimer.Interval = TimeSpan.FromMilliseconds(66);
+                _serialPollingTimer.Tick += (s, e) =>
+                {
+                    IsSerialControlOpend = SerialControlService.IsOpen;
+                    if (IsSerialControlOpend)
+                    {
+                        foreach (var cell in _SerialControlIDs)
+                        {
+                            if (IsSerialControlOpend)
+                                SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
+                        }
+                    }
+                    else
+                    {
+                        SerialControlService.Close();
+                        Thread.Sleep(100);
+                        IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                    }
+                };
+                _serialPollingTimer.Start();
+            }
+        }
+
         #region Fields
 
+        private bool _Disposed = false;
         private readonly IMessenger _Messenger;
         private int _SpotLightPosX = 0;
         private int _SpotLightPosY = 0;
@@ -548,6 +638,83 @@ namespace SimpleSuperBIN_472.ViewModel
         private MotionDashboardVM _MotionDashboardVM;
 
         private int _TabEngSelectedIndex = 0;
+
+        #region Serial Control
+
+        DispatcherTimer _serialPollingTimer;
+
+        private SerialControlService _SerialControl = new SerialControlService();
+        public SerialControlService SerialControlService 
+        { 
+            get => _SerialControl;
+            set
+            {
+                _SerialControl = value;
+                OnPropertyChanged(nameof(SerialControlService));
+            }
+        }
+
+        private SerialConfig _SerialConfig = new SerialConfig();
+        public SerialConfig SerialConfig
+        {
+            get => _SerialConfig;
+            set
+            {
+                _SerialConfig = value;
+                OnPropertyChanged(nameof(SerialConfig));
+            }
+        }
+
+        public bool _IsSerialControlOpend = false;
+        public bool IsSerialControlOpend
+        {
+            get => _IsSerialControlOpend;
+            set
+            {
+                _IsSerialControlOpend = value;
+                OnPropertyChanged(nameof(IsSerialControlOpend));
+            }
+        }
+
+        private ObservableCollection<int> _SerialControlIDs = new ObservableCollection<int>();
+        private ObservableCollection<SerialControlPaserModels> _SerialControlValues = new ObservableCollection<SerialControlPaserModels>();
+        public ObservableCollection<SerialControlPaserModels> SerialControlValues
+        {
+            get => _SerialControlValues;
+            set
+            {
+                _SerialControlValues = value;
+                OnPropertyChanged(nameof(SerialControlValues));
+            }
+        }
+
+
+        private void serialDataReceivedHandler(object sender, string e)
+        {
+            if (SerialConfig.PackageType == EnumPackageType.ModbusRTU)
+            {
+                byte[] rawBytes = Encoding.UTF8.GetBytes(e);
+                int byteCount = rawBytes[2];
+
+                byte[] dataBytes = new byte[byteCount];
+                Array.Copy(rawBytes, 3, dataBytes, 0, byteCount);
+                int id = rawBytes[0];
+                if (id < _SerialControlIDs.Min() || id > _SerialControlIDs.Max() || id < 1) return;
+                List<double> valueList = new List<double>();
+                for (int i = 0; i + 1 < dataBytes.Length; i += 2)
+                {
+                    ushort raw = (ushort)((dataBytes[i] << 8) | dataBytes[i + 1]);
+                    double value = raw / 10.0; // Omron E5DC-8: 10倍縮放
+                    valueList.Add(value);
+                }
+
+                string floatStr = $" < RTU [{id}] = {valueList[1]}";
+                SerialControlValues[id - 1].Value = valueList[1];
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "錶頭讀值", $"[{id}]{valueList[1]}", "DONE"));
+            }
+        }
+
+        #endregion
 
         #region Motion Control
 
@@ -953,6 +1120,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.Errors:
                     break;
                 case PageEnum.Status:
+                    TabMainSelectedIndex = 7;
                     break;
                 case PageEnum.Process:
                     break;

@@ -408,13 +408,13 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=7}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
                     </Style>
                 </TabControl.Resources>
-                <TabItem ToolTip="Home">
+                <TabItem ToolTip="Home" Cursor="Hand">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -1248,6 +1248,7 @@
                                     <ColumnDefinition Width="60"/>
                                     <ColumnDefinition Width="60"/>
                                     <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="2" Grid.Column="0">
                                     <TextBlock Background="Transparent"/>
@@ -1325,6 +1326,42 @@
                                     <TextBox Text="0.0"/>
                                     <TextBox Text="0.0"/>
                                 </StackPanel>
+                                <Grid Grid.Column="4">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Title" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Value" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="H" Grid.Column="2" Margin="2" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="L" Grid.Column="3" Margin="2" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                    <ListBox Grid.Row="1" ItemsSource="{Binding SerialControlValues}" Background="Transparent">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Title}" Grid.Column="0" Margin="2"/>
+                                                    <TextBlock Text="{Binding ConditionMin}" Grid.Column="1" Margin="2"/>
+                                                    <TextBlock Text="{Binding ConditionMax}" Grid.Column="2" Margin="2"/>
+                                                    <TextBlock Text="{Binding Value}" Grid.Column="3" Margin="2"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
                             </Grid>
                         </Grid>
                     </Border>
