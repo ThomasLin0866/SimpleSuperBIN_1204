@@ -44,6 +44,9 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using OxyPlot;
 using OxyPlot.Series;
+using System.Data.SQLite;
+using Win_SuperBBase_DLL.Model.SQLite;
+using System.Xml.Linq;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -70,6 +73,7 @@ namespace SimpleSuperBIN_472.ViewModel
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
+            InitializeSQLite();
             InitializeCommands();
             InitializeIOControls();
             InitializeMotionControls();
@@ -700,6 +704,270 @@ namespace SimpleSuperBIN_472.ViewModel
             _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射THG溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
         }
 
+        private void InitializeSQLite()
+        {
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commantText = "";
+
+                //AccountDatas
+                var rtnAccountModel = new List<AccountModel>();
+                commantText = "SELECT * FROM Account";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnAccountModel.Add(new AccountModel
+                        {
+                            No = reader["No"]?.ToString() ?? "",
+                            Account = reader["Account"]?.ToString() ?? "",
+                            Password = reader["Password"]?.ToString() ?? "",
+                            UserLevel = reader["UserLevel"]?.ToString() ?? ""
+                        });
+                    }
+                }
+                AccountDatas = new ObservableCollection<AccountModel>(rtnAccountModel);
+
+                //AuthorityByUserLevelDatas
+                var rtnAuthorityByUserLevelModel = new List<AuthorityByUserLevelModel>();
+                commantText = "SELECT * FROM AuthorityByUserLevel";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnAuthorityByUserLevelModel.Add(new AuthorityByUserLevelModel
+                        {
+                            Item = reader["Item"]?.ToString() ?? "",
+                            Admin = reader.IsDBNull(reader.GetOrdinal("Admin")) ? false : Convert.ToBoolean(reader["Admin"]),
+                            Engineer = reader.IsDBNull(reader.GetOrdinal("Engineer")) ? false : Convert.ToBoolean(reader["Engineer"]),
+                            Operator = reader.IsDBNull(reader.GetOrdinal("Operator")) ? false : Convert.ToBoolean(reader["Operator"])
+                        });
+                    }
+                }
+                AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>(rtnAuthorityByUserLevelModel);
+
+                // LCIGalvoControlDatas
+                var rtnLCIGalvoControlModel = new List<LCIGalvoControlModel>();
+                commantText = "SELECT * FROM LCI_Galvo_Control";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnLCIGalvoControlModel.Add(new LCIGalvoControlModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Lci_WCtrl = reader["Lci_WCtrl"] != DBNull.Value ? Convert.ToInt32(reader["Lci_WCtrl"]) : 0,
+                            Lci_WMode = reader["Lci_WMode"]?.ToString() ?? "",
+                            Lci_Repeat = reader["Lci_Repeat"] != DBNull.Value ? Convert.ToInt32(reader["Lci_Repeat"]) : 0,
+                            Lci_RepeatMode = reader["Lci_RepeatMode"]?.ToString() ?? "",
+                            Lci_Mode = reader["Lci_Mode"]?.ToString() ?? "",
+                            Lci_PulseW = reader["Lci_PulseW"] != DBNull.Value ? Convert.ToDouble(reader["Lci_PulseW"]) : 0,
+                            Lci_Interval = reader["Lci_Interval"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Interval"]) : 0,
+                            Lci_Speed = reader["Lci_Speed"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Speed"]) : 0,
+                            Lci_Acc = reader["Lci_Acc"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Acc"]) : 0,
+                            Lci_Dec = reader["Lci_Dec"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Dec"]) : 0,
+                            Mark_speed = reader["Mark_speed"] != DBNull.Value ? Convert.ToDouble(reader["Mark_speed"]) : 0,
+                            Jump_speed = reader["Jump_speed"] != DBNull.Value ? Convert.ToDouble(reader["Jump_speed"]) : 0,
+                            Start_delay = reader["Start_delay"] != DBNull.Value ? Convert.ToDouble(reader["Start_delay"]) : 0,
+                            End_delay = reader["End_delay"] != DBNull.Value ? Convert.ToDouble(reader["End_delay"]) : 0,
+                            Head_extension = reader["Head_extension"] != DBNull.Value ? Convert.ToDouble(reader["Head_extension"]) : 0,
+                            Tail_extension = reader["Tail_extension"] != DBNull.Value ? Convert.ToDouble(reader["Tail_extension"]) : 0,
+                            Defocus = reader["Defocus"] != DBNull.Value ? Convert.ToDouble(reader["Defocus"]) : 0,
+                            Direction = reader["Direction"] != DBNull.Value ? Convert.ToDouble(reader["Direction"]) : 0,
+                            Width_num = reader["Width_num"] != DBNull.Value ? Convert.ToDouble(reader["Width_num"]) : 0,
+                            Width_offset = reader["Width_offset"] != DBNull.Value ? Convert.ToDouble(reader["Width_offset"]) : 0
+                        });
+                    }
+                }
+                LCIGalvoControlDatas = new ObservableCollection<LCIGalvoControlModel>(rtnLCIGalvoControlModel);
+
+                // LaserSettingDatas
+                var rtnLaserSettingModel = new List<LaserSettingModel>();
+                commantText = "SELECT * FROM Laser_Setting";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnLaserSettingModel.Add(new LaserSettingModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            LaserPower = reader["LaserPower"] != DBNull.Value ? Convert.ToDouble(reader["LaserPower"]) : 0,
+                            LaserRepetitionRate = reader["LaserRepetitionRate"] != DBNull.Value ? Convert.ToDouble(reader["LaserRepetitionRate"]) : 0,
+                            LaserPulseDuration = reader["LaserPulseDuration"]?.ToString() ?? "",
+                            LaserTriggerType = reader["LaserTriggerType"] != DBNull.Value ? Convert.ToDouble(reader["LaserTriggerType"]) : 0,
+                            LaserBurstCount = reader["LaserBurstCount"]?.ToString() ?? "",
+                            PfcFile = reader["PfcFile"]?.ToString() ?? ""
+                        });
+                    }
+                }
+                LaserSettingDatas = new ObservableCollection<LaserSettingModel>(rtnLaserSettingModel);
+
+                // PWMeasurementDatas
+                var rtnPWMeasurementModel = new List<PWMeasurementModel>();
+                commantText = "SELECT * FROM PWMeasurement";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnPWMeasurementModel.Add(new PWMeasurementModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            StartPW = reader["StartPW"] != DBNull.Value ? Convert.ToDouble(reader["StartPW"]) : 0,
+                            EndPW = reader["EndPW"] != DBNull.Value ? Convert.ToDouble(reader["EndPW"]) : 0,
+                            IncrementalPW = reader["IncrementalPW"] != DBNull.Value ? Convert.ToDouble(reader["IncrementalPW"]) : 0,
+                            EmittedTime = reader["EmittedTime"] != DBNull.Value ? Convert.ToDouble(reader["EmittedTime"]) : 0,
+                            MeasurementTime = reader["MeasurementTime"] != DBNull.Value ? Convert.ToDouble(reader["MeasurementTime"]) : 0,
+                            PWLimits = reader["PWLimits"] != DBNull.Value ? Convert.ToDouble(reader["PWLimits"]) : 0,
+                            CoolingTime = reader["CoolingTime"] != DBNull.Value ? Convert.ToDouble(reader["CoolingTime"]) : 0
+                        });
+                    }
+                }
+                PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>(rtnPWMeasurementModel);
+
+                // DioSettingDatas
+                var rtnDioSettingModel = new List<DioSettingModel>();
+                commantText = "SELECT * FROM Dio_Setting";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnDioSettingModel.Add(new DioSettingModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Type = reader["Type"]?.ToString() ?? "",
+                            Inverse = reader["Inverse"] != DBNull.Value ? Convert.ToInt32(reader["Inverse"]) : 0,
+                            Delay = reader["Delay"] != DBNull.Value ? Convert.ToDouble(reader["Delay"]) : 0,
+                            Reset = reader["Reset"] != DBNull.Value ? Convert.ToInt32(reader["Reset"]) : 0,
+                            Count = reader["Count"] != DBNull.Value ? Convert.ToDouble(reader["Count"]) : 0,
+                            Init = reader["Init"] != DBNull.Value ? Convert.ToInt32(reader["Init"]) : 0
+                        });
+                    }
+                }
+                DioSettingDatas = new ObservableCollection<DioSettingModel>(rtnDioSettingModel);
+
+                // ErrorListDatas
+                var rtnErrorListModel = new List<ErrorListModel>();
+                commantText = "SELECT * FROM Error_List";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnErrorListModel.Add(new ErrorListModel
+                        {
+                            Code = reader["Code"] != DBNull.Value ? Convert.ToInt32(reader["Code"]) : 0,
+                            Level = reader["Level"]?.ToString() ?? "",
+                            Action = reader["Action"]?.ToString() ?? "",
+                            Type = reader["Type"]?.ToString() ?? "",
+                            Descriptions = reader["Descriptions"]?.ToString() ?? ""
+                        });
+                    }
+                }
+                ErrorListDatas = new ObservableCollection<ErrorListModel>(rtnErrorListModel);
+
+                // GaugeLimitDatas
+                var rtnGaugeLimitModel = new List<GaugeLimitModel>();
+                commantText = "SELECT * FROM Gauge_Limits";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnGaugeLimitModel.Add(new GaugeLimitModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            High = reader["High"] != DBNull.Value ? Convert.ToDouble(reader["High"]) : 0,
+                            Low = reader["Low"] != DBNull.Value ? Convert.ToDouble(reader["Low"]) : 0
+                        });
+                    }
+                }
+                GaugeLimitDatas = new ObservableCollection<GaugeLimitModel>(rtnGaugeLimitModel);
+
+                // MotionPositionsDatas
+                var rtnMotionPositionsModel = new List<MotionPositionsModel>();
+                commantText = "SELECT * FROM Motion_Positions";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnMotionPositionsModel.Add(new MotionPositionsModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Position_x = reader["Position_x"] != DBNull.Value ? Convert.ToDouble(reader["Position_x"]) : 0,
+                            Position_y = reader["Position_y"] != DBNull.Value ? Convert.ToDouble(reader["Position_y"]) : 0,
+                            Position_z = reader["Position_z"] != DBNull.Value ? Convert.ToDouble(reader["Position_z"]) : 0,
+                            Type = reader["Type"] != DBNull.Value ? Convert.ToInt32(reader["Type"]) : 0
+                        });
+                    }
+                }
+                MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>(rtnMotionPositionsModel);
+
+                // MotionSettingDatas
+                var rtnMotionSettingModel = new List<MotionSettingModel>();
+                commantText = "SELECT * FROM Motion_Setting";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnMotionSettingModel.Add(new MotionSettingModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Type = reader["Type"]?.ToString() ?? "",
+                            Axis_idx = reader["Axis_idx"]?.ToString() ?? "",
+                            Inverse = reader["Inverse"] != DBNull.Value ? Convert.ToInt32(reader["Inverse"]) : 0,
+                            Count = reader["Count"] != DBNull.Value ? Convert.ToDouble(reader["Count"]) : 0
+                        });
+                    }
+                }
+                MotionSettingDatas = new ObservableCollection<MotionSettingModel>(rtnMotionSettingModel);
+
+                // RecipeListDatas
+                var rtnRecipeListModel = new List<RecipeListModel>();
+                commantText = "SELECT * FROM Recipe_List";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnRecipeListModel.Add(new RecipeListModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Dxf_num = reader["Dxf_num"] != DBNull.Value ? Convert.ToInt32(reader["Dxf_num"]) : 0,
+                            Obj_num = reader["Obj_num"] != DBNull.Value ? Convert.ToInt32(reader["Obj_num"]) : 0
+                        });
+                    }
+                }
+                RecipeListDatas = new ObservableCollection<RecipeListModel>(rtnRecipeListModel);
+
+                // StatisticsDatas
+                var rtnStatisticsModel = new List<StatisticsModel>();
+                commantText = "SELECT * FROM Statistics";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        rtnStatisticsModel.Add(new StatisticsModel
+                        {
+                            Name = reader["Name"]?.ToString() ?? "",
+                            Value = reader["Value"] != DBNull.Value ? Convert.ToInt32(reader["Value"]) : 0,
+                            Limits = reader["Limits"] != DBNull.Value ? Convert.ToInt32(reader["Limits"]) : 0
+                        });
+                    }
+                }
+                StatisticsDatas = new ObservableCollection<StatisticsModel>(rtnStatisticsModel);
+            }
+        }
+
         #region Fields
 
         private bool _Disposed = false;
@@ -1018,6 +1286,37 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #endregion
 
+        #region SQLite
+
+        private string _PathDat = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\superbcon.dat";
+        
+        private ObservableCollection<AccountModel> _AccountDatas = new ObservableCollection<AccountModel>();
+        private ObservableCollection<AuthorityByUserLevelModel> _AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>();
+        private ObservableCollection<LCIGalvoControlModel> _LCIGalvoControlDatas = new ObservableCollection<LCIGalvoControlModel>();
+        private ObservableCollection<LaserSettingModel> _LaserSettingDatas = new ObservableCollection<LaserSettingModel>();
+        private ObservableCollection<PWMeasurementModel> _PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>();
+        private ObservableCollection<DioSettingModel> _DioSettingDatas = new ObservableCollection<DioSettingModel>();
+        private ObservableCollection<ErrorListModel> _ErrorListDatas = new ObservableCollection<ErrorListModel>();
+        private ObservableCollection<GaugeLimitModel> _GaugeLimitDatas = new ObservableCollection<GaugeLimitModel>();
+        private ObservableCollection<MotionPositionsModel> _MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>();
+        private ObservableCollection<MotionSettingModel> _MotionSettingDatas = new ObservableCollection<MotionSettingModel>();
+        private ObservableCollection<RecipeListModel> _RecipeListDatas = new ObservableCollection<RecipeListModel>();
+        private ObservableCollection<StatisticsModel> _StatisticsDatas = new ObservableCollection<StatisticsModel>();
+        public ObservableCollection<AccountModel> AccountDatas { get => _AccountDatas; set { _AccountDatas = value; OnPropertyChanged(nameof(AccountDatas)); } }
+        public ObservableCollection<AuthorityByUserLevelModel> AuthorityByUserLevelDatas { get => _AuthorityByUserLevelDatas; set { _AuthorityByUserLevelDatas = value; OnPropertyChanged(nameof(AuthorityByUserLevelDatas)); } }
+        public ObservableCollection<LCIGalvoControlModel> LCIGalvoControlDatas { get => _LCIGalvoControlDatas; set { _LCIGalvoControlDatas = value; OnPropertyChanged(nameof(LCIGalvoControlDatas)); } }
+        public ObservableCollection<LaserSettingModel> LaserSettingDatas { get => _LaserSettingDatas; set { _LaserSettingDatas = value; OnPropertyChanged(nameof(LaserSettingDatas)); } }
+        public ObservableCollection<PWMeasurementModel> PWMeasurementDatas { get => _PWMeasurementDatas; set { _PWMeasurementDatas = value; OnPropertyChanged(nameof(PWMeasurementDatas)); } }
+        public ObservableCollection<DioSettingModel> DioSettingDatas { get => _DioSettingDatas; set { _DioSettingDatas = value; OnPropertyChanged(nameof(DioSettingDatas)); } }
+        public ObservableCollection<ErrorListModel> ErrorListDatas { get => _ErrorListDatas; set { _ErrorListDatas = value; OnPropertyChanged(nameof(ErrorListDatas)); } }
+        public ObservableCollection<GaugeLimitModel> GaugeLimitDatas { get => _GaugeLimitDatas; set { _GaugeLimitDatas = value; OnPropertyChanged(nameof(GaugeLimitDatas)); } }
+        public ObservableCollection<MotionPositionsModel> MotionPositionsDatas { get => _MotionPositionsDatas; set { _MotionPositionsDatas = value; OnPropertyChanged(nameof(MotionPositionsDatas)); } }
+        public ObservableCollection<MotionSettingModel> MotionSettingDatas { get => _MotionSettingDatas; set { _MotionSettingDatas = value; OnPropertyChanged(nameof(MotionSettingDatas)); } }
+        public ObservableCollection<RecipeListModel> RecipeListDatas { get => _RecipeListDatas; set { _RecipeListDatas = value; OnPropertyChanged(nameof(RecipeListDatas)); } }
+        public ObservableCollection<StatisticsModel> StatisticsDatas { get => _StatisticsDatas; set { _StatisticsDatas = value; OnPropertyChanged(nameof(StatisticsDatas)); } }
+
+        #endregion
+
         #region DXF
 
         private DxfCanvasUserControlModel _DXFVM;
@@ -1153,7 +1452,7 @@ namespace SimpleSuperBIN_472.ViewModel
         {
             OpenFileDialog openFileDialog = new OpenFileDialog
             {
-                Filter = "DXF Files (*.pfc)|*.pfc|All files (*.*)|*.*",
+                Filter = "PFC Files (*.pfc)|*.pfc|All files (*.*)|*.*",
                 InitialDirectory = $"{AppDomain.CurrentDomain.BaseDirectory}supports"
             };
 
@@ -1323,6 +1622,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.Process:
                     break;
                 case PageEnum.DataBase:
+                    TabMainSelectedIndex = 8;
                     break;
                 case PageEnum.Exit:
                     this.Dispose();
