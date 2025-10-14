@@ -41,6 +41,9 @@ using Win_SerialControl_DLL.Interface;
 using Win_SerialControl_DLL.ViewModel;
 using System.Threading;
 using System.Windows.Threading;
+using Microsoft.Win32;
+using OxyPlot;
+using OxyPlot.Series;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -114,6 +117,72 @@ namespace SimpleSuperBIN_472.ViewModel
                 "11W"
             };
             SelectedLaserSettingItem = LaserSettingList[0];
+
+            PFCSettingList.Clear();
+            string supportDir = $"{AppDomain.CurrentDomain.BaseDirectory}supports";
+            if (System.IO.Directory.Exists(supportDir))
+            {
+                var files = System.IO.Directory.GetFiles(supportDir, "*.pfc");
+                foreach (var file in files)
+                {
+                    string fileName = System.IO.Path.GetFileName(file);
+                    PFCSettingList.Add(fileName);
+                }
+            }
+            else
+            {
+                // 資料夾不存在可選擇建立或提示
+            }
+
+            //var brush = (SolidColorBrush)Application.Current.FindResource("BrushWhite");
+            //var oxyColorWhite = OxyColor.FromArgb(
+            //    brush.Color.A,
+            //    brush.Color.R,
+            //    brush.Color.G,
+            //    brush.Color.B
+            //);
+
+            var xAxis = new OxyPlot.Axes.LinearAxis
+            {
+                Position = OxyPlot.Axes.AxisPosition.Bottom,
+                Title = "X",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+
+            var yAxis = new OxyPlot.Axes.LinearAxis
+            {
+                Position = OxyPlot.Axes.AxisPosition.Left,
+                Title = "Y",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+
+            PFCPlotModel = new PlotModel()
+            {
+                Title = "PFC Data",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+            PFCPlotModel.Axes.Clear();
+            PFCPlotModel.Axes.Add(xAxis);
+            PFCPlotModel.Axes.Add(yAxis);
+
+            PFCSeries = new LineSeries() 
+            {
+                Title = "PFC Data", 
+                StrokeThickness = 1,
+                Color = OxyColors.Red,
+                MarkerType = MarkerType.Circle,
+                MarkerSize = 3,
+                MarkerFill = OxyColors.Green
+            };
+            PFCPlotModel.Series.Add(PFCSeries);
+            if (PFCSettingList.Count > 0)
+            {
+                SelectedPFCSettingItem = PFCSettingList[0];
+                UpdateAllCharts();
+            }
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
@@ -552,7 +621,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private void InitializeSerialControls()
         {
             CIniFile PressureMeterFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\PressureMeter.ini");
-            string[] sp = PressureMeterFile.GetKeyValue("PressureMeter", "dev_parameter", "").Split(';');
+            string[] sp = PressureMeterFile.GetKeyValue("PressureMeter", "dev_parameter", "").Replace("\"", "").Split(';');
             //"COM10;9600;0;0;1,2,3,4,5,6,7,8,10;1,1,1,1,1,1,1,1,2"
             if (sp.Length == 7)
             {
@@ -587,6 +656,7 @@ namespace SimpleSuperBIN_472.ViewModel
                     _SerialControlValues.Add(serialControlModel);
                 }
 
+                SerialControlService.IsDebug = false;
                 SerialControlService.DataReceived += serialDataReceivedHandler;
                 IsSerialControlOpend = SerialControlService.Open(SerialConfig);
 
@@ -611,13 +681,23 @@ namespace SimpleSuperBIN_472.ViewModel
                     }
                     else
                     {
-                        SerialControlService.Close();
+                        if(SerialControlService.IsOpen)
+                            SerialControlService.Close();
                         Thread.Sleep(100);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
                         IsSerialControlOpend = SerialControlService.Open(SerialConfig);
                     }
                 };
                 _serialPollingTimer.Start();
             }
+            _LaserControlValues.Clear();
+            var laserControlModel = new SerialControlPaserModels() { };
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射頭底板溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射模組組溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射CPU溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射二極體溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射SHG溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+            _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射THG溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
         }
 
         #region Fields
@@ -688,6 +768,16 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private ObservableCollection<SerialControlPaserModels> _LaserControlValues = new ObservableCollection<SerialControlPaserModels>();
+        public ObservableCollection<SerialControlPaserModels> LaserControlValues
+        {
+            get => _LaserControlValues;
+            set
+            {
+                _LaserControlValues = value;
+                OnPropertyChanged(nameof(LaserControlValues));
+            }
+        }
 
         private void serialDataReceivedHandler(object sender, string e)
         {
@@ -1031,6 +1121,110 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private ObservableCollection<string> _PFCSettingList = new ObservableCollection<string>();
+        public ObservableCollection<string> PFCSettingList
+        {
+            get => _PFCSettingList;
+            set
+            {
+                _PFCSettingList = value;
+                OnPropertyChanged(nameof(PFCSettingList));
+            }
+        }
+
+        private string _SelectedPFCSettingItem;
+        public string SelectedPFCSettingItem
+        {
+            get => _SelectedPFCSettingItem;
+            set
+            {
+                _SelectedPFCSettingItem = value;
+                OnPropertyChanged(nameof(SelectedPFCSettingItem));
+                LoadLaserSettingPFC(_SelectedPFCSettingItem);
+            }
+        }
+
+        private void LoadLaserSettingPFC(string fileName)
+        {
+            LoadPFCFile($"{AppDomain.CurrentDomain.BaseDirectory}supports\\{fileName}");
+        }
+
+        public void LoadPFCFile()
+        {
+            OpenFileDialog openFileDialog = new OpenFileDialog
+            {
+                Filter = "DXF Files (*.pfc)|*.pfc|All files (*.*)|*.*",
+                InitialDirectory = $"{AppDomain.CurrentDomain.BaseDirectory}supports"
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                LoadPFCFile(openFileDialog.FileName);
+            }
+        }
+
+        public void LoadPFCFile(string PathDFCFile)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(PathDFCFile) || !System.IO.File.Exists(PathDFCFile))
+                    return;
+
+                var points = new ObservableCollection<DataPoint>();
+                var lines = System.IO.File.ReadAllLines(PathDFCFile, Encoding.UTF8);
+
+                foreach (var line in lines)
+                {
+                    var parts = line.Split('\t');
+                    if (parts.Length >= 2 &&
+                        double.TryParse(parts[0], out double x) &&
+                        double.TryParse(parts[1], out double y))
+                    {
+                        points.Add(new DataPoint(Math.Round(x, 3), Math.Round(y, 3)));
+                    }
+                }
+                PFCDataSeries = points;
+                UpdateAllCharts();
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入", PathDFCFile, $"共載入 {points.Count} 筆座標"));
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入失敗", PathDFCFile, ex.Message));
+            }
+        }
+
+        public PlotModel PFCPlotModel { get; set; }
+        public LineSeries PFCSeries { get; set; }
+
+        public void UpdateAllCharts()
+        {
+            PFCSeries.Points.Clear();
+            PFCSeries.Points.AddRange(PFCDataSeries);
+            PFCPlotModel.InvalidatePlot(true);
+            
+        }
+
+        private ObservableCollection<DataPoint> _PFCDataSeries = new ObservableCollection<DataPoint>();
+        public ObservableCollection<DataPoint> PFCDataSeries
+        {
+            get => _PFCDataSeries;
+            set
+            {
+                _PFCDataSeries = value;
+                OnPropertyChanged(nameof(PFCDataSeries));
+            }
+        }
+
+        private double GetInternalDifference_Linear(double targetx, double x1, double y1, double x2, double y2, double condYMin = 0, double condYMax = 100)
+        {
+            if (x2 == x1)
+                return y1;
+            double rtn = y1 + (y2 - y1) * (targetx - x1) / (x2 - x1);
+            if (rtn < condYMin) return condYMin;
+            if (rtn > condYMax) return condYMax;
+            return rtn;
+        }
+
         #endregion
 
         #endregion
@@ -1112,12 +1306,16 @@ namespace SimpleSuperBIN_472.ViewModel
                     TabMainSelectedIndex = 2;
                     break;
                 case PageEnum.Manual:
+                    TabMainSelectedIndex = 3;
                     break;
                 case PageEnum.Analysis:
+                    TabMainSelectedIndex = 4;
                     break;
                 case PageEnum.Log:
+                    TabMainSelectedIndex = 5;
                     break;
                 case PageEnum.Errors:
+                    TabMainSelectedIndex = 6;
                     break;
                 case PageEnum.Status:
                     TabMainSelectedIndex = 7;

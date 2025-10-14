@@ -20,6 +20,7 @@
         xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
+        xmlns:oxy="http://oxyplot.org/wpf"
         Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top"
         Closed="Window_Closed">
     <Window.Resources>
@@ -304,7 +305,6 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource User_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource User_on}"
                              GroupName="PageTypeGroup" Margin="2"
-                             IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
                              CommandParameter="{x:Static pgTypes:PageEnum.Recipe}"
@@ -345,7 +345,6 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Manual_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Manual_on}"
                              GroupName="PageTypeGroup" Margin="2"
-                             IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -354,7 +353,6 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Analysis_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Analysis_on}"
                              GroupName="PageTypeGroup" Margin="2"
-                             IsEnabled="False"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -408,7 +406,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=7}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}" Cursor="Hand">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -505,7 +503,7 @@
                 </TabItem>
                 <TabItem ToolTip="Engineer">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
-                        <Grid>
+                        <Grid Cursor="Hand">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -564,7 +562,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=1}">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=2}">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -716,7 +714,248 @@
                                     <TabItem ToolTip="Laser">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
-                                                <TextBlock Text="Laser"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="400"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Column="0" Grid.Row="0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <GroupBox Header="Laser Settings : " Grid.Row="0" Foreground="{StaticResource BrushWhite}" Margin="4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="*"/>
+                                                            </Grid.RowDefinitions>
+                                                            <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="105"/>
+                                                                    <ColumnDefinition Width="*" MinWidth="100"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="Laser Setting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                                                <ComboBox ItemsSource="{Binding LaserSettingList}" SelectedItem="{Binding SelectedLaserSettingItem}" Grid.Column="1" Margin="2"/>
+                                                            </Grid>
+                                                            <Grid Grid.Column="0" Grid.Row="1" Background="{StaticResource BrushBlue-3}" Margin="2">
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Grid.Row="0" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding LaserPower,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Repetition Rate (kHz) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding LaserRepetitionRate,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="2" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Duration : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding LaserPowerDuration,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="3" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Laser Trigger Type : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <ComboBox ItemsSource="{Binding LaserTriggerTypeList}" SelectedItem="{Binding SelectedLaserTriggerTypeItem}" Grid.Column="1" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="4" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Burst Control : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <ComboBox ItemsSource="{Binding LaserBurstControlList}" SelectedItem="{Binding SelectedLaserBurstControlItem}" Grid.Column="1" Margin="4"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Column="0" Grid.Row="2" Margin="2">
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Grid.Row="0" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Current Power (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding LaserCurrentPowerWatt,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Current Power (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding LaserCurrentPowerPercentage,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Column="1" Grid.Row="1" Margin="2">
+                                                                <StackPanel>
+                                                                    <Button Command="{Binding SetToChuckCommand}" Content="SAVE" Width="120"/>
+                                                                    <Button Command="{Binding SaveDefaultCommand}" Content="SAVE AS" Width="120"/>
+                                                                    <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                            <Grid Grid.Column="1" Grid.Row="2" Margin="2">
+                                                                <StackPanel>
+                                                                    <Button Command="{Binding INSPECTCommand}" Content="INSPECT" Width="120"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </GroupBox>
+                                                    <GroupBox Header="PFC Settings : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" Margin="4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+                                                            <Grid Grid.Row="0" Grid.Column="0" Margin="2" Grid.ColumnSpan="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="105"/>
+                                                                    <ColumnDefinition Width="*" MinWidth="100"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="PFC Setting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                                                <ComboBox ItemsSource="{Binding PFCSettingList}" SelectedItem="{Binding SelectedPFCSettingItem}" Grid.Column="1" Margin="2"/>
+                                                            </Grid>
+                                                            <Grid Grid.Column="0" Grid.Row="1" Background="{StaticResource BrushBlue-3}" Margin="2">
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Grid.Row="0" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Range Start (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding PowerRangeStart,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Range End (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding PowerRangeEnd,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="2" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Incremental Power (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding IncrementalPower,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="3" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Emitted Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding EmittedTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="4" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Measure Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding MeasureTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="5" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Limits (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding PowerLimits,FallbackValue=1.000}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="6" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Cooling Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding CoolingTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Column="1" Grid.Row="1" Margin="2">
+                                                                <StackPanel>
+                                                                    <Button Command="{Binding SetToChuckCommand}" Content="SAVE" Width="120"/>
+                                                                    <Button Command="{Binding SaveDefaultCommand}" Content="SAVE AS" Width="120"/>
+                                                                    <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </GroupBox>
+                                                </Grid>
+                                                <GroupBox Header="Laser Power Measurement : " Grid.Column="1" Grid.Row="0" Foreground="{StaticResource BrushWhite}" Margin="4">
+                                                    <Grid Margin="4">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="40"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="*"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <Grid Grid.Row="0" Grid.Column="1" Margin="2">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*" MinWidth="100"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="功率參數檔 (*.pfc file) :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                                            <ComboBox ItemsSource="{Binding PFCSettingList}" SelectedItem="{Binding SelectedPFCSettingItem}" Grid.Column="1" Margin="2"/>
+                                                        </Grid>
+                                                        <Border Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1" Background="{StaticResource BrushBlue-3}">
+                                                            <oxy:PlotView Model="{Binding PFCPlotModel}" Margin="2" IsMouseWheelEnabled="False"
+                                                                          Background="{StaticResource BrushBlack}" Foreground="{StaticResource BrushWhite}"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </GroupBox>
+                                                <Grid Grid.Column="1" Grid.Row="1" Margin="2" HorizontalAlignment="Right">
+                                                    <StackPanel>
+                                                        <Button Command="{Binding EXECUTIONCommand}" Content="EXECUTION" Width="120"/>
+                                                    </StackPanel>
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </TabItem>
@@ -1169,7 +1408,28 @@
                 <TabItem ToolTip="Analysis">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
-                            <!-- Analysis 內容 -->
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <GroupBox Header="TOTEL CUMULATION TIME : " Grid.Row="0" Foreground="{StaticResource BrushWhite}" Margin="2">
+
+                                </GroupBox>
+                                <GroupBox Header="CUMULATION TIME MONTHLY : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" Margin="2">
+
+                                </GroupBox>
+                                <GroupBox Header="LASER USAGE HOURS : " Grid.Row="2" Foreground="{StaticResource BrushWhite}" Margin="2">
+
+                                </GroupBox>
+                            </Grid>
+                            <StackPanel Grid.Column="1">
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </TabItem>
@@ -1200,7 +1460,6 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*"/>
                                         <RowDefinition Height="*"/>
-                                        <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
                                     <GroupBox Header="Stage : " Grid.Row="0">
 
@@ -1224,134 +1483,68 @@
                                             </StackPanel>
                                         </StackPanel>
                                     </GroupBox>
-                                    <GroupBox Header="Vaccume And Pressure :" Grid.Row="2">
-                                    </GroupBox>
                                 </Grid>
                             </Grid>
-                            <Grid Grid.Column="1">
-                                <Grid.Resources>
-                                    <Style TargetType="TextBox">
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="Background" Value="Red"/>
-                                        <Setter Property="Margin" Value="2"/>
-                                        <Setter Property="Height" Value="20"/>
-                                        <Setter Property="BorderThickness" Value="0"/>
-                                    </Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="White"/>
-                                        <Setter Property="Margin" Value="2"/>
-                                        <Setter Property="Height" Value="20"/>
-                                    </Style>
-                                </Grid.Resources>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="120"/>
-                                    <ColumnDefinition Width="60"/>
-                                    <ColumnDefinition Width="60"/>
-                                    <ColumnDefinition Width="60"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="2" Grid.Column="0">
-                                    <TextBlock Background="Transparent"/>
-                                    <TextBlock Text="溫度1"/>
-                                    <TextBlock Text="溫度2"/>
-                                    <TextBlock Text="負壓1"/>
-                                    <TextBlock Text="負壓2"/>
-                                    <TextBlock Text="負壓3"/>
-                                    <TextBlock Text="電壓1"/>
-                                    <TextBlock Text="冰水機水溫"/>
-                                    <TextBlock Text="冰水機流量"/>
-                                    <TextBlock Text="冰水機液壓"/>
-                                    <TextBlock Text="冰水機狀態"/>
-                                    <TextBlock Text="雷射頭底板溫度"/>
-                                    <TextBlock Text="雷射模組組溫度"/>
-                                    <TextBlock Text="雷射CPU溫度"/>
-                                    <TextBlock Text="雷射Diode溫度"/>
-                                    <TextBlock Text="雷射SHG溫度"/>
-                                    <TextBlock Text="雷射THG溫度"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1">
-                                    <TextBox Text="Value" Background="Transparent"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBox Text="H" Background="Transparent"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="3">
-                                    <TextBox Text="L" Background="Transparent"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                    <TextBox Text="0.0"/>
-                                </StackPanel>
-                                <Grid Grid.Column="4">
+                            <Border Grid.Column="1" BorderBrush="{StaticResource BrushWhite}" BorderThickness="2" Margin="8">
+                                <Grid>
+                                    <Grid.Resources>
+                                        <Style TargetType="TextBox">
+                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="Red"/>
+                                            <Setter Property="Margin" Value="2"/>
+                                            <Setter Property="Height" Value="20"/>
+                                            <Setter Property="BorderThickness" Value="0"/>
+                                        </Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Margin" Value="2"/>
+                                            <Setter Property="Height" Value="20"/>
+                                        </Style>
+                                    </Grid.Resources>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto" MinHeight="200"/>
+                                        <RowDefinition Height="Auto" MinHeight="200"/>
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                            <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                            <ColumnDefinition Width="Auto" MinWidth="60"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="Title" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
                                         <TextBlock Text="Value" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
                                         <TextBlock Text="H" Grid.Column="2" Margin="2" HorizontalAlignment="Center"/>
                                         <TextBlock Text="L" Grid.Column="3" Margin="2" HorizontalAlignment="Center"/>
                                     </Grid>
-                                    <ListBox Grid.Row="1" ItemsSource="{Binding SerialControlValues}" Background="Transparent">
+                                    <ListBox Grid.Row="1" ItemsSource="{Binding SerialControlValues}" Background="Transparent" BorderBrush="Transparent">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Title}" Grid.Column="0" Margin="2"/>
+                                                    <TextBlock Text="{Binding ConditionMin}" Grid.Column="1" Margin="2"/>
+                                                    <TextBlock Text="{Binding ConditionMax}" Grid.Column="2" Margin="2"/>
+                                                    <TextBlock Text="{Binding Value}" Grid.Column="3" Margin="2"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <ListBox Grid.Row="2" ItemsSource="{Binding LaserControlValues}" Background="Transparent" BorderBrush="Transparent">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="60"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Title}" Grid.Column="0" Margin="2"/>
                                                     <TextBlock Text="{Binding ConditionMin}" Grid.Column="1" Margin="2"/>
@@ -1362,7 +1555,7 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                 </Grid>
-                            </Grid>
+                            </Border>
                         </Grid>
                     </Border>
                 </TabItem>
