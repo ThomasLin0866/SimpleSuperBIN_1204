@@ -232,10 +232,6 @@
       <Project>{9daf45e0-0f6e-4f95-9d57-ee568614eb97}</Project>
       <Name>Win_DXFConverter_DLL</Name>
     </ProjectReference>
-    <ProjectReference Include="..\..\..\Win_IOController\Win_IOController\Win_IOController_472\Win_IOController_472.csproj">
-      <Project>{74eef60e-8d2c-413e-a9bb-2670d6096ac1}</Project>
-      <Name>Win_IOController_472</Name>
-    </ProjectReference>
     <ProjectReference Include="..\..\..\Win_IOController\Win_IOController\Win_IOController_DLL\Win_IOController_DLL.csproj">
       <Project>{f0d109c1-3b00-410c-b3c5-c572371b3390}</Project>
       <Name>Win_IOController_DLL</Name>

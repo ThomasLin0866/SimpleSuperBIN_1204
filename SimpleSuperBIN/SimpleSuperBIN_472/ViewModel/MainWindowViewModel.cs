@@ -19,7 +19,6 @@ using Win_SuperBBase_472.ViewModel;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.Model;
 using System.Collections.ObjectModel;
-using Win_IOController_472.ViewModel;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Model.IOControl;
 using Win_IOController_DLL.Model;
@@ -487,45 +486,70 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
             }
 
-            CIniFile DIOFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\IOCard.ini");
-            DIPorts = new ObservableCollection<DIOPortViewModel>();
-            for (int p = 0; p < 4; p++)
+            //CIniFile DIOFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\IOCard.ini");
+            DIPorts = new ObservableCollection<DioSettingModel>();
+            for (int i = 0; i < 32; i++)
             {
-                for (int b = 0; b < 8; b++)
+                int DIIndex = i;
+                DIPorts.Add(new DioSettingModel()
                 {
-                    var content = DIOFile.GetKeyValue($"DIPort{p}Bit{b}", "Content", $"DI_Port{p}_Bit{b}");
-                    DIPorts.Add(new DIOPortViewModel(p * 8 + b, content, false));
-                }
-            }
-            DOPorts = new ObservableCollection<DIOPortViewModel>();
-            for(int p = 0; p < 4; p++)
-            {
-                for(int b = 0; b < 8; b++)
-                {
-                    var content = DIOFile.GetKeyValue($"DOPort{p}Bit{b}", "Content", $"DO_Port{p}_Bit{b}");
-                    var port = new DIOPortViewModel(p * 8 + b, content, false);
-                    port.SetValueCommand = new RelayCommand(_ =>
-                    {
-                        int curPort = port.Index / 8;
-                        byte value = 0;
-                        for (int i = 0; i < 8; i++)
-                            if (DOPorts[curPort * 8 + i].Value) value |= (byte)(1 << i);
+                    Index = i,
+                    Name = string.IsNullOrEmpty(DioSettingDatas[DIIndex].Name) ? $"DI{i:000}" : DioSettingDatas[DIIndex].Name,
+                    Type = DioSettingDatas[DIIndex].Type,
+                    Inverse = DioSettingDatas[DIIndex].Inverse,
+                    Delay = DioSettingDatas[DIIndex].Delay,
+                    Reset = DioSettingDatas[DIIndex].Reset,
+                    Count = DioSettingDatas[DIIndex].Count,
+                    Init = DioSettingDatas[DIIndex].Init,
+                    Value = false,
+                    Port = i / 8,
+                    Bit = i % 8
+                });
 
-                        IOManager.Get("PCIE-1756H").DoSetByte(curPort, value);
-                        DOPorts[curPort * 8 + b].Value = ((value >> b) & 0x01) != 0;
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"DOPort {curPort}", $"{port.Value}"));
-                    });
-                    DOPorts.Add(port);
-                }
-            }
-            DIOFlags = new ObservableCollection<DIOPortViewModel>();
-            for (int p = 0; p < 4; p++)
-            {
-                for (int b = 0; b < 8; b++)
+                int DOIndex = 32 + i;
+                var port = new DioSettingModel()
                 {
-                    var content = DIOFile.GetKeyValue($"DIOFlagPort{p}Bit{b}", "Content", $"Flag_Port{p}_Bit{b}");
-                    DIOFlags.Add(new DIOPortViewModel(p * 8 + b, $"Flag_Port{p}_Bit{b}", false));
-                }
+                    Index = i,
+                    Name = string.IsNullOrEmpty(DioSettingDatas[DOIndex].Name) ? $"DO{i:000}" : DioSettingDatas[DOIndex].Name,
+                    Type = DioSettingDatas[DOIndex].Type,
+                    Inverse = DioSettingDatas[DOIndex].Inverse,
+                    Delay = DioSettingDatas[DOIndex].Delay,
+                    Reset = DioSettingDatas[DOIndex].Reset,
+                    Count = DioSettingDatas[DOIndex].Count,
+                    Init = DioSettingDatas[DOIndex].Init,
+                    Value = false,
+                    Port = i / 8,
+                    Bit = i % 8
+                };
+                port.SetValueCommand = new RelayCommand(_ =>
+                {
+                    byte value = 0;
+                    var Bits = DOPorts.Where(cell => cell.Port == port.Port).ToList();
+                    foreach (var bit in Bits)
+                    {
+                        if(bit.Value) value |= (byte)(1 << bit.Bit);
+                    }
+                    IOManager.Get("PCIE-1756H").DoSetByte(port.Port, value);
+                    port.Value = ((value >> port.Bit) & 0x01) != 0;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{port.Name}", $"{port.Value}"));
+                });
+                DOPorts.Add(port);
+
+                int DFlagIndex = 64 + i;
+                DIOFlags.Add(new DioSettingModel()
+                {
+                    Index = i,
+                    Name = string.IsNullOrEmpty(DioSettingDatas[DFlagIndex].Name) ? $"FLAG{i:00}" : DioSettingDatas[DFlagIndex].Name,
+                    Type = DioSettingDatas[DFlagIndex].Type,
+                    Inverse = DioSettingDatas[DFlagIndex].Inverse,
+                    Delay = DioSettingDatas[DFlagIndex].Delay,
+                    Reset = DioSettingDatas[DFlagIndex].Reset,
+                    Count = DioSettingDatas[DFlagIndex].Count,
+                    Init = DioSettingDatas[DFlagIndex].Init,
+                    Value = false,
+                    Port = i / 8,
+                    Bit = i % 8
+                });
             }
 
             pcie1756h.StatusChanged += (s, e) =>
@@ -555,24 +579,35 @@ namespace SimpleSuperBIN_472.ViewModel
 
         private void InitializeMotionControls()
         {
-            CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
-            MotionStatus = new ObservableCollection<DIOPortViewModel>();
-            int motionStatusCount = int.Parse(MotionStatusFile.GetKeyValue($"MotionStatus", "Count", "0"));
-            for (int i = 0; i < motionStatusCount; i++)
+            //CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
+
+            var MotionSettingStatusDatas = MotionSettingDatas.Where(_ => _.Type == "STATUS").ToList();
+            MotionStatus = new ObservableCollection<MotionSettingModel>();
+            for (int i = 0; i < MotionSettingStatusDatas.Count; i++)
             {
-                var content = MotionStatusFile.GetKeyValue($"MotionStatus{i}", "Content", $"MotionStatus{i}");
-                MotionStatus.Add(new DIOPortViewModel(i, content, false));
+                //var content = MotionStatusFile.GetKeyValue($"MotionStatus{i}", "Content", $"MotionStatus{i}");
+                MotionStatus.Add(new MotionSettingModel() 
+                { 
+                    Name = MotionSettingStatusDatas[i].Name,
+                    Type = MotionSettingStatusDatas[i].Type,
+                    Axis_idx = MotionSettingStatusDatas[i].Axis_idx,
+                    Inverse = MotionSettingStatusDatas[i].Inverse,
+                    Count = MotionSettingStatusDatas[i].Count,
+                    Value = false
+                });
             }
 
-            MotionPositionData = new ObservableCollection<MotionPositionViewModel>();
-            int motionPositionData = int.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData", "Count", "0"));
-            for (int i = 0; i < motionPositionData; i++)
+            MotionPositionData = new ObservableCollection<MotionPositionsModel>();
+            for (int i = 0; i < MotionPositionsDatas.Count; i++)
             {
-                var content = MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "Content", $"MotionPositionData{i}");
-                var posX = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosX", "0"));
-                var posY = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosY", "0"));
-                var posZ = double.Parse(MotionStatusFile.GetKeyValue($"MotionPositionData{i}", "PosZ", "0"));
-                MotionPositionData.Add(new MotionPositionViewModel(i, content, posX, posY, posZ));
+                MotionPositionData.Add(new MotionPositionsModel()
+                {
+                    Name = MotionPositionsDatas[i].Name,
+                    Position_x = MotionPositionsDatas[i].Position_x,
+                    Position_y = MotionPositionsDatas[i].Position_y,
+                    Position_z = MotionPositionsDatas[i].Position_z,
+                    Type = MotionPositionsDatas[i].Type
+                });
             }
 
             //_AcsControllerService = new AcsControllerService(_Messenger);
@@ -592,9 +627,9 @@ namespace SimpleSuperBIN_472.ViewModel
                     //                                                  Parameters);
                     var Parameters = new Dictionary<string, string>()
                         {
-                            { "PositionX", SelectedMotionPosition.PositionX.ToString("0.000") },
-                            { "PositionY", SelectedMotionPosition.PositionY.ToString("0.000") },
-                            { "PositionZ", SelectedMotionPosition.PositionZ.ToString("0.000") },
+                            { "PositionX", SelectedMotionPosition.Position_x.ToString("0.000") },
+                            { "PositionY", SelectedMotionPosition.Position_y.ToString("0.000") },
+                            { "PositionZ", SelectedMotionPosition.Position_z.ToString("0.000") },
                             { "IsRelative", "True" }
                         };
                     var moveToPointmsg = new MotionTaskCommandMessage(nameof(EngStageGoCommand),
@@ -1078,8 +1113,8 @@ namespace SimpleSuperBIN_472.ViewModel
 
         private AcsControllerService _AcsControllerService;
 
-        private ObservableCollection<DIOPortViewModel> _MotionStatus = new ObservableCollection<DIOPortViewModel>();
-        public ObservableCollection<DIOPortViewModel> MotionStatus
+        private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
+        public ObservableCollection<MotionSettingModel> MotionStatus
         {
             get => _MotionStatus;
             set
@@ -1089,8 +1124,8 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<MotionPositionViewModel> _MotionPositionData = new ObservableCollection<MotionPositionViewModel>();
-        public ObservableCollection<MotionPositionViewModel> MotionPositionData
+        private ObservableCollection<MotionPositionsModel> _MotionPositionData = new ObservableCollection<MotionPositionsModel>();
+        public ObservableCollection<MotionPositionsModel> MotionPositionData
         {
             get => _MotionPositionData;
             set
@@ -1100,8 +1135,8 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private MotionPositionViewModel _SelectedMotionPosition;
-        public MotionPositionViewModel SelectedMotionPosition
+        private MotionPositionsModel _SelectedMotionPosition;
+        public MotionPositionsModel SelectedMotionPosition
         {
             get => _SelectedMotionPosition;
             set
@@ -1138,8 +1173,8 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public string IOCardName { get => _IOCardName; set { _IOCardName = value; OnPropertyChanged(nameof(IOCardName)); } }
 
-        private ObservableCollection<DIOPortViewModel> _DIPorts = new ObservableCollection<DIOPortViewModel>();
-        public ObservableCollection<DIOPortViewModel> DIPorts
+        private ObservableCollection<DioSettingModel> _DIPorts = new ObservableCollection<DioSettingModel>();
+        public ObservableCollection<DioSettingModel> DIPorts
         {
             get => _DIPorts;
             set
@@ -1149,8 +1184,8 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<DIOPortViewModel> _DOPorts = new ObservableCollection<DIOPortViewModel>();
-        public ObservableCollection<DIOPortViewModel> DOPorts
+        private ObservableCollection<DioSettingModel> _DOPorts = new ObservableCollection<DioSettingModel>();
+        public ObservableCollection<DioSettingModel> DOPorts
         {
             get
             {
@@ -1172,8 +1207,8 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<DIOPortViewModel> _DIOFlags = new ObservableCollection<DIOPortViewModel>();
-        public ObservableCollection<DIOPortViewModel> DIOFlags
+        private ObservableCollection<DioSettingModel> _DIOFlags = new ObservableCollection<DioSettingModel>();
+        public ObservableCollection<DioSettingModel> DIOFlags
         {
             get => _DIOFlags;
             set
