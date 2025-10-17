@@ -562,7 +562,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=4}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=3}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -635,7 +635,7 @@
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="*"/>
                                                                         </Grid.ColumnDefinitions>
-                                                                        <TextBlock Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left"/>
+                                                                        <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left"/>
                                                                         <TextBlock Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
                                                                         <TextBlock Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
                                                                         <TextBlock Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
@@ -846,7 +846,8 @@
                                                                     <ColumnDefinition Width="*" MinWidth="100"/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <TextBlock Text="PFC Setting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                                                <ComboBox ItemsSource="{Binding PFCSettingList}" SelectedItem="{Binding SelectedPFCSettingItem}" Grid.Column="1" Margin="2"/>
+                                                                <ComboBox ItemsSource="{Binding PWMeasurementDatas}" DisplayMemberPath="Name"
+                                                                          SelectedItem="{Binding SelectedPWMeasurement}" Grid.Column="1" Margin="2"/>
                                                             </Grid>
                                                             <Grid Grid.Column="0" Grid.Row="1" Background="{StaticResource BrushBlue-3}" Margin="2">
                                                                 <Grid.RowDefinitions>
@@ -864,7 +865,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Power Range Start (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding PowerRangeStart,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.StartPW,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="1" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -872,7 +873,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Power Range End (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding PowerRangeEnd,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.EndPW,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="2" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -880,7 +881,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Incremental Power (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding IncrementalPower,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.IncrementalPW,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="3" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -888,7 +889,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Emitted Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding EmittedTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.EmittedTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="4" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -896,7 +897,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Measure Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding MeasureTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.MeasurementTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="5" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -904,7 +905,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Power Limits (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding PowerLimits,FallbackValue=1.000}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.PWLimits,FallbackValue=1.000}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                                 <Grid Grid.Row="6" Margin="4">
                                                                     <Grid.ColumnDefinitions>
@@ -912,7 +913,7 @@
                                                                         <ColumnDefinition Width="60"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Cooling Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                    <TextBox Text="{Binding CoolingTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.CoolingTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
                                                             </Grid>
                                                             <Grid Grid.Column="1" Grid.Row="1" Margin="2">
@@ -942,7 +943,7 @@
                                                                 <ColumnDefinition Width="*" MinWidth="100"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Text="功率參數檔 (*.pfc file) :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                                            <ComboBox ItemsSource="{Binding PFCSettingList}" SelectedItem="{Binding SelectedPFCSettingItem}" Grid.Column="1" Margin="2"/>
+                                                            <ComboBox ItemsSource="{Binding PFCFileList}" SelectedItem="{Binding SelectedPFCFileItem}" Grid.Column="1" Margin="2"/>
                                                         </Grid>
                                                         <Border Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1" Background="{StaticResource BrushBlue-3}">
                                                             <oxy:PlotView Model="{Binding PFCPlotModel}" Margin="2" IsMouseWheelEnabled="False"
@@ -952,7 +953,7 @@
                                                 </GroupBox>
                                                 <Grid Grid.Column="1" Grid.Row="1" Margin="2" HorizontalAlignment="Right">
                                                     <StackPanel>
-                                                        <Button Command="{Binding EXECUTIONCommand}" Content="EXECUTION" Width="120"/>
+                                                        <Button Command="{Binding RemoteControlCommand}" CommandParameter="PowerMeter" Content="PowerMeter" Width="120"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </Grid>
@@ -961,7 +962,41 @@
                                     <TabItem ToolTip="Point Sensor">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
-                                                <TextBlock Text="Point Sensor"/>
+                                                <Grid.Resources>
+                                                    <Style TargetType="TextBox">
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                        <Setter Property="Background" Value="{StaticResource BrushBlue-3}"/>
+                                                        <Setter Property="Margin" Value="2"/>
+                                                        <Setter Property="Height" Value="20"/>
+                                                        <Setter Property="BorderThickness" Value="0"/>
+                                                    </Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                        <Setter Property="Margin" Value="2"/>
+                                                        <Setter Property="Height" Value="20"/>
+                                                    </Style>
+                                                </Grid.Resources>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="640"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="480"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <oxy:PlotView Model="{Binding PointSensorPlotModel}" Margin="4" Grid.Row="0" Grid.Column="0"
+                                                              IsMouseWheelEnabled="False"
+                                                              Background="{StaticResource BrushBlack}" Foreground="{StaticResource BrushWhite}">
+                                                </oxy:PlotView>
+                                                <Grid Grid.Row="1" Margin="4" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="60"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Current Defocal (um)" Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                    <TextBox Text="{Binding PowerRangeStart,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                </Grid>
+                                                <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120" Grid.Column="1" Grid.Row="0" VerticalAlignment="Bottom" Margin="4"/>
                                             </Grid>
                                         </Border>
                                     </TabItem>

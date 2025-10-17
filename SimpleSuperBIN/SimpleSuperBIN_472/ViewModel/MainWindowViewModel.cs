@@ -30,7 +30,7 @@ using Win_ACSController_472.ViewModel.ControlModel;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.Interface;
 using System.Windows.Media.Imaging;
-using SimpleSuperBIN_472.Enum;
+using SimpleSuperBIN_472.FlowControl;
 using Win_SerialControl_DLL.Service;
 using Win_SerialControl_DLL.Model;
 using System.Windows.Markup;
@@ -46,6 +46,9 @@ using OxyPlot.Series;
 using System.Data.SQLite;
 using Win_SuperBBase_DLL.Model.SQLite;
 using System.Xml.Linq;
+using OxyPlot.Axes;
+using Win_RemoteControl_DLL.Model;
+using System.Reflection.Emit;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -71,6 +74,8 @@ namespace SimpleSuperBIN_472.ViewModel
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
+
+            _FlowControl = new TaskFlowControl(messenger);
 
             InitializeSQLite();
             InitializeCommands();
@@ -121,7 +126,7 @@ namespace SimpleSuperBIN_472.ViewModel
             };
             SelectedLaserSettingItem = LaserSettingList[0];
 
-            PFCSettingList.Clear();
+            PFCFileList.Clear();
             string supportDir = $"{AppDomain.CurrentDomain.BaseDirectory}supports";
             if (System.IO.Directory.Exists(supportDir))
             {
@@ -129,7 +134,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 foreach (var file in files)
                 {
                     string fileName = System.IO.Path.GetFileName(file);
-                    PFCSettingList.Add(fileName);
+                    PFCFileList.Add(fileName);
                 }
             }
             else
@@ -148,7 +153,7 @@ namespace SimpleSuperBIN_472.ViewModel
             var xAxis = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Bottom,
-                Title = "X",
+                Title = "Repetition Rate (kHz)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
@@ -156,7 +161,7 @@ namespace SimpleSuperBIN_472.ViewModel
             var yAxis = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Left,
-                Title = "Y",
+                Title = "Average Power (W)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
@@ -181,11 +186,27 @@ namespace SimpleSuperBIN_472.ViewModel
                 MarkerFill = OxyColors.Green
             };
             PFCPlotModel.Series.Add(PFCSeries);
-            if (PFCSettingList.Count > 0)
+            if (PFCFileList.Count > 0)
             {
-                SelectedPFCSettingItem = PFCSettingList[0];
+                SelectedPFCFileItem = PFCFileList[0];
                 UpdateAllCharts();
             }
+
+            PointSensorPlotModel = new PlotModel { Title = "Point Sensor" };
+            PointSensorPlotModel.Axes.Add(new LinearAxis
+            {
+                Position = AxisPosition.Bottom,
+                Title = "X",      // X軸名稱
+                Minimum = 0,      // X軸最小值
+                Maximum = 100     // X軸最大值
+            });
+            PointSensorPlotModel.Axes.Add(new LinearAxis
+            {
+                Position = AxisPosition.Left,
+                Title = "Current Defocal (mm)", // Y軸名稱
+                Minimum = 0,                    // Y軸最小值
+                Maximum = 4000                  // Y軸最大值
+            });
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
@@ -394,6 +415,42 @@ namespace SimpleSuperBIN_472.ViewModel
             SaveDefaultCommand = new RelayCommand(_ =>
             {
 
+            });
+
+            RemoteControlCommand = new RelayCommand(_ =>
+            {
+                if (_ is string cmd)
+                {
+                    string errorMsg = string.Empty;
+                    if (cmd == "PowerMeter")
+                    {
+                        _RCMModel.RecipeUnload($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
+                        _RCMModel.RecipeLoad($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
+
+                        _RCMModel.SetVar("repetition_startkHz", SelectedPWMeasurement.StartPW.ToString(), ref errorMsg);
+                        _RCMModel.SetVar("interval", SelectedPWMeasurement.IncrementalPW.ToString(), ref errorMsg);
+                        _RCMModel.SetVar("loopCount", $"{(SelectedPWMeasurement.EndPW - SelectedPWMeasurement.StartPW) / SelectedPWMeasurement.IncrementalPW}", ref errorMsg);
+                        _RCMModel.SetVar("CoolingTime", SelectedPWMeasurement.CoolingTime.ToString(), ref errorMsg);
+                        _RCMModel.SetVar("EmittedTime", SelectedPWMeasurement.EmittedTime.ToString(), ref errorMsg);
+                        _RCMModel.SetVar("MeasurementTime", SelectedPWMeasurement.MeasurementTime.ToString(), ref errorMsg);
+                        if (!string.IsNullOrEmpty(errorMsg))
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生參數不存在的警告，忽略:{errorMsg}"));
+                        }
+                        if (!_RCMModel.IsConnectedToHardware)
+                            _RCMModel.ConnectedToHardware(ref errorMsg);
+                        if (!string.IsNullOrEmpty(errorMsg))
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "ConnectedToHardware", $"Exception:{errorMsg}"));
+                            return;
+                        }
+
+                        _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Compile));
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"預估時間:{_RCMModel.Estimate()}"));
+                        if (_RCMModel.IsConnectedToHardware)
+                            _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Run));
+                    }
+                }
             });
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
@@ -864,6 +921,7 @@ namespace SimpleSuperBIN_472.ViewModel
                     }
                 }
                 PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>(rtnPWMeasurementModel);
+                SelectedPWMeasurement = PWMeasurementDatas[0];
 
                 // DioSettingDatas
                 var rtnDioSettingModel = new List<DioSettingModel>();
@@ -1019,6 +1077,8 @@ namespace SimpleSuperBIN_472.ViewModel
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
+        private RemoteControlModel _RCMModel = new RemoteControlModel();
+        private TaskFlowControl _FlowControl;
 
         private int _TabEngSelectedIndex = 0;
 
@@ -1350,6 +1410,17 @@ namespace SimpleSuperBIN_472.ViewModel
         public ObservableCollection<RecipeListModel> RecipeListDatas { get => _RecipeListDatas; set { _RecipeListDatas = value; OnPropertyChanged(nameof(RecipeListDatas)); } }
         public ObservableCollection<StatisticsModel> StatisticsDatas { get => _StatisticsDatas; set { _StatisticsDatas = value; OnPropertyChanged(nameof(StatisticsDatas)); } }
 
+        private PWMeasurementModel _SelectedPWMeasurement;
+        public PWMeasurementModel SelectedPWMeasurement
+        {
+            get => _SelectedPWMeasurement;
+            set
+            {
+                _SelectedPWMeasurement = value;
+                OnPropertyChanged(nameof(SelectedPWMeasurement));
+            }
+        }
+
         #endregion
 
         #region DXF
@@ -1455,26 +1526,26 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<string> _PFCSettingList = new ObservableCollection<string>();
-        public ObservableCollection<string> PFCSettingList
+        private ObservableCollection<string> _PFCFileList = new ObservableCollection<string>();
+        public ObservableCollection<string> PFCFileList
         {
-            get => _PFCSettingList;
+            get => _PFCFileList;
             set
             {
-                _PFCSettingList = value;
-                OnPropertyChanged(nameof(PFCSettingList));
+                _PFCFileList = value;
+                OnPropertyChanged(nameof(PFCFileList));
             }
         }
 
-        private string _SelectedPFCSettingItem;
-        public string SelectedPFCSettingItem
+        private string _SelectedPFCFileItem;
+        public string SelectedPFCFileItem
         {
-            get => _SelectedPFCSettingItem;
+            get => _SelectedPFCFileItem;
             set
             {
-                _SelectedPFCSettingItem = value;
-                OnPropertyChanged(nameof(SelectedPFCSettingItem));
-                LoadLaserSettingPFC(_SelectedPFCSettingItem);
+                _SelectedPFCFileItem = value;
+                OnPropertyChanged(nameof(SelectedPFCFileItem));
+                LoadLaserSettingPFC(_SelectedPFCFileItem);
             }
         }
 
@@ -1558,6 +1629,9 @@ namespace SimpleSuperBIN_472.ViewModel
             if (rtn > condYMax) return condYMax;
             return rtn;
         }
+
+        public PlotModel PointSensorPlotModel { get; set; }
+        public LineSeries PointSensorSeries { get; set; }
 
         #endregion
 
@@ -1801,6 +1875,8 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand AddToChuckCommand { get; private set; }
         public RelayCommand UpdateSegmentSettingCommand { get; private set; }
         public RelayCommand SaveDefaultCommand { get; private set; }
+
+        public RelayCommand RemoteControlCommand { get; private set; }
 
         #endregion
 

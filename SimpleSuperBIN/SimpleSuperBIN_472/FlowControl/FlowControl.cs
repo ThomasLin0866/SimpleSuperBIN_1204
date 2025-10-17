@@ -2,12 +2,25 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.DeviceTask;
 
 namespace SimpleSuperBIN_472.FlowControl
 {
-    public class FlowControl
+    public class TaskFlowControl
     {
+        public TaskFlowControl()
+        {
+
+        }
+
+        public TaskFlowControl(IMessenger messenger)
+        {
+            _Messenger = messenger;
+        }
+
+        private readonly IMessenger _Messenger;
+
         public event Action<IDeviceTask> TaskStarted;
         public event Action<IDeviceTask> TaskCompleted;
         public event Action<IDeviceTask, Exception> TaskFailed;
@@ -44,7 +57,9 @@ namespace SimpleSuperBIN_472.FlowControl
                             break;
                         case DeviceTaskType.LighControl:
                             break;
-                            // 其他類型...
+                        // 其他類型...
+                        case DeviceTaskType.RemoteControl:
+                            break;
                     }
 
                     TaskStarted?.Invoke(task);

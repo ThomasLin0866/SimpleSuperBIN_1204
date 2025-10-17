@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_IOController_472", "..\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SerialControl_DLL", "..\..\Win_SerialControl\Win_SerialControl\Win_SerialControl_DLL\Win_SerialControl_DLL.csproj", "{63C43336-8602-4098-93BA-BD36DC21C0A1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_RemoteControl_DLL", "..\..\Win_RemoteControl\Win_RemoteControl\Win_RemoteControl_DLL\Win_RemoteControl_DLL.csproj", "{90649379-EC3D-4758-AE18-CC8A9152E428}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -74,6 +76,10 @@ Global
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Debug|x64.Build.0 = Debug|x64
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Release|x64.ActiveCfg = Release|x64
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Release|x64.Build.0 = Release|x64
+		{90649379-EC3D-4758-AE18-CC8A9152E428}.Debug|x64.ActiveCfg = Debug|x64
+		{90649379-EC3D-4758-AE18-CC8A9152E428}.Debug|x64.Build.0 = Debug|x64
+		{90649379-EC3D-4758-AE18-CC8A9152E428}.Release|x64.ActiveCfg = Release|x64
+		{90649379-EC3D-4758-AE18-CC8A9152E428}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

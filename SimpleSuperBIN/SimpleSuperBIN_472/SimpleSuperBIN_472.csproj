@@ -240,6 +240,10 @@
       <Project>{a6e570e1-5194-4aa2-a35f-e5493892a374}</Project>
       <Name>Win_LaserControl</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_RemoteControl\Win_RemoteControl\Win_RemoteControl_DLL\Win_RemoteControl_DLL.csproj">
+      <Project>{90649379-ec3d-4758-ae18-cc8a9152e428}</Project>
+      <Name>Win_RemoteControl_DLL</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Win_SerialControl\Win_SerialControl\Win_SerialControl_DLL\Win_SerialControl_DLL.csproj">
       <Project>{63c43336-8602-4098-93ba-bd36dc21c0a1}</Project>
       <Name>Win_SerialControl_DLL</Name>
