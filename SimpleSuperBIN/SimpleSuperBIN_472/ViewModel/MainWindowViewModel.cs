@@ -76,6 +76,7 @@ namespace SimpleSuperBIN_472.ViewModel
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
             _FlowControl = new TaskFlowControl(messenger);
+            Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
 
             InitializeSQLite();
             InitializeCommands();
@@ -215,6 +216,10 @@ namespace SimpleSuperBIN_472.ViewModel
         {
             _Disposed = true;
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式關閉", "程式關閉", "Dispose"));
+
+            _flowControlCts.Cancel();
+            _FlowControl.Stop();
+
             if (_serialPollingTimer != null)
             {
                 _serialPollingTimer.Stop();
@@ -1078,7 +1083,10 @@ namespace SimpleSuperBIN_472.ViewModel
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
         private RemoteControlModel _RCMModel = new RemoteControlModel();
+
         private TaskFlowControl _FlowControl;
+        private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
+        public CancellationToken FlowControlToken => _flowControlCts.Token;
 
         private int _TabEngSelectedIndex = 0;
 
