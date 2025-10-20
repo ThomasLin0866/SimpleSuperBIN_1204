@@ -49,6 +49,7 @@ using System.Xml.Linq;
 using OxyPlot.Axes;
 using Win_RemoteControl_DLL.Model;
 using System.Reflection.Emit;
+using System.Net;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -84,6 +85,14 @@ namespace SimpleSuperBIN_472.ViewModel
             InitializeMotionControls();
             InitializeVisionControls();
             InitializeSerialControls();
+
+            _RCMModel.Connect(IPAddress.Loopback);
+            string rtn = string.Empty;
+            if (_RCMModel.IsConnected) _RCMModel.ConnectedToHardware(ref rtn);
+            if (!string.IsNullOrEmpty(rtn))
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化_RCMModel 異常", $"{rtn}"));
+            }
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -227,10 +236,10 @@ namespace SimpleSuperBIN_472.ViewModel
             }
             if (OPTLightControlModel.IsConnected)
             {
-                for (int i = 0; i < LighControlChannelCount; i++)
-                {
-                    OPTLightControlModel.TurnLight(i + 1, false);
-                }
+                //for (int i = 0; i < LighControlChannelCount; i++)
+                //{
+                //    OPTLightControlModel.TurnLight(i + 1, false);
+                //}
                 OPTLightControlModel.Disconnect();
             }
 
