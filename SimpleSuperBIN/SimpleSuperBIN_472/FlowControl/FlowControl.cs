@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
+using Win_RemoteControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
 
 namespace SimpleSuperBIN_472.FlowControl
@@ -41,8 +42,13 @@ namespace SimpleSuperBIN_472.FlowControl
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
 
-            while (_tasks.Count > 0 && _isRunning && !_cts.Token.IsCancellationRequested)
+            while (_tasks.Count >= 0 && _isRunning && !_cts.Token.IsCancellationRequested)
             {
+                if (_tasks.Count == 0)
+                {
+                    //await Task.Delay(1);
+                    continue;
+                }
                 var task = _tasks.Dequeue();
                 _currentTask = task;
                 try
@@ -59,11 +65,19 @@ namespace SimpleSuperBIN_472.FlowControl
                             break;
                         // 其他類型...
                         case DeviceTaskType.RemoteControl:
+                            if (task is RemoteControlRecipeTask rcTask1)
+                            {
+                                rcTask1.TaskCompleted += OnTaskCompleted;
+                            }
                             break;
                     }
 
                     TaskStarted?.Invoke(task);
                     await task.ExecuteAsync(_cts.Token);
+                    if (task is RemoteControlRecipeTask rcTask2)
+                    {
+                        rcTask2.TaskCompleted -= OnTaskCompleted;
+                    }
                     TaskCompleted?.Invoke(task);
                 }
                 catch (OperationCanceledException)
@@ -129,6 +143,16 @@ namespace SimpleSuperBIN_472.FlowControl
             get
             {
                 return _tasks.ToArray();
+            }
+        }
+
+        private void OnTaskCompleted(object sender, TaskCompletedEventArgs e)
+        {
+            var msgData = new Dictionary<string, string>();
+            if (sender is RemoteControlRecipeTask rcSender)
+            {
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                _Messenger?.Send(new RemoteControlTaskCommandMessage("RemoteControl", rcSender.Action, msgData));
             }
         }
     }

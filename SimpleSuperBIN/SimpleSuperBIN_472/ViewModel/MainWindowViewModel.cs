@@ -72,6 +72,7 @@ namespace SimpleSuperBIN_472.ViewModel
             _Messenger = messenger;
             messenger.Register<VisionTaskCommandMessage>(this, HandleVisionTaskCommandMessage);
             messenger.Register<LightControlTaskCommandMessage>(this, HandleLightControlTaskCommandMessage);
+            messenger.Register<RemoteControlTaskCommandMessage>(this, HandleRemoteControlTaskCommandMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -86,6 +87,8 @@ namespace SimpleSuperBIN_472.ViewModel
             InitializeVisionControls();
             InitializeSerialControls();
 
+            _RCMModel = new RemoteControlModel();
+            
             _RCMModel.Connect(IPAddress.Loopback);
             string rtn = string.Empty;
             if (_RCMModel.IsConnected) _RCMModel.ConnectedToHardware(ref rtn);
@@ -195,6 +198,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 MarkerSize = 3,
                 MarkerFill = OxyColors.Green
             };
+
             PFCPlotModel.Series.Add(PFCSeries);
             if (PFCFileList.Count > 0)
             {
@@ -210,6 +214,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 Minimum = 0,      // X軸最小值
                 Maximum = 100     // X軸最大值
             });
+
             PointSensorPlotModel.Axes.Add(new LinearAxis
             {
                 Position = AxisPosition.Left,
@@ -234,6 +239,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 _serialPollingTimer.Stop();
                 _serialPollingTimer = null;
             }
+
             if (OPTLightControlModel.IsConnected)
             {
                 //for (int i = 0; i < LighControlChannelCount; i++)
@@ -460,6 +466,7 @@ namespace SimpleSuperBIN_472.ViewModel
                         }
 
                         _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Compile));
+                        Console.WriteLine($"_RCMModel.Estimate():{_RCMModel.Estimate()}");
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"預估時間:{_RCMModel.Estimate()}"));
                         if (_RCMModel.IsConnectedToHardware)
                             _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Run));
@@ -1953,6 +1960,17 @@ namespace SimpleSuperBIN_472.ViewModel
                             OPTLightControlModel.TurnLight(channel, value);
                         }
                     }
+                    break;
+            }
+        }
+
+        public void HandleRemoteControlTaskCommandMessage(object recipient, RemoteControlTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case RemoteControlRecipeTaskAction.Run:
+                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RemoteControl", "Run", isSuccess ? "OK" : "Fail"));
                     break;
             }
         }
