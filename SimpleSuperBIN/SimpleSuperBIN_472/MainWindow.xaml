@@ -12,11 +12,11 @@
         xmlns:v_Motion="clr-namespace:Win_ACSController_472.View.UserControls;assembly=Win_ACSController_472"
         xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
         xmlns:laser="clr-namespace:Win_LaserControl.View;assembly=Win_LaserControl"
-        xmlns:vc="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
         mc:Ignorable="d" Background="{StaticResource BrushBlue-3}"
         xmlns:theme="clr-namespace:Win_SuperBBase_DLL.Theme;assembly=Win_SuperBBase_DLL"
         xmlns:vm_Vision="clr-namespace:Win_VisionControl_DLL.ViewModel;assembly=Win_VisionControl_DLL"
         xmlns:v_Vision="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
+        xmlns:v_RealSense="clr-namespace:Win_RealSense_DLL.View;assembly=Win_RealSense_DLL"
         xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
@@ -425,7 +425,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2"/>
+                                <v_RealSense:RealSenseControl DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2"/>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>

@@ -1,55 +1,57 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Win32;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Series;
+using SimpleSuperBIN_472.FlowControl;
+using SimpleSuperBIN_472.ViewModel.ControlModel;
+using SimpleSuperBIN_DLL.Enum;
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Data.SQLite;
+using System.Drawing.Printing;
 using System.Linq;
+using System.Net;
+using System.Reflection.Emit;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using Win_DXFConverter_DLL.ViewModel;
-using Win_SuperBBase_DLL.Helpers;
-using Win_SuperBBase_DLL.ViewModel;
-using Win_DXFConverter_DLL.Model.Converter;
-using SimpleSuperBIN_DLL.Enum;
-using System.Drawing.Printing;
-using SimpleSuperBIN_472.ViewModel.ControlModel;
-using Win_VisionControl_DLL.ViewModel;
-using System.Windows.Media.Media3D;
-using Win_LaserControl.ViewModel;
-using Win_LaserControl.View;
-using Win_SuperBBase_472.ViewModel;
-using CommunityToolkit.Mvvm.Messaging;
-using Win_SuperBBase_DLL.Model;
-using System.Collections.ObjectModel;
-using Win_IOController_DLL.Enum;
-using Win_IOController_DLL.Model.IOControl;
-using Win_IOController_DLL.Model;
-using Win_SuperBBase_DLL.Model.Config;
-using Win_ACSController_472.ViewModel;
-using Win_VisionControl_DLL.Model;
-using System.Windows.Media;
-using Win_ACSController_472.ViewModel.ControlModel;
-using Win_ACSController_472.Model;
-using Win_ACSController_472.Interface;
-using System.Windows.Media.Imaging;
-using SimpleSuperBIN_472.FlowControl;
-using Win_SerialControl_DLL.Service;
-using Win_SerialControl_DLL.Model;
 using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+using System.Xml.Linq;
+using Win_ACSController_472.Interface;
+using Win_ACSController_472.Model;
+using Win_ACSController_472.ViewModel;
+using Win_ACSController_472.ViewModel.ControlModel;
+using Win_DXFConverter_DLL.Model.Converter;
+using Win_DXFConverter_DLL.ViewModel;
+using Win_IOController_DLL.Enum;
+using Win_IOController_DLL.Model;
+using Win_IOController_DLL.Model.IOControl;
+using Win_LaserControl.View;
+using Win_LaserControl.ViewModel;
+using Win_RealSense_DLL.Model;
+using Win_RealSense_DLL.ViewModel;
+using Win_RemoteControl_DLL.Model;
 using Win_SerialControl_DLL.Enum;
 using Win_SerialControl_DLL.Event;
 using Win_SerialControl_DLL.Interface;
+using Win_SerialControl_DLL.Model;
+using Win_SerialControl_DLL.Service;
 using Win_SerialControl_DLL.ViewModel;
-using System.Threading;
-using System.Windows.Threading;
-using Microsoft.Win32;
-using OxyPlot;
-using OxyPlot.Series;
-using System.Data.SQLite;
+using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.Helpers;
+using Win_SuperBBase_DLL.Model;
+using Win_SuperBBase_DLL.Model.Config;
 using Win_SuperBBase_DLL.Model.SQLite;
-using System.Xml.Linq;
-using OxyPlot.Axes;
-using Win_RemoteControl_DLL.Model;
-using System.Reflection.Emit;
-using System.Net;
+using Win_SuperBBase_DLL.ViewModel;
+using Win_VisionControl_DLL.Model;
+using Win_VisionControl_DLL.ViewModel;
 
 namespace SimpleSuperBIN_472.ViewModel
 {
@@ -73,6 +75,7 @@ namespace SimpleSuperBIN_472.ViewModel
             messenger.Register<VisionTaskCommandMessage>(this, HandleVisionTaskCommandMessage);
             messenger.Register<LightControlTaskCommandMessage>(this, HandleLightControlTaskCommandMessage);
             messenger.Register<RemoteControlTaskCommandMessage>(this, HandleRemoteControlTaskCommandMessage);
+            messenger.Register<RealSenseUserControlMessage>(this, HandleRealSenseUserControlMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -253,6 +256,11 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 VisionControlVM.Disconnect();
             }
+
+            if (RealSenseControlVM.IsConnected)
+            {
+                RealSenseControlVM.Disconnect();
+            }
             base.Dispose();
         }
 
@@ -274,6 +282,24 @@ namespace SimpleSuperBIN_472.ViewModel
                             IOManager.Get("PCIE-1756H").DoSetBit(0, 0, 1);
                             //AlertTowerUserControlModel.StateCode = 4;
                         });
+                    }
+                    break;
+            }
+        }
+
+        private void RealSenseControlVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case "IsConnected":
+                    // 連線狀態改變時的處理
+                    if (RealSenseControlVM.IsConnected)
+                    {
+                        RealSenseControlVM.StartAcquisition();
+                    }
+                    else
+                    {
+                        RealSenseControlVM.StopAcquisition();
                     }
                     break;
             }
@@ -733,11 +759,18 @@ namespace SimpleSuperBIN_472.ViewModel
             VisionControlVM = new VisionUserControlModel(_Messenger, mode);
             VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged;
             VisionControlVM.Connect();
+
+            RealSenseControlVM = new RealSenseControlModel(_Messenger);
+            RealSenseControlVM.PropertyChanged += RealSenseControlVM_PropertyChanged;
+            RealSenseControlVM.Connect();
         }
 
         private void InitializeSerialControls()
         {
             CIniFile PressureMeterFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\PressureMeter.ini");
+
+            IsNeedReconnect = PressureMeterFile.GetKeyValue("PressureMeter", "reconnect", "1") == "1";
+
             string[] sp = PressureMeterFile.GetKeyValue("PressureMeter", "dev_parameter", "").Replace("\"", "").Split(';');
             //"COM10;9600;0;0;1,2,3,4,5,6,7,8,10;1,1,1,1,1,1,1,1,2"
             if (sp.Length == 7)
@@ -800,9 +833,12 @@ namespace SimpleSuperBIN_472.ViewModel
                     {
                         if(SerialControlService.IsOpen)
                             SerialControlService.Close();
-                        Thread.Sleep(100);
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
-                        IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                        if (IsNeedReconnect)
+                        {
+                            Thread.Sleep(100);
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
+                            IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                        }
                     }
                 };
                 _serialPollingTimer.Start();
@@ -1095,6 +1131,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
         private OPTLightControlModel _OPTLightControlModel;
+        private RealSenseControlModel _RealSenseControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
@@ -1132,7 +1169,7 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        public bool _IsSerialControlOpend = false;
+        private bool _IsSerialControlOpend = false;
         public bool IsSerialControlOpend
         {
             get => _IsSerialControlOpend;
@@ -1140,6 +1177,17 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _IsSerialControlOpend = value;
                 OnPropertyChanged(nameof(IsSerialControlOpend));
+            }
+        }
+
+        private bool _IsNeedReconnect = true;
+        public bool IsNeedReconnect
+        {
+            get => _IsNeedReconnect;
+            set
+            {
+                _IsNeedReconnect = value;
+                OnPropertyChanged(nameof(IsNeedReconnect));
             }
         }
 
@@ -1318,6 +1366,16 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _VisionControlVM = value;
                 OnPropertyChanged(nameof(VisionControlVM));
+            }
+        }
+
+        public RealSenseControlModel RealSenseControlVM
+        {
+            get => _RealSenseControlVM;
+            set
+            {
+                _RealSenseControlVM = value;
+                OnPropertyChanged(nameof(RealSenseControlVM));
             }
         }
 
@@ -1971,6 +2029,18 @@ namespace SimpleSuperBIN_472.ViewModel
                 case RemoteControlRecipeTaskAction.Run:
                     var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "RemoteControl", "Run", isSuccess ? "OK" : "Fail"));
+                    break;
+            }
+        }
+
+        private void HandleRealSenseUserControlMessage(object recipient, RealSenseUserControlMessage message)
+        {
+            switch (message.ControlEnum)
+            {
+                case RealSenseUserControlEnum.PressUp:
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RealSense", "Mouece Up", $"({message.X},{message.Y})"));
+                    break;
+                case RealSenseUserControlEnum.PressDown:
                     break;
             }
         }

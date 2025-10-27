@@ -46,7 +46,7 @@ namespace SimpleSuperBIN_472.FlowControl
             {
                 if (_tasks.Count == 0)
                 {
-                    //await Task.Delay(1);
+                    await Task.Delay(10, _cts.Token);
                     continue;
                 }
                 var task = _tasks.Dequeue();

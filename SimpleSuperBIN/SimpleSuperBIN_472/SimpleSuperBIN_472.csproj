@@ -256,6 +256,10 @@
       <Project>{7e134b00-34e6-42fb-95f3-3055e6a9006c}</Project>
       <Name>Win_SuperBBase_DLL</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_VisionControl\Win_VisionControl\Win_RealSense_DLL\Win_RealSense_DLL.csproj">
+      <Project>{c0701bbc-3bcb-476f-8066-2669fc08a335}</Project>
+      <Name>Win_RealSense_DLL</Name>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Win_VisionControl\Win_VisionControl\Win_VisionControl_DLL\Win_VisionControl_DLL.csproj">
       <Project>{4a6a9e48-add5-4bab-9932-ae86fcd20c6b}</Project>
       <Name>Win_VisionControl_DLL</Name>
