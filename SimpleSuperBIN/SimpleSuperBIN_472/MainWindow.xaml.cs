@@ -36,7 +36,6 @@ namespace SimpleSuperBIN_472
         }
 
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlModelsList { get; set; } = new ObservableCollection<DxfCanvasUserControlModel>();
-        public int CanvasAxisOffset { get; set; } = -150;
 
         private void DxfCanvasesUpdated()
         {
@@ -52,8 +51,9 @@ namespace SimpleSuperBIN_472
             clonedModel.AllowSelectedListSize = 0;
             clonedModel.UpdateDisplay();
 
-            clonedModel.PositionX = 150 + clonedModel.DxfBounds.Left + _ViewModel.AddtoChuckOffsets.Last().X;
-            clonedModel.PositionY = 150 + clonedModel.DxfBounds.Top + _ViewModel.AddtoChuckOffsets.Last().Y;
+            double scale = 2.0;
+            clonedModel.PositionX = (clonedModel.DxfBounds.Left + _ViewModel.AddtoChuckOffsets.Last().X) * scale;
+            clonedModel.PositionY = (clonedModel.DxfBounds.Top + _ViewModel.AddtoChuckOffsets.Last().Y) * scale;
 
             clonedModel.Index = DXFControlModelsList.Count;
 
@@ -61,6 +61,7 @@ namespace SimpleSuperBIN_472
             _ViewModel.DXFControlList = DXFControlModelsList;
         }
 
+        private bool dragEnabled = false;
         private bool isDragging = false;
         private Point clickOffset;
 
@@ -73,16 +74,32 @@ namespace SimpleSuperBIN_472
                 _ViewModel.SelectedDXFControl = model;
                 var mousePos = e.GetPosition(canvas);
 
-                clickOffset = new Point(mousePos.X - (150 + model.DxfBounds.Left), mousePos.Y - (150 + model.DxfBounds.Top));
-
-                isDragging = true;
-                userControl.CaptureMouse();
+                if (e.RightButton == MouseButtonState.Pressed)
+                {
+                    dragEnabled = false;
+                    isDragging = false;
+                    userControl.ReleaseMouseCapture();
+                }
+                else if(e.LeftButton == MouseButtonState.Pressed)
+                {
+                    if (!dragEnabled)
+                    {
+                        dragEnabled = true;
+                        // 可加提示：已啟用拖曳，請再點一次左鍵開始拖曳
+                    }
+                    else
+                    {
+                        clickOffset = new Point(mousePos.X - model.PositionX, mousePos.Y - model.PositionY);
+                        isDragging = true;
+                        userControl.CaptureMouse();
+                    }
+                }
             }
         }
 
         private void UserControl_MouseMove(object sender, MouseEventArgs e)
         {
-            if (!isDragging || e.LeftButton != MouseButtonState.Pressed)
+            if (!isDragging || !dragEnabled || e.LeftButton != MouseButtonState.Pressed)
                 return;
 
             var userControl = sender as UserControl;
@@ -90,12 +107,14 @@ namespace SimpleSuperBIN_472
             if (canvas != null && userControl.DataContext is DxfCanvasUserControlModel model)
             {
                 var mousePos = e.GetPosition(canvas);
+                double scale = 2.0;
 
-                model.PositionX = mousePos.X - clickOffset.X - (150 + model.DxfBounds.Left);
-                model.PositionY = mousePos.Y - clickOffset.Y - (150 + model.DxfBounds.Top);
+                model.PositionX = mousePos.X - clickOffset.X;
+                model.PositionY = mousePos.Y - clickOffset.Y;
 
-                _ViewModel.AddtoChuckOffsetX = model.PositionX;
-                _ViewModel.AddtoChuckOffsetY = model.PositionY;
+
+                _ViewModel.AddtoChuckOffsetX = model.PositionX / scale - model.DxfBounds.Left;
+                _ViewModel.AddtoChuckOffsetY = model.PositionY / scale - model.DxfBounds.Top;
             }
         }
 

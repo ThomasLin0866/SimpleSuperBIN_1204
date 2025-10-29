@@ -387,21 +387,31 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
             });
-            AddToChuckCommand = new RelayCommand(_ =>
+
+            DXF_Settings_SetToChuckCommand = new RelayCommand(_=>
+            {
+                if (null != SelectedDXFControl && AddtoChuckOffsets.Count > SelectedDXFControl.Index)
+                {
+                    SelectedDXFControl.PositionX = AddtoChuckOffsetX;
+                    SelectedDXFControl.PositionY = AddtoChuckOffsetY;
+                    AddtoChuckOffsets[SelectedDXFControl.Index] = new Point(AddtoChuckOffsetX, AddtoChuckOffsetY);
+                }
+            });
+
+            DXF_Settings_AddToChuckCommand = new RelayCommand(_ =>
             {
                 DXFVM.ExportCanvasCommand.Execute(null);
                 var sourceBitmap = DXFVM.CanvasBitmap;
                 if (sourceBitmap == null) return;
 
-                double scale = 1 * DXFVM.DxfBounds.Width / 300;
-                //scale = 1;
-                int scaledWidth = (int)(2 * sourceBitmap.PixelWidth * DXFVM.DxfBounds.Width / 300);
-                int scaledHeight = (int)(2 * sourceBitmap.PixelHeight * DXFVM.DxfBounds.Height / 300);
-                //scaledWidth = 1; scaledHeight = 1;
-                var scaledBitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
-                scaledWidth, scaledHeight,
-                sourceBitmap.DpiX, sourceBitmap.DpiY,
-                PixelFormats.Pbgra32);
+                double scale = 2;
+                int scaledWidth = (int)(sourceBitmap.PixelWidth * scale);
+                int scaledHeight = (int)(sourceBitmap.PixelHeight * scale);
+
+                var scaledBitmap = new RenderTargetBitmap(
+                    scaledWidth, scaledHeight,
+                    sourceBitmap.DpiX, sourceBitmap.DpiY,
+                    PixelFormats.Pbgra32);
 
                 var visual = new DrawingVisual();
                 using (var context = visual.RenderOpen())
@@ -437,8 +447,6 @@ namespace SimpleSuperBIN_472.ViewModel
                 AddtoChuckOffsets.Add(new Point(AddtoChuckOffsetX, AddtoChuckOffsetY));
                 DxfCanvases.Add(writable);
                 OnDxfCanvasesUpdated?.Invoke();
-                //var dxfControl = this.dxfControlorg; // x:Name="dxfControlorg"
-                //if (dxfControl == null) return;
             });
 
             UpdateSegmentSettingCommand = new RelayCommand(_ =>
@@ -501,60 +509,6 @@ namespace SimpleSuperBIN_472.ViewModel
             });
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
-        }
-
-        private ObservableCollection<BitmapSource> _DxfCanvases = new ObservableCollection<BitmapSource>();
-        public ObservableCollection<BitmapSource> DxfCanvases
-        {
-            get => _DxfCanvases;
-            set
-            {
-                _DxfCanvases = value;
-                OnPropertyChanged(nameof(DxfCanvases));
-            }
-        }
-
-        private ObservableCollection<Point> _AddtoChuckOffsets = new ObservableCollection<Point>();
-        public ObservableCollection<Point> AddtoChuckOffsets
-        {
-            get => _AddtoChuckOffsets;
-            set
-            {
-                _AddtoChuckOffsets = value;
-                OnPropertyChanged(nameof(AddtoChuckOffsets));
-            }
-        }
-
-        public event Action OnDxfCanvasesUpdated;
-
-        private double _AddtoChuckOffsetX = 1.000;
-        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = value; OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
-        private double _AddtoChuckOffsetY = 1.000;
-        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = value; OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
-
-        private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
-        public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
-        {
-            get => _DXFControlList;
-            set
-            {
-                _DXFControlList = value;
-                OnPropertyChanged(nameof(DXFControlList));
-                SelectedDXFControl = _DXFControlList.LastOrDefault();
-            }
-        }
-
-        private DxfCanvasUserControlModel _SelectedDXFControl;
-        public DxfCanvasUserControlModel SelectedDXFControl
-        {
-            get => _SelectedDXFControl;
-            set
-            {
-                _SelectedDXFControl = value;
-                AddtoChuckOffsetX = _SelectedDXFControl.MousePosX;
-                AddtoChuckOffsetY = _SelectedDXFControl.MousePosY;
-                OnPropertyChanged(nameof(SelectedDXFControl));
-            }
         }
 
         private void DXFVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -1156,6 +1110,12 @@ namespace SimpleSuperBIN_472.ViewModel
         public CancellationToken FlowControlToken => _flowControlCts.Token;
 
         private int _TabEngSelectedIndex = 0;
+        private ObservableCollection<BitmapSource> _DxfCanvases = new ObservableCollection<BitmapSource>();
+        private ObservableCollection<Point> _AddtoChuckOffsets = new ObservableCollection<Point>();
+        private double _AddtoChuckOffsetX = 0.000;
+        private double _AddtoChuckOffsetY = 0.000;
+        private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
+        private DxfCanvasUserControlModel _SelectedDXFControl;
 
         #region Serial Control
 
@@ -1735,6 +1695,54 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region Properties
 
+        public ObservableCollection<BitmapSource> DxfCanvases
+        {
+            get => _DxfCanvases;
+            set
+            {
+                _DxfCanvases = value;
+                OnPropertyChanged(nameof(DxfCanvases));
+            }
+        }
+
+        public ObservableCollection<Point> AddtoChuckOffsets
+        {
+            get => _AddtoChuckOffsets;
+            set
+            {
+                _AddtoChuckOffsets = value;
+                OnPropertyChanged(nameof(AddtoChuckOffsets));
+            }
+        }
+
+        public event Action OnDxfCanvasesUpdated;
+
+        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = value; OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
+        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = value; OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
+
+        public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
+        {
+            get => _DXFControlList;
+            set
+            {
+                _DXFControlList = value;
+                OnPropertyChanged(nameof(DXFControlList));
+                SelectedDXFControl = _DXFControlList.LastOrDefault();
+            }
+        }
+
+        public DxfCanvasUserControlModel SelectedDXFControl
+        {
+            get => _SelectedDXFControl;
+            set
+            {
+                _SelectedDXFControl = value;
+                AddtoChuckOffsetX = _SelectedDXFControl.PositionX;
+                AddtoChuckOffsetY = _SelectedDXFControl.PositionY;
+                OnPropertyChanged(nameof(SelectedDXFControl));
+            }
+        }
+
         public AlertTowerControlModel AlertTowerUserControlModel
         {
             get => _AlertTowerUserControlModel;
@@ -1967,8 +1975,9 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand VisionZoomCommand { get; private set; }
         public RelayCommand VisionSaveCommand { get; private set; }
 
-        
-        public RelayCommand AddToChuckCommand { get; private set; }
+        public RelayCommand DXF_Settings_SetToChuckCommand { get; private set; }
+        public RelayCommand DXF_Settings_AddToChuckCommand { get; private set; }
+
         public RelayCommand UpdateSegmentSettingCommand { get; private set; }
         public RelayCommand SaveDefaultCommand { get; private set; }
 
