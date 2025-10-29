@@ -518,7 +518,7 @@
                                 <StackPanel Grid.Row="0" Width="150">
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
-                                                 Content="Stage" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="Stage" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Vision}"
                                                  Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
@@ -679,7 +679,7 @@
                                                 <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Grid.Column="0" Margin="2" MinHeight="480"/>
                                                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="2">
                                                     <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Fit"
-                                                         Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                         Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                                     <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="In"
                                                         Content="ZoomIN" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                                     <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Out"
@@ -1138,7 +1138,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <GroupBox Header="DXF Settings : " Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
+                                <GroupBox Header="DXF Settings (mm) : " Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}" Margin="2">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -1147,19 +1147,15 @@
                                         </Grid.RowDefinitions>
                                         <Grid Grid.Row="0">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="70"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="70"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Position X :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
                                             <TextBox Text="{Binding AddtoChuckOffsetX,FallbackValue=1.000}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
-                                            <TextBlock Text="mm" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
-                                            <TextBlock Text="Position Y :" Grid.Column="3" Margin="2" HorizontalAlignment="Right"/>
-                                            <TextBox Text="{Binding AddtoChuckOffsetY,FallbackValue=1.000}" Grid.Column="4" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
-                                            <TextBlock Text="mm" Grid.Column="5" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="Position Y :" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
+                                            <TextBox Text="{Binding AddtoChuckOffsetY,FallbackValue=1.000}" Grid.Column="3" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
                                         </Grid>
                                         <Grid Grid.Row="2">
                                             <Grid.ColumnDefinitions>
@@ -1182,9 +1178,9 @@
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="Left :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBounds.Left}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBoundsLeft}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
                                                         <TextBlock Text="Top :" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
-                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBounds.Top}" Grid.Column="3" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBoundsTop}" Grid.Column="3" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
                                                     </Grid>
                                                     <Grid Grid.Row="1">
                                                         <Grid.ColumnDefinitions>
@@ -1194,9 +1190,9 @@
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="W :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBounds.Width}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBoundsWidth}" Grid.Column="1" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
                                                         <TextBlock Text="H :" Grid.Column="2" Margin="2" HorizontalAlignment="Right"/>
-                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBounds.Height}" Grid.Column="3" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                        <TextBlock Text="{Binding SelectedDXFControl.DxfBoundsHeight}" Grid.Column="3" Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}" Margin="2"/>
                                                     </Grid>
                                                 </Grid>
                                             </GroupBox>
@@ -1267,7 +1263,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="LaserSetting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
                                             <ComboBox ItemsSource="{Binding LaserSettingList}" SelectedItem="{Binding SelectedLaserSettingItem}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                                            <Button Command="{Binding UpdateSegmentSettingCommand}" CommandParameter="LaserSetting" Grid.Column="2"
                 framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
                 framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
@@ -1279,8 +1275,8 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Control Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <ComboBox ItemsSource="{Binding LaserControlList}" SelectedItem="{Binding SelectedLaserControlItem}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                                            <ComboBox ItemsSource="{Binding LaserControlList}" SelectedItem="{Binding SelectedLaserControlItem}" SelectedIndex="{Binding SelectedLaserControlIndex}" Grid.Column="1" Margin="2"/>
+                                            <Button Command="{Binding Segment_Settings_SetCommand}" CommandParameter="LaserControl" Grid.Column="2"
                 framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
                 framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
@@ -1292,8 +1288,8 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="RCP Settings :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                            <ComboBox ItemsSource="{Binding LaserList}" SelectedItem="{Binding SelectedLaser}" Grid.Column="1" Margin="2"/>
-                                            <Button Command="{Binding UpdateSegmentSettingCommand}" Grid.Column="2"
+                                            <ComboBox ItemsSource="{Binding RecipeList}" SelectedItem="{Binding SelectedRecipeItem}" Grid.Column="1" Margin="2"/>
+                                            <Button Command="{Binding Segment_Settings_SetCommand}" CommandParameter="Recipe" Grid.Column="2"
                 framework:ButtonImageExtension.OffImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}"
                 framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
@@ -1436,44 +1432,6 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                             </Grid>
-                            <DataGrid Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1" Visibility="Collapsed"
-                                      Background="Transparent" Foreground="{StaticResource BrushWhite}"
-                                      GridLinesVisibility="All"
-                                      RowBackground="Transparent"
-                                      ScrollViewer.VerticalScrollBarVisibility="Visible"
-                                      AutoGenerateColumns="False"
-                                      ItemsSource="{Binding DXFListItems}">
-                                <DataGrid.Resources>
-                                    <Style TargetType="DataGridCell">
-                                        <Setter Property="BorderBrush" Value="{StaticResource BrushWhite}"/>
-                                        <Setter Property="BorderThickness" Value="0,0,1,1"/>
-                                        <Setter Property="Padding" Value="4,2"/>
-                                    </Style>
-                                    <Style TargetType="DataGridRow">
-                                        <Setter Property="FontSize" Value="14"/>
-                                        <Setter Property="Height" Value="28"/>
-                                    </Style>
-                                </DataGrid.Resources>
-                                <DataGrid.ColumnHeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader">
-                                        <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
-                                        <Setter Property="Background" Value="Transparent"/>
-                                    </Style>
-                                </DataGrid.ColumnHeaderStyle>
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="" Width="60" Binding="{Binding DXFListItems}"/>
-                                    <DataGridTextColumn Header="IDX" Width="80" Binding="{Binding IDX}"/>
-                                    <DataGridTextColumn Header="CAD X mm" Width="80" Binding="{Binding CadX}"/>
-                                    <DataGridTextColumn Header="CAD Y mm" Width="80" Binding="{Binding CadY}"/>
-                                    <DataGridTextColumn Header="Offset X mm" Width="80" Binding="{Binding OffsetX}"/>
-                                    <DataGridTextColumn Header="Offset Y mm" Width="80" Binding="{Binding OffsetY}"/>
-                                    <DataGridTextColumn Header="PP Type" Width="80" Binding="{Binding PPType}"/>
-                                    <DataGridTextColumn Header="DXF File" Width="150" Binding="{Binding DxfFile}"/>
-                                    <DataGridTextColumn Header="Laser Parameters" Width="120" Binding="{Binding LaserParameters}"/>
-                                    <DataGridTextColumn Header="Control Parameters" Width="120" Binding="{Binding ControlParameters}"/>
-                                    <DataGridTextColumn Header="Recipe Parameters" Width="120" Binding="{Binding RecipeParameters}"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
                         </Grid>
                     </Border>
                 </TabItem>

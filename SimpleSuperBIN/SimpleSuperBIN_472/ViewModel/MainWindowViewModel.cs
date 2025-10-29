@@ -4,6 +4,7 @@ using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Series;
 using SimpleSuperBIN_472.FlowControl;
+using SimpleSuperBIN_472.Model;
 using SimpleSuperBIN_472.ViewModel.ControlModel;
 using SimpleSuperBIN_DLL.Enum;
 using System;
@@ -131,8 +132,8 @@ namespace SimpleSuperBIN_472.ViewModel
             LaserControlList = new ObservableCollection<string>();
             LaserControlList.Add("Disabled");
             LaserControlList.Add("Galvo");
-            LaserControlList.Add("DirectedBeam");
-            SelectedLaserControlItem = LaserControlList[0];
+            LaserControlList.Add("FixeBeam");
+            SelectedLaserControlItem = LaserControlList.Count > 0 ? LaserControlList[0] : string.Empty;
 
             LaserSettingList = new ObservableCollection<string>()
             {
@@ -140,7 +141,24 @@ namespace SimpleSuperBIN_472.ViewModel
                 "6W",
                 "11W"
             };
-            SelectedLaserSettingItem = LaserSettingList[0];
+            SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
+
+            RecipeList = new ObservableCollection<string>();
+            string recipesDir = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes";
+            if (System.IO.Directory.Exists(recipesDir))
+            {
+                var files = System.IO.Directory.GetFiles(recipesDir, "*.rcp");
+                foreach (var file in files)
+                {
+                    string fileName = System.IO.Path.GetFileNameWithoutExtension(file);
+                    RecipeList.Add(fileName);
+                }
+            }
+            else
+            {
+                // 資料夾不存在可選擇建立或提示
+            }
+            SelectedRecipeItem = RecipeList.Count > 0 ? RecipeList[0] : string.Empty;
 
             PFCFileList.Clear();
             string supportDir = $"{AppDomain.CurrentDomain.BaseDirectory}supports";
@@ -390,16 +408,25 @@ namespace SimpleSuperBIN_472.ViewModel
 
             DXF_Settings_SetToChuckCommand = new RelayCommand(_=>
             {
-                if (null != SelectedDXFControl && AddtoChuckOffsets.Count > SelectedDXFControl.Index)
+                if (null != SelectedDXFControl && RecipeManagerList.Count > SelectedDXFControl.Index)
                 {
                     SelectedDXFControl.PositionX = AddtoChuckOffsetX;
                     SelectedDXFControl.PositionY = AddtoChuckOffsetY;
-                    AddtoChuckOffsets[SelectedDXFControl.Index] = new Point(AddtoChuckOffsetX, AddtoChuckOffsetY);
+                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX = AddtoChuckOffsetX;
+                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY = AddtoChuckOffsetY;
                 }
             });
 
             DXF_Settings_AddToChuckCommand = new RelayCommand(_ =>
             {
+                if (RecipeManagerList.Count >= 9)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生超過最大DXF數量(9)的警告，忽略"));
+                    return;
+                }
+
+                #region Render DXF Canvas to Bitmap
+
                 DXFVM.ExportCanvasCommand.Execute(null);
                 var sourceBitmap = DXFVM.CanvasBitmap;
                 if (sourceBitmap == null) return;
@@ -444,25 +471,52 @@ namespace SimpleSuperBIN_472.ViewModel
                 var writable = new WriteableBitmap(width, height, scaledBitmap.DpiX, scaledBitmap.DpiY, PixelFormats.Pbgra32, null);
                 writable.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
 
-                AddtoChuckOffsets.Add(new Point(AddtoChuckOffsetX, AddtoChuckOffsetY));
+                #endregion
+
+                var tempRecipeManager = new RecipeManager()
+                {
+                    Index = RecipeManagerList.Count,
+                    ChuckOffsetX = AddtoChuckOffsetX,
+                    ChuckOffsetY = AddtoChuckOffsetY,
+                    LaserControl = (LaserControlType)SelectedLaserControlIndex,
+                    LaserSettingName = SelectedLaserSettingItem,
+                    RecipeName = SelectedRecipeItem,
+                    RecipeDxfPathInfos = _DXFSegmentsListItems
+                };
+                RecipeManagerList.Add(tempRecipeManager);
                 DxfCanvases.Add(writable);
                 OnDxfCanvasesUpdated?.Invoke();
             });
 
-            UpdateSegmentSettingCommand = new RelayCommand(_ =>
+            Segment_Settings_SetCommand = new RelayCommand(_ =>
             {
-                if (DXFSegmentsListItems.Count > 0 && null != SelectedDXFSegment)
+                if (_ is string cmd)
                 {
-                    //var temp = DXFSegmentsListItems.Contains(_SelectedDXFSegment) ? _SelectedDXFSegment : DXFSegmentsListItems[0];
-                    //temp.ControlParameter = SelectedLaserControlItem;
-                    //temp.LaserParameter = SelectedLaserSettingItem;
-                    //temp.Offset = new Point(SelectedDXFSegmentOffsetX, SelectedDXFSegmentOffsetY);
-                    //temp.LayerName = $"{temp.ControlParameter}_{temp.LaserParameter}";
-
-                    //SelectedDXFSegment = null;
-                    //SelectedDXFSegment = temp;
-                    //SelectedDXFSegment = DXFSegmentsListItems.Contains(_SelectedDXFSegment) ? _SelectedDXFSegment : DXFSegmentsListItems[0];
-                    //OnPropertyChanged(nameof(DXFSegmentsListItems));
+                    if (cmd == "Recipe")
+                    {
+                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                        cellRecipe.RecipeName = SelectedRecipeItem;
+                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        {
+                            cell.RecipeParameter = SelectedRecipeItem;
+                        }
+                    }
+                    else if (cmd == "LaserControl")
+                    {
+                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        {
+                            cell.ControlParameter = SelectedLaserControlItem;
+                        }
+                    }
+                    else if (cmd == "LaserSetting")
+                    {
+                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        {
+                            cell.LaserParameter = SelectedLaserSettingItem;
+                        }
+                    }
                 }
             });
 
@@ -1111,7 +1165,6 @@ namespace SimpleSuperBIN_472.ViewModel
 
         private int _TabEngSelectedIndex = 0;
         private ObservableCollection<BitmapSource> _DxfCanvases = new ObservableCollection<BitmapSource>();
-        private ObservableCollection<Point> _AddtoChuckOffsets = new ObservableCollection<Point>();
         private double _AddtoChuckOffsetX = 0.000;
         private double _AddtoChuckOffsetY = 0.000;
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
@@ -1560,6 +1613,16 @@ namespace SimpleSuperBIN_472.ViewModel
                 OnPropertyChanged(nameof(SelectedLaserControlItem));
             }
         }
+        private int _SelectedLaserControlIndex = 0;
+        public int SelectedLaserControlIndex
+        {
+            get => _SelectedLaserControlIndex;
+            set
+            {
+                _SelectedLaserControlIndex = value;
+                OnPropertyChanged(nameof(SelectedLaserControlIndex));
+            }
+        }
 
         private ObservableCollection<string> _LaserSettingList = new ObservableCollection<string>();
         public ObservableCollection<string> LaserSettingList
@@ -1571,6 +1634,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 OnPropertyChanged(nameof(LaserSettingList));
             }
         }
+
         private string _SelectedLaserSettingItem;
         public string SelectedLaserSettingItem
         {
@@ -1579,6 +1643,28 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _SelectedLaserSettingItem = value;
                 OnPropertyChanged(nameof(SelectedLaserSettingItem));
+            }
+        }
+
+        private ObservableCollection<string> _RecipeList = new ObservableCollection<string>();
+        public ObservableCollection<string> RecipeList
+        {
+            get => _RecipeList;
+            set
+            {
+                _RecipeList = value;
+                OnPropertyChanged(nameof(RecipeList));
+            }
+        }
+
+        private string _SelectedRecipeItem;
+        public string SelectedRecipeItem
+        {
+            get => _SelectedRecipeItem;
+            set
+            {
+                _SelectedRecipeItem = value;
+                OnPropertyChanged(nameof(SelectedRecipeItem));
             }
         }
 
@@ -1705,20 +1791,10 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        public ObservableCollection<Point> AddtoChuckOffsets
-        {
-            get => _AddtoChuckOffsets;
-            set
-            {
-                _AddtoChuckOffsets = value;
-                OnPropertyChanged(nameof(AddtoChuckOffsets));
-            }
-        }
-
         public event Action OnDxfCanvasesUpdated;
 
-        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = value; OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
-        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = value; OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
+        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
+        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
 
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
         {
@@ -1731,6 +1807,17 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private ObservableCollection<RecipeManager> _RecipeManagerList;
+        public ObservableCollection<RecipeManager> RecipeManagerList
+        {
+            get => _RecipeManagerList;
+            set
+            {
+                _RecipeManagerList = value;
+                OnPropertyChanged(nameof(RecipeManagerList));
+            }
+        }
+
         public DxfCanvasUserControlModel SelectedDXFControl
         {
             get => _SelectedDXFControl;
@@ -1740,6 +1827,8 @@ namespace SimpleSuperBIN_472.ViewModel
                 AddtoChuckOffsetX = _SelectedDXFControl.PositionX;
                 AddtoChuckOffsetY = _SelectedDXFControl.PositionY;
                 OnPropertyChanged(nameof(SelectedDXFControl));
+
+                DXFSegmentsListItems = RecipeManagerList[SelectedDXFControl.Index].RecipeDxfPathInfos;
             }
         }
 
@@ -1942,7 +2031,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
                 else
                 {
-                    cell.ControlParameter = "DirectedBeam";
+                    cell.ControlParameter = "FixBeam";
                     cell.LaserParameter = SelectedLaserSettingItem;
                 }
                 cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
@@ -1978,7 +2067,7 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand DXF_Settings_SetToChuckCommand { get; private set; }
         public RelayCommand DXF_Settings_AddToChuckCommand { get; private set; }
 
-        public RelayCommand UpdateSegmentSettingCommand { get; private set; }
+        public RelayCommand Segment_Settings_SetCommand { get; private set; }
         public RelayCommand SaveDefaultCommand { get; private set; }
 
         public RelayCommand RemoteControlCommand { get; private set; }

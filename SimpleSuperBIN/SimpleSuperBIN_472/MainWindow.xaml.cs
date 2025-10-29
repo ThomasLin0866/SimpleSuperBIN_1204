@@ -39,11 +39,6 @@ namespace SimpleSuperBIN_472
 
         private void DxfCanvasesUpdated()
         {
-            if (DXFControlModelsList.Count >= 9)
-            {
-                MessageBox.Show($"最多只允許9個DXF");
-                return;
-            }
             var currentModel = _ViewModel.DXFVM;
             var clonedModel = currentModel.Clone();
             clonedModel.ControlBackground = Brushes.Transparent;
@@ -52,8 +47,8 @@ namespace SimpleSuperBIN_472
             clonedModel.UpdateDisplay();
 
             double scale = 2.0;
-            clonedModel.PositionX = (clonedModel.DxfBounds.Left + _ViewModel.AddtoChuckOffsets.Last().X) * scale;
-            clonedModel.PositionY = (clonedModel.DxfBounds.Top + _ViewModel.AddtoChuckOffsets.Last().Y) * scale;
+            clonedModel.PositionX = (clonedModel.DxfBounds.Left + _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetX) * scale;
+            clonedModel.PositionY = (clonedModel.DxfBounds.Top + _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetY) * scale;
 
             clonedModel.Index = DXFControlModelsList.Count;
 

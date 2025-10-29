@@ -120,6 +120,7 @@
     <Compile Include="Framework\RoundFlatButttonExtension.cs" />
     <Compile Include="Framework\TextBoxTemplateBaseExtension.cs" />
     <Compile Include="Framework\ToggleSwitchControl.cs" />
+    <Compile Include="Model\RecipeManager.cs" />
     <Compile Include="ViewModel\CanvasPageModel.cs" />
     <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
@@ -315,7 +316,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Interface\" />
-    <Folder Include="Model\" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Theme\Image\Pngs\DXF_OFF.png" />
