@@ -406,7 +406,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}" Cursor="Hand">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -1130,7 +1130,7 @@
                                                 framework:ButtonImageExtension.OnImageSource="{StaticResource ArrowRightIconDrawingImageForPressed}"
                                                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource ArrowRightIconDrawingImageForDisabled}" Cursor="Hand"/>
                                     </Grid>
-                                    <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" x:Name="dxfControlorg" Grid.Row="1" Width="640" Height="360"/>
+                                    <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" x:Name="dxfControlorg" Grid.Row="1" Width="640" Height="360" Background="Black"/>
                                 </Grid>
                             </GroupBox>
                             <Grid Grid.Column="1" Grid.Row="0">
@@ -1286,23 +1286,35 @@
                                         <TextBox Text="Test" Grid.Column="1" Background="{StaticResource BrushBlue-3}" VerticalAlignment="Center" Foreground="{StaticResource BrushWhite}" BorderBrush="{StaticResource BrushWhite}" Margin="2"/>
                                     </Grid>
                                     <Grid Grid.Row="1">
-                                        <ItemsControl x:Name="icDXFCanvases" ItemsSource="{Binding DXFControlList}"
-                                                      HorizontalAlignment="Left" VerticalAlignment="Top">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <Canvas Width="600" Height="600" Background="DarkBlue"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <UserControl MouseDown="UserControl_MouseDown" MouseMove="UserControl_MouseMove" MouseUp="UserControl_MouseUp">
-                                                        <Viewbox Width="300" Height="300">
-                                                            <DXF_Controls:DxfCanvasUserControl DataContext="{Binding}"/>
-                                                        </Viewbox>
-                                                    </UserControl>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <Border Width="600" Height="600" ClipToBounds="True">
+                                            <Canvas Width="600" Height="600" Background="DarkBlue">
+                                                <Rectangle Canvas.Left="150" Canvas.Top="150" Width="300" Height="300" Stroke="Yellow" StrokeThickness="2" Fill="Transparent"/>
+                                                <ItemsControl x:Name="icDXFCanvases" ItemsSource="{Binding DXFControlList}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <!--<Canvas Width="600" Height="600" Background="DarkBlue"/>-->
+                                                            <Canvas/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemContainerStyle>
+                                                        <Style TargetType="ContentPresenter">
+                                                            <Setter Property="Canvas.Left" Value="{Binding PositionX}" />
+                                                            <Setter Property="Canvas.Top" Value="{Binding PositionY}" />
+                                                        </Style>
+                                                    </ItemsControl.ItemContainerStyle>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <UserControl MouseDown="UserControl_MouseDown" MouseMove="UserControl_MouseMove" MouseUp="UserControl_MouseUp"
+                                                                 Background="Transparent">
+                                                                <!--<Viewbox Width="300" Height="300">
+                                                            </Viewbox>-->
+                                                                <DXF_Controls:DxfCanvasUserControl DataContext="{Binding}"/>
+                                                            </UserControl>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Canvas>
+                                        </Border>
                                         <Border Visibility="Collapsed" x:Name="bdBigDXF" Background="{StaticResource BrushBlack}" BorderThickness="3" BorderBrush="{StaticResource BrushWhite}" VerticalAlignment="Top" HorizontalAlignment="Left">
                                             <Canvas x:Name="canvasBigDXF" Width="900" Height="900"/>
                                         </Border>

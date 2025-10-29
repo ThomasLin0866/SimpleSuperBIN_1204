@@ -394,10 +394,10 @@ namespace SimpleSuperBIN_472.ViewModel
                 if (sourceBitmap == null) return;
 
                 double scale = 1 * DXFVM.DxfBounds.Width / 300;
-
+                //scale = 1;
                 int scaledWidth = (int)(2 * sourceBitmap.PixelWidth * DXFVM.DxfBounds.Width / 300);
                 int scaledHeight = (int)(2 * sourceBitmap.PixelHeight * DXFVM.DxfBounds.Height / 300);
-
+                //scaledWidth = 1; scaledHeight = 1;
                 var scaledBitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
                 scaledWidth, scaledHeight,
                 sourceBitmap.DpiX, sourceBitmap.DpiY,
@@ -540,6 +540,20 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _DXFControlList = value;
                 OnPropertyChanged(nameof(DXFControlList));
+                SelectedDXFControl = _DXFControlList.LastOrDefault();
+            }
+        }
+
+        private DxfCanvasUserControlModel _SelectedDXFControl;
+        public DxfCanvasUserControlModel SelectedDXFControl
+        {
+            get => _SelectedDXFControl;
+            set
+            {
+                _SelectedDXFControl = value;
+                AddtoChuckOffsetX = _SelectedDXFControl.MousePosX;
+                AddtoChuckOffsetY = _SelectedDXFControl.MousePosY;
+                OnPropertyChanged(nameof(SelectedDXFControl));
             }
         }
 
