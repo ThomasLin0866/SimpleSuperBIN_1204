@@ -107,6 +107,7 @@ namespace SimpleSuperBIN_472.ViewModel
             DXFVM.AllowSelectedListSize = 1;
             DXFVM.DrawThick = 0.5;
             DXFVM.IsUseSupportLine = false;
+            DXFVM.IsUseSupportRect = true;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
 
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
@@ -410,8 +411,9 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 if (null != SelectedDXFControl && RecipeManagerList.Count > SelectedDXFControl.Index)
                 {
-                    SelectedDXFControl.PositionX = AddtoChuckOffsetX;
-                    SelectedDXFControl.PositionY = AddtoChuckOffsetY;
+                    double scale = 2.0;
+                    SelectedDXFControl.PositionX = (SelectedDXFControl.DxfBounds.Left + AddtoChuckOffsetX) * scale;
+                    SelectedDXFControl.PositionY = (SelectedDXFControl.DxfBounds.Top + AddtoChuckOffsetY) * scale;
                     RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX = AddtoChuckOffsetX;
                     RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY = AddtoChuckOffsetY;
                 }
@@ -426,7 +428,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
 
                 #region Render DXF Canvas to Bitmap
-
+                /*
                 DXFVM.ExportCanvasCommand.Execute(null);
                 var sourceBitmap = DXFVM.CanvasBitmap;
                 if (sourceBitmap == null) return;
@@ -470,7 +472,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
                 var writable = new WriteableBitmap(width, height, scaledBitmap.DpiX, scaledBitmap.DpiY, PixelFormats.Pbgra32, null);
                 writable.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
-
+                */
                 #endregion
 
                 var tempRecipeManager = new RecipeManager()
@@ -483,8 +485,8 @@ namespace SimpleSuperBIN_472.ViewModel
                     RecipeName = SelectedRecipeItem,
                     RecipeDxfPathInfos = _DXFSegmentsListItems
                 };
+
                 RecipeManagerList.Add(tempRecipeManager);
-                DxfCanvases.Add(writable);
                 OnDxfCanvasesUpdated?.Invoke();
             });
 
@@ -494,27 +496,57 @@ namespace SimpleSuperBIN_472.ViewModel
                 {
                     if (cmd == "Recipe")
                     {
-                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                        cellRecipe.RecipeName = SelectedRecipeItem;
-                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        if (null != SelectedDXFControl)
                         {
-                            cell.RecipeParameter = SelectedRecipeItem;
+                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                            cellRecipe.RecipeName = SelectedRecipeItem;
+                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            {
+                                cell.RecipeParameter = SelectedRecipeItem;
+                            }
+                        }
+                        else
+                        {
+                            foreach (var cell in DXFSegmentsListItems)
+                            {
+                                cell.RecipeParameter = SelectedRecipeItem;
+                            }
                         }
                     }
                     else if (cmd == "LaserControl")
                     {
-                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        if (null != SelectedDXFControl)
                         {
-                            cell.ControlParameter = SelectedLaserControlItem;
+                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            {
+                                cell.ControlParameter = SelectedLaserControlItem;
+                            }
+                        }
+                        else
+                        {
+                            foreach (var cell in DXFSegmentsListItems)
+                            {
+                                cell.ControlParameter = SelectedLaserControlItem;
+                            }
                         }
                     }
                     else if (cmd == "LaserSetting")
                     {
-                        var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                        foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                        if (null != SelectedDXFControl)
                         {
-                            cell.LaserParameter = SelectedLaserSettingItem;
+                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            {
+                                cell.LaserParameter = SelectedLaserSettingItem;
+                            }
+                        }
+                        else
+                        {
+                            foreach (var cell in DXFSegmentsListItems)
+                            {
+                                cell.LaserParameter = SelectedLaserSettingItem;
+                            }
                         }
                     }
                 }
@@ -1164,11 +1196,11 @@ namespace SimpleSuperBIN_472.ViewModel
         public CancellationToken FlowControlToken => _flowControlCts.Token;
 
         private int _TabEngSelectedIndex = 0;
-        private ObservableCollection<BitmapSource> _DxfCanvases = new ObservableCollection<BitmapSource>();
         private double _AddtoChuckOffsetX = 0.000;
         private double _AddtoChuckOffsetY = 0.000;
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
         private DxfCanvasUserControlModel _SelectedDXFControl;
+        private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
 
         #region Serial Control
 
@@ -1781,16 +1813,6 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region Properties
 
-        public ObservableCollection<BitmapSource> DxfCanvases
-        {
-            get => _DxfCanvases;
-            set
-            {
-                _DxfCanvases = value;
-                OnPropertyChanged(nameof(DxfCanvases));
-            }
-        }
-
         public event Action OnDxfCanvasesUpdated;
 
         public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
@@ -1807,7 +1829,6 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<RecipeManager> _RecipeManagerList;
         public ObservableCollection<RecipeManager> RecipeManagerList
         {
             get => _RecipeManagerList;
@@ -1824,11 +1845,13 @@ namespace SimpleSuperBIN_472.ViewModel
             set
             {
                 _SelectedDXFControl = value;
-                AddtoChuckOffsetX = _SelectedDXFControl.PositionX;
-                AddtoChuckOffsetY = _SelectedDXFControl.PositionY;
+                if (RecipeManagerList.Count > SelectedDXFControl.Index)
+                {
+                    AddtoChuckOffsetX = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX;
+                    AddtoChuckOffsetY = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY;
+                    DXFSegmentsListItems = RecipeManagerList[SelectedDXFControl.Index].RecipeDxfPathInfos;
+                }
                 OnPropertyChanged(nameof(SelectedDXFControl));
-
-                DXFSegmentsListItems = RecipeManagerList[SelectedDXFControl.Index].RecipeDxfPathInfos;
             }
         }
 
@@ -2018,9 +2041,11 @@ namespace SimpleSuperBIN_472.ViewModel
 
         private void LoadDXFFile()
         {
+            AddtoChuckOffsetX = AddtoChuckOffsetY = 0;
             DXFVM.DrawThick = 0.5;
             DXFVM.LoadDxfFile();
             DxfFilePath = DXFVM.PathDXFFile;
+            SelectedDXFControl = DXFVM;
             DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
             foreach(var cell in DXFSegmentsListItems)
             {

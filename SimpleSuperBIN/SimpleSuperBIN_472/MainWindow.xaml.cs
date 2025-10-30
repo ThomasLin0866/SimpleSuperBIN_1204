@@ -84,7 +84,8 @@ namespace SimpleSuperBIN_472
                     }
                     else
                     {
-                        clickOffset = new Point(mousePos.X - model.PositionX, mousePos.Y - model.PositionY);
+                        //clickOffset = new Point(mousePos.X - model.PositionX, mousePos.Y - model.PositionY);
+                        clickOffset = new Point(mousePos.X, mousePos.Y);
                         isDragging = true;
                         userControl.CaptureMouse();
                     }
@@ -102,14 +103,15 @@ namespace SimpleSuperBIN_472
             if (canvas != null && userControl.DataContext is DxfCanvasUserControlModel model)
             {
                 var mousePos = e.GetPosition(canvas);
+
                 double scale = 2.0;
+                //model.PositionX = (mousePos.X - clickOffset.X) - (model.DxfBounds.Left + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetX) * scale;
+                //model.PositionY = (mousePos.Y - clickOffset.Y) - (model.DxfBounds.Top + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetY) * scale;
+                model.PositionX = (mousePos.X - clickOffset.X);// - (model.DxfBounds.Left + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetX) * scale;
+                model.PositionY = (mousePos.Y - clickOffset.Y);// - (model.DxfBounds.Top + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetY) * scale;
 
-                model.PositionX = mousePos.X - clickOffset.X;
-                model.PositionY = mousePos.Y - clickOffset.Y;
-
-
-                _ViewModel.AddtoChuckOffsetX = model.PositionX / scale - model.DxfBounds.Left;
-                _ViewModel.AddtoChuckOffsetY = model.PositionY / scale - model.DxfBounds.Top;
+                _ViewModel.AddtoChuckOffsetX = (model.PositionX) / scale;
+                _ViewModel.AddtoChuckOffsetY = (model.PositionY) / scale;
             }
         }
 

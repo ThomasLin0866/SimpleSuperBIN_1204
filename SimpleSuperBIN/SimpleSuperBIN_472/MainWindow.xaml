@@ -1316,7 +1316,6 @@
                                     <Grid Grid.Row="1">
                                         <Border Width="600" Height="600" ClipToBounds="True">
                                             <Canvas Width="600" Height="600" Background="DarkBlue">
-                                                <Rectangle Canvas.Left="0" Canvas.Top="0" Width="600" Height="600" Fill="Transparent"/>
                                                 <ItemsControl x:Name="icDXFCanvases" ItemsSource="{Binding DXFControlList}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
