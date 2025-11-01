@@ -107,7 +107,6 @@ namespace SimpleSuperBIN_472.ViewModel
             DXFVM.AllowSelectedListSize = 1;
             DXFVM.DrawThick = 0.5;
             DXFVM.IsUseSupportLine = false;
-            DXFVM.IsUseSupportRect = true;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
 
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
@@ -411,11 +410,14 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 if (null != SelectedDXFControl && RecipeManagerList.Count > SelectedDXFControl.Index)
                 {
-                    double scale = 2.0;
-                    SelectedDXFControl.PositionX = (SelectedDXFControl.DxfBounds.Left + AddtoChuckOffsetX) * scale;
-                    SelectedDXFControl.PositionY = (SelectedDXFControl.DxfBounds.Top + AddtoChuckOffsetY) * scale;
-                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX = AddtoChuckOffsetX;
-                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY = AddtoChuckOffsetY;
+                    SelectedDXFControl.PositionX = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX + AddtoChuckOffsetX - (SelectedDXFControl.DxfCanvasCenterX - SelectedDXFControl.DxfBoundsLeft);
+                    SelectedDXFControl.PositionY = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY + AddtoChuckOffsetY - (SelectedDXFControl.DxfCanvasCenterY - SelectedDXFControl.DxfBoundsTop);
+                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX += AddtoChuckOffsetX;
+                    RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY += AddtoChuckOffsetY;
+                    LastAddtoChuckOffsetX = AddtoChuckOffsetX;
+                    LastAddtoChuckOffsetY = AddtoChuckOffsetY;
+                    Console.WriteLine($"DxfCanvasCenter ({SelectedDXFControl.DxfCanvasCenterX}, {SelectedDXFControl.DxfCanvasCenterY})");
+                    Console.WriteLine($"ViewCenter ({SelectedDXFControl.ViewActualWidth}, {SelectedDXFControl.ViewActualHeight})");
                 }
             });
 
@@ -486,6 +488,8 @@ namespace SimpleSuperBIN_472.ViewModel
                     RecipeDxfPathInfos = _DXFSegmentsListItems
                 };
 
+                LastAddtoChuckOffsetX = 0;// AddtoChuckOffsetX;
+                LastAddtoChuckOffsetY = 0;// AddtoChuckOffsetY;
                 RecipeManagerList.Add(tempRecipeManager);
                 OnDxfCanvasesUpdated?.Invoke();
             });
@@ -1198,6 +1202,8 @@ namespace SimpleSuperBIN_472.ViewModel
         private int _TabEngSelectedIndex = 0;
         private double _AddtoChuckOffsetX = 0.000;
         private double _AddtoChuckOffsetY = 0.000;
+        private double _lastAddtoChuckOffsetX = 0.000;
+        private double _lastAddtoChuckOffsetY = 0.000;
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
         private DxfCanvasUserControlModel _SelectedDXFControl;
         private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
@@ -1817,6 +1823,16 @@ namespace SimpleSuperBIN_472.ViewModel
 
         public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
         public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
+        public double LastAddtoChuckOffsetX
+        {
+            get => _lastAddtoChuckOffsetX;
+            set 
+            { 
+                _lastAddtoChuckOffsetX = Math.Round(value, 3);
+                OnPropertyChanged(nameof(LastAddtoChuckOffsetX));
+            } 
+        }
+        public double LastAddtoChuckOffsetY { get => _lastAddtoChuckOffsetY; set { _lastAddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(LastAddtoChuckOffsetY)); } }
 
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
         {

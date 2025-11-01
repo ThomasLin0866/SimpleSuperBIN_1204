@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -46,9 +45,8 @@ namespace SimpleSuperBIN_472
             clonedModel.AllowSelectedListSize = 0;
             clonedModel.UpdateDisplay();
 
-            double scale = 2.0;
-            clonedModel.PositionX = (clonedModel.DxfBounds.Left + _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetX) * scale;
-            clonedModel.PositionY = (clonedModel.DxfBounds.Top + _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetY) * scale;
+            clonedModel.PositionX = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetX - (clonedModel.DxfCanvasCenterX - clonedModel.DxfBoundsLeft);
+            clonedModel.PositionY = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetY - (clonedModel.DxfCanvasCenterY - clonedModel.DxfBoundsTop);
 
             clonedModel.Index = DXFControlModelsList.Count;
 
@@ -84,10 +82,12 @@ namespace SimpleSuperBIN_472
                     }
                     else
                     {
-                        //clickOffset = new Point(mousePos.X - model.PositionX, mousePos.Y - model.PositionY);
-                        clickOffset = new Point(mousePos.X, mousePos.Y);
+                        if (!isDragging)
+                        {
+                            clickOffset = new Point(mousePos.X, mousePos.Y);
+                            userControl.CaptureMouse();
+                        }
                         isDragging = true;
-                        userControl.CaptureMouse();
                     }
                 }
             }
@@ -103,20 +103,28 @@ namespace SimpleSuperBIN_472
             if (canvas != null && userControl.DataContext is DxfCanvasUserControlModel model)
             {
                 var mousePos = e.GetPosition(canvas);
+                double deltaX = mousePos.X - clickOffset.X;
+                double deltaY = mousePos.Y - clickOffset.Y;
+                Console.WriteLine($"Mouse Move ({clickOffset.X}, {clickOffset.Y}) to ({mousePos.X}, {mousePos.Y}), Delta ({deltaX}, {deltaY})");
+                model.PositionX = deltaX + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetX - (model.DxfCanvasCenterX - model.DxfBoundsLeft);
+                model.PositionY = deltaY + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetY - (model.DxfCanvasCenterY - model.DxfBoundsTop);
 
-                double scale = 2.0;
-                //model.PositionX = (mousePos.X - clickOffset.X) - (model.DxfBounds.Left + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetX) * scale;
-                //model.PositionY = (mousePos.Y - clickOffset.Y) - (model.DxfBounds.Top + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetY) * scale;
-                model.PositionX = (mousePos.X - clickOffset.X);// - (model.DxfBounds.Left + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetX) * scale;
-                model.PositionY = (mousePos.Y - clickOffset.Y);// - (model.DxfBounds.Top + _ViewModel.RecipeManagerList[_ViewModel.SelectedDXFControl.Index].ChuckOffsetY) * scale;
-
-                _ViewModel.AddtoChuckOffsetX = (model.PositionX) / scale;
-                _ViewModel.AddtoChuckOffsetY = (model.PositionY) / scale;
+                _ViewModel.AddtoChuckOffsetX = deltaX;
+                _ViewModel.AddtoChuckOffsetY = deltaY;
             }
         }
 
         private void UserControl_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            if (isDragging && e.LeftButton == MouseButtonState.Released)
+            {
+                var userControl = sender as UserControl;
+                var canvas = FindParentCanvas(userControl);
+                if (canvas != null && userControl.DataContext is DxfCanvasUserControlModel model)
+                {
+                    // Update AddtoChuckOffsetX and AddtoChuckOffsetY in ViewModel
+                }
+            }
             isDragging = false;
             (sender as UserControl)?.ReleaseMouseCapture();
         }

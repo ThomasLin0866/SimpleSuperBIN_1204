@@ -1315,33 +1315,30 @@
                                     </Grid>
                                     <Grid Grid.Row="1">
                                         <Border Width="600" Height="600" ClipToBounds="True">
-                                            <Canvas Width="600" Height="600" Background="DarkBlue">
-                                                <ItemsControl x:Name="icDXFCanvases" ItemsSource="{Binding DXFControlList}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <Canvas/>
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemContainerStyle>
-                                                        <Style TargetType="ContentPresenter">
-                                                            <Setter Property="Canvas.Left" Value="{Binding PositionX}" />
-                                                            <Setter Property="Canvas.Top" Value="{Binding PositionY}" />
-                                                        </Style>
-                                                    </ItemsControl.ItemContainerStyle>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <UserControl MouseDown="UserControl_MouseDown" MouseMove="UserControl_MouseMove" MouseUp="UserControl_MouseUp"
-                                                                 Background="Transparent">
-                                                                <DXF_Controls:DxfCanvasUserControl DataContext="{Binding}">
-                                                                    <DXF_Controls:DxfCanvasUserControl.LayoutTransform>
-                                                                        <ScaleTransform ScaleX="2" ScaleY="2"/>
-                                                                    </DXF_Controls:DxfCanvasUserControl.LayoutTransform>
-                                                                </DXF_Controls:DxfCanvasUserControl>
-                                                            </UserControl>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Canvas>
+                                            <Viewbox Stretch="Uniform">
+                                                <Canvas Width="300" Height="300" Background="DarkBlue">
+                                                    <ItemsControl x:Name="icDXFCanvases" ItemsSource="{Binding DXFControlList}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <Canvas/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemContainerStyle>
+                                                            <Style TargetType="ContentPresenter">
+                                                                <Setter Property="Canvas.Left" Value="{Binding PositionX}" />
+                                                                <Setter Property="Canvas.Top" Value="{Binding PositionY}" />
+                                                            </Style>
+                                                        </ItemsControl.ItemContainerStyle>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <UserControl MouseDown="UserControl_MouseDown" MouseMove="UserControl_MouseMove" MouseUp="UserControl_MouseUp" Background="Transparent">
+                                                                    <DXF_Controls:DxfCanvasUserControl DataContext="{Binding}"/>
+                                                                </UserControl>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Canvas>
+                                            </Viewbox>
                                         </Border>
                                         <Border Visibility="Collapsed" x:Name="bdBigDXF" Background="{StaticResource BrushBlack}" BorderThickness="3" BorderBrush="{StaticResource BrushWhite}" VerticalAlignment="Top" HorizontalAlignment="Left">
                                             <Canvas x:Name="canvasBigDXF" Width="900" Height="900"/>
