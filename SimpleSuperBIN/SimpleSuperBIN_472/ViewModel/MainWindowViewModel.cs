@@ -598,6 +598,79 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
             });
 
+            SnakeMotionCommand = new RelayCommand(_ =>
+            {
+                var positionArray = WaferPathGenerator.GenerateCenterSnakePath(StampSize, WaferDiameter);
+                Task.Run(() =>
+                {
+                    foreach (var cell in positionArray)
+                    {
+                        //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.X, false, ""));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.Y, false, ""));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, SnakeDelayms, true, ""));
+                        //_FlowControl.AddTask(new BasicTask(BasicTaskCommand.Sleep, SnakeDelayms));
+                    }
+                });
+                //foreach (var cell in positionArray)
+                {
+                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
+                    //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, MotionTaskCommand.MoveTo_Position, cell.X));
+                    //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.MoveTo_Position, cell.Y));
+                    //Task.Run(() =>
+                    //{
+                    //    Thread.Sleep(SnakeDelayms);
+                    //});
+                }
+            });
+
+            SingleChipMotionCommand = new RelayCommand(_ =>
+            {
+                ObservableCollection<Point> positionArray = new ObservableCollection<Point>();
+                positionArray.Add(new Point(ZSnakePositionX, ZSnakePositionY));
+                positionArray.Add(new Point(ZSnakePositionX + PitchSize, ZSnakePositionY));
+                positionArray.Add(new Point(ZSnakePositionX + PitchSize, ZSnakePositionY + PitchSize));
+                positionArray.Add(new Point(ZSnakePositionX, ZSnakePositionY + PitchSize));
+                foreach (var cell in positionArray)
+                {
+                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.X));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.Y));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, SnakeDelayms, true, ""));
+                }
+            });
+
+            FlowControlStopCommand = new RelayCommand(_ =>
+            {
+                _FlowControl.Stop();
+            });
+
+            FlowControlPauseCommand = new RelayCommand(_ =>
+            {
+                if (IsFlowControlPaused)
+                {
+                    _FlowControl.Resume();
+                    IsFlowControlPaused = _FlowControl.IsPaused;
+                }
+                else
+                {
+                    _FlowControl.Pause();
+                    IsFlowControlPaused = _FlowControl.IsPaused;
+                }
+            });
+
+            FlowControlAbortCommand = new RelayCommand(_ =>
+            {
+                _FlowControl.Stop();
+                //_FlowControl.Abort();
+            });
+
+            FlowControlAutoTestCommand = new RelayCommand(_ =>
+            {
+                //_flowControlCts = new CancellationTokenSource();
+                Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
+            });
+
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
 
@@ -774,6 +847,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
             //_AcsControllerService = new AcsControllerService(_Messenger);
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
+            _AcsControllerService = MotionDashboardVM.AcsControllerService;
 
             EngStageGoCommand = new RelayCommand(_ =>
             {
@@ -1207,6 +1281,24 @@ namespace SimpleSuperBIN_472.ViewModel
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
         private DxfCanvasUserControlModel _SelectedDXFControl;
         private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
+
+        private bool _IsFlowControlPaused = false;
+        public bool IsFlowControlPaused
+        {
+            get => _IsFlowControlPaused;
+            set
+            {
+                _IsFlowControlPaused = value;
+                OnPropertyChanged(nameof(PauseResumeText));
+                OnPropertyChanged(nameof(PauseResumeIcon));
+
+            }
+        }
+        public string PauseResumeText => IsFlowControlPaused ? "RESUME" : "PAUSE";
+        public ImageSource PauseResumeIcon => IsFlowControlPaused
+                ? Application.Current.FindResource("StagePlayIconDrawingImageForPressed") as ImageSource
+                : Application.Current.FindResource("StagePauseIconDrawingImageForPressed") as ImageSource;
+
 
         #region Serial Control
 
@@ -2199,6 +2291,128 @@ namespace SimpleSuperBIN_472.ViewModel
         }
 
         #endregion
+
+        #region SPDA01
+
+        private double _WaferDiameter=200.0;
+        public double WaferDiameter
+        {
+            get => _WaferDiameter;
+            set
+            {
+                _WaferDiameter = value;
+                OnPropertyChanged(nameof(WaferDiameter));
+            }
+        }
+
+        private double _StampSize=10.0;
+        public double StampSize
+        {
+            get => _StampSize;
+            set
+            {
+                _StampSize = value;
+                OnPropertyChanged(nameof(StampSize));
+            }
+        }
+
+        private double _SnakePositionX = 70.0;
+        public double SnakePositionX
+        {
+            get => _SnakePositionX;
+            set
+            {
+                _SnakePositionX = value;
+                OnPropertyChanged(nameof(SnakePositionX));
+            }
+        }
+        private double _SnakePositionY = 220.0;
+        public double SnakePositionY
+        {
+            get => _SnakePositionY;
+            set
+            {
+                _SnakePositionY = value;
+                OnPropertyChanged(nameof(SnakePositionY));
+            }
+        }
+
+        private int _SnakeDelayms = 1000;
+        public int SnakeDelayms
+        {
+            get => _SnakeDelayms;
+            set
+            {
+                _SnakeDelayms = value;
+                OnPropertyChanged(nameof(SnakeDelayms));
+            }
+        }
+
+        public RelayCommand SnakeMotionCommand { get; private set; }
+
+        private double _BeamDiameter = 10.0;
+            public double BeamDiameter
+        {
+            get => _BeamDiameter;
+            set
+            {
+                _BeamDiameter = value;
+                OnPropertyChanged(nameof(BeamDiameter));
+            }
+        }
+
+        private double _PitchSize = 10.0;
+        public double PitchSize
+        {
+            get => _PitchSize;
+            set
+            {
+                _PitchSize = value;
+                OnPropertyChanged(nameof(PitchSize));
+            }
+        }
+
+        private double _ZSnakePositionX = 70.0;
+        public double ZSnakePositionX
+        {
+            get => _ZSnakePositionX;
+            set
+            {
+                _ZSnakePositionX = value;
+                OnPropertyChanged(nameof(ZSnakePositionX));
+            }
+        }
+        private double _ZSnakePositionY = 220.0;
+        public double ZSnakePositionY
+        {
+            get => _ZSnakePositionY;
+            set
+            {
+                _ZSnakePositionY = value;
+                OnPropertyChanged(nameof(ZSnakePositionY));
+            }
+        }
+
+        private int _ZSnakeDelayms = 1000;
+        public int ZSnakeDelayms
+        {
+            get => _ZSnakeDelayms;
+            set
+            {
+                _ZSnakeDelayms = value;
+                OnPropertyChanged(nameof(ZSnakeDelayms));
+            }
+        }
+
+        public RelayCommand SingleChipMotionCommand { get; private set; }
+
+        public RelayCommand FlowControlStopCommand { get; private set; }
+        public RelayCommand FlowControlPauseCommand { get; private set; }
+        public RelayCommand FlowControlAbortCommand { get; private set; }
+        public RelayCommand FlowControlAutoTestCommand { get; private set; }
+
+        #endregion
+
         public static int Clamp(int value, int min, int max)
         {
             return value < min ? min : (value > max ? max : value);

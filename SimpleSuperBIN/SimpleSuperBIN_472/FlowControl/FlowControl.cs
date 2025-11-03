@@ -1,10 +1,11 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.Messaging;
 using Win_RemoteControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
+using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperBIN_472.FlowControl
 {
@@ -35,10 +36,14 @@ namespace SimpleSuperBIN_472.FlowControl
         private IDeviceTask _currentTask;
         public IDeviceTask CurrentTask => _currentTask;
 
-        public void AddTask(IDeviceTask task) => _tasks.Enqueue(task);
+        public void AddTask(IDeviceTask task) 
+        {
+            _tasks.Enqueue(task);
+        } 
 
         public async Task StartAsync(CancellationToken? externalToken = null)
         {
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl StartAsync", $"FlowControl StartAsync"));
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
 
@@ -49,7 +54,10 @@ namespace SimpleSuperBIN_472.FlowControl
                     await Task.Delay(10, _cts.Token);
                     continue;
                 }
+                await Task.Delay(10, _cts.Token);
+
                 var task = _tasks.Dequeue();
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"{task.TaskType.ToString()}", $"{task.Description}"));
                 _currentTask = task;
                 try
                 {
@@ -96,7 +104,8 @@ namespace SimpleSuperBIN_472.FlowControl
 
                 while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
                 {
-                    await Task.Delay(100); // 等待 Resume
+                    await Task.Delay(100, _cts.Token);
+                    //await Task.Delay(100); // 等待 Resume
                 }
             }
             _currentTask = null;
@@ -106,12 +115,30 @@ namespace SimpleSuperBIN_472.FlowControl
             _cts = null;
         }
 
-        public void Pause() => _isPaused = true;
+        public void Pause()
+        { 
+            _isPaused = true;
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Pause", $"FlowControl Pause"));
+        }
 
-        public void Resume() => _isPaused = false;
+        public void Resume() 
+        {
+            _isPaused = false;
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Resume", $"FlowControl Resume"));
+        }
 
         public void Stop()
         {
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Stop", $"FlowControl Stop"));
+            _isPaused = false;
+            _isRunning = false;
+            _cts?.Cancel();
+        }
+
+        public void Abort()
+        {
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Abort", $"FlowControl Abort"));
+            _isPaused = false;
             _isRunning = false;
             _cts?.Cancel();
         }
