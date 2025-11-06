@@ -5,6 +5,7 @@ using OxyPlot.Axes;
 using OxyPlot.Series;
 using SimpleSuperBIN_472.FlowControl;
 using SimpleSuperBIN_472.Model;
+using SimpleSuperBIN_472.View.Pages;
 using SimpleSuperBIN_472.ViewModel.ControlModel;
 using SimpleSuperBIN_DLL.Enum;
 using System;
@@ -128,6 +129,8 @@ namespace SimpleSuperBIN_472.ViewModel
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
+
+            RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
 
             LaserControlList = new ObservableCollection<string>();
             LaserControlList.Add("Disabled");
@@ -1080,8 +1083,9 @@ namespace SimpleSuperBIN_472.ViewModel
                             LaserPower = reader["LaserPower"] != DBNull.Value ? Convert.ToDouble(reader["LaserPower"]) : 0,
                             LaserRepetitionRate = reader["LaserRepetitionRate"] != DBNull.Value ? Convert.ToDouble(reader["LaserRepetitionRate"]) : 0,
                             LaserPulseDuration = reader["LaserPulseDuration"]?.ToString() ?? "",
-                            LaserTriggerType = reader["LaserTriggerType"] != DBNull.Value ? Convert.ToDouble(reader["LaserTriggerType"]) : 0,
-                            LaserBurstCount = reader["LaserBurstCount"]?.ToString() ?? "",
+                            LaserTriggerType = reader["LaserTriggerType"] != DBNull.Value ? Convert.ToInt32(reader["LaserTriggerType"]) : 0,
+                            LaserBurstType = reader["LaserBurstType"]?.ToString() ?? "",
+                            LaserBurstCount = reader.IsDBNull(reader.GetOrdinal("LaserBurstCount")) ? 0 : Convert.ToInt32(reader["LaserBurstCount"]),
                             PfcFile = reader["PfcFile"]?.ToString() ?? ""
                         });
                     }
@@ -1220,12 +1224,51 @@ namespace SimpleSuperBIN_472.ViewModel
                 {
                     while (reader.Read())
                     {
-                        rtnRecipeListModel.Add(new RecipeListModel
+                        var cell = new RecipeListModel();
+                        for (int i = 0; i < 10; i++)
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Dxf_num = reader["Dxf_num"] != DBNull.Value ? Convert.ToInt32(reader["Dxf_num"]) : 0,
-                            Obj_num = reader["Obj_num"] != DBNull.Value ? Convert.ToInt32(reader["Obj_num"]) : 0
-                        });
+                            try
+                            {
+                                switch (i)
+                                {
+                                    case 0:
+                                        cell.Name = reader["Name"]?.ToString() ?? "";
+                                        break;
+                                    case 1:
+                                        cell.Dxf_num = reader["Dxf_num"] != DBNull.Value ? Convert.ToInt32(reader["Dxf_num"]) : 0;
+                                        break;
+                                    case 2:
+                                        cell.Obj_num = reader["Obj_num"] != DBNull.Value ? Convert.ToInt32(reader["Obj_num"]) : 0;
+                                        break;
+                                    case 3:
+                                        cell.Path_type = reader["Path_type"] != DBNull.Value ? Convert.ToInt32(reader["Path_type"]) : 0;
+                                        break;
+                                    case 4:
+                                        cell.Diameter = reader["Diameter"] != DBNull.Value ? Convert.ToDouble(reader["Diameter"]) : 0;
+                                        break;
+                                    case 5:
+                                        cell.PitchX = reader["PitchX"] != DBNull.Value ? Convert.ToDouble(reader["PitchX"]) : 0;
+                                        break;
+                                    case 6:
+                                        cell.PitchY = reader["PitchY"] != DBNull.Value ? Convert.ToDouble(reader["PitchY"]) : 0;
+                                        break;
+                                    case 7:
+                                        cell.PosX = reader["PosX"] != DBNull.Value ? Convert.ToDouble(reader["PosX"]) : 0;
+                                        break;
+                                    case 8:
+                                        cell.PosY = reader["PosY"] != DBNull.Value ? Convert.ToDouble(reader["PosY"]) : 0;
+                                        break;
+                                    case 9:
+                                        cell.Delayms = reader["Delayms"] != DBNull.Value ? Convert.ToInt32(reader["Delayms"]) : 0;
+                                        break;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Recipe_List資料錯誤", ex.Message, ""));
+                            }
+                        }
+                        rtnRecipeListModel.Add(cell);
                     }
                 }
                 RecipeListDatas = new ObservableCollection<RecipeListModel>(rtnRecipeListModel);
@@ -1257,7 +1300,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private int _SpotLightPosX = 0;
         private int _SpotLightPosY = 0;
         private string _TempText = string.Empty;
-        private int _TabMainSelectedIndex = 0;
+        private int _TabMainSelectedIndex = 1;
         private string _DxfFilePath = "";
         private AlertTowerControlModel _AlertTowerUserControlModel;
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
@@ -1268,6 +1311,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
         private RemoteControlModel _RCMModel = new RemoteControlModel();
+        private RecipeManagePageModel _RecipeManagePageModel;
 
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
@@ -2013,6 +2057,16 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        public RecipeManagePageModel RecipeManagePageVM
+        {
+            get => _RecipeManagePageModel;
+            set
+            {
+                _RecipeManagePageModel = value;
+                OnPropertyChanged(nameof(RecipeManagePageVM));
+            }
+        }
+
         public int SpotLightPosX { get => _SpotLightPosX; set { _SpotLightPosX = value; OnPropertyChanged(nameof(SpotLightPosX)); } }
         public int SpotLightPosY { get => _SpotLightPosY; set { _SpotLightPosY = value; OnPropertyChanged(nameof(SpotLightPosY)); } }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
@@ -2027,35 +2081,36 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.User:
                     break;
                 case PageEnum.Recipe:
-                    break;
-                case PageEnum.Home:
                     TabMainSelectedIndex = 0;
                     break;
-                case PageEnum.Engineer:
+                case PageEnum.Home:
                     TabMainSelectedIndex = 1;
                     break;
-                case PageEnum.Canvas:
+                case PageEnum.Engineer:
                     TabMainSelectedIndex = 2;
                     break;
-                case PageEnum.Manual:
+                case PageEnum.Canvas:
                     TabMainSelectedIndex = 3;
                     break;
-                case PageEnum.Analysis:
+                case PageEnum.Manual:
                     TabMainSelectedIndex = 4;
                     break;
-                case PageEnum.Log:
+                case PageEnum.Analysis:
                     TabMainSelectedIndex = 5;
                     break;
-                case PageEnum.Errors:
+                case PageEnum.Log:
                     TabMainSelectedIndex = 6;
                     break;
-                case PageEnum.Status:
+                case PageEnum.Errors:
                     TabMainSelectedIndex = 7;
+                    break;
+                case PageEnum.Status:
+                    TabMainSelectedIndex = 8;
                     break;
                 case PageEnum.Process:
                     break;
                 case PageEnum.DataBase:
-                    TabMainSelectedIndex = 8;
+                    TabMainSelectedIndex = 9;
                     break;
                 case PageEnum.Exit:
                     this.Dispose();

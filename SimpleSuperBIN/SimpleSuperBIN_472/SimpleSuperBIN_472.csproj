@@ -127,6 +127,7 @@
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
+    <Compile Include="ViewModel\RecipeManagePageModel.cs" />
     <Compile Include="View\Pages\CameraPage.xaml.cs">
       <DependentUpon>CameraPage.xaml</DependentUpon>
     </Compile>
@@ -136,8 +137,8 @@
     <Compile Include="View\Pages\LaserPage.xaml.cs">
       <DependentUpon>LaserPage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="View\Pages\MainPage.xaml.cs">
-      <DependentUpon>MainPage.xaml</DependentUpon>
+    <Compile Include="View\Pages\RecipeManagePage.xaml.cs">
+      <DependentUpon>RecipeManagePage.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\UserControls\AlertTowerUserControl.xaml.cs">
       <DependentUpon>AlertTowerUserControl.xaml</DependentUpon>
@@ -180,9 +181,9 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="View\Pages\MainPage.xaml">
-      <Generator>MSBuild:Compile</Generator>
+    <Page Include="View\Pages\RecipeManagePage.xaml">
       <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="View\UserControls\AlertTowerUserControl.xaml">
       <Generator>MSBuild:Compile</Generator>

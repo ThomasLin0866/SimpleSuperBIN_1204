@@ -1,0 +1,356 @@
+﻿<UserControl x:Class="SimpleSuperBIN_472.View.Pages.RecipeManagePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:SimpleSuperBIN_472.View.Pages"
+      xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
+      xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+      xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
+      mc:Ignorable="d" >
+    <UserControl.Resources>
+
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        
+        <ControlTemplate x:Key="MainCheckBoxTemplate" TargetType="{x:Type CheckBox}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="BorderBox"
+                        Width="24" Height="24"
+                        CornerRadius="4"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="2"
+                        Background="{TemplateBinding Background}"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                    <Image x:Name="PART_Check"
+                           Source="{StaticResource CheckIconDrawingImageForPressed}"
+                           Width="18" Height="18"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+                </Border>
+                <TextBlock Text="{TemplateBinding Content}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{TemplateBinding Foreground}"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Check" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="BorderBox" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="BorderBox" Property="BorderBrush" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="MainCheckBoxStyle" TargetType="{x:Type CheckBox}">
+            <Setter Property="Template" Value="{StaticResource MainCheckBoxTemplate}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
+
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        
+    </UserControl.Resources>
+    <Grid Background="{StaticResource BrushBlue-3}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid ToolTip="MainBar" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="0" Content="Sample" Width="126" Height="50" Grid.Column="0"/>
+            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="1" Content="Customize" Width="126" Height="50" Grid.Column="1"/>
+        </Grid>
+        <Grid Grid.Row="1" Grid.Column="1" Grid.RowSpan="2">
+            <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Width="640" Height="480" Grid.Row="1" Background="Black"/>
+        </Grid>
+        <Grid Grid.Row="1" Grid.Column="0" Height="240">
+            <TabControl SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=0}" Background="Transparent">
+                <TabControl.Resources>
+                    <Style TargetType="{x:Type TabItem}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Style>
+                </TabControl.Resources>
+                <TabItem Header="Sample Recipes">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46" Grid.Column="0"
+                                         CommandParameter="SType"
+                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource SnakeArrowIconDrawingImageForPressed}"
+                                         GroupName="SampleRecipe" Margin="16 4"
+                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                            <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46" Grid.Column="1"
+                                         CommandParameter="UType"
+                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"
+                                         GroupName="SampleRecipe" Margin="4"
+                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                            <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed"/>
+                        </Grid>
+                        <Grid Grid.Row="1" Margin="2"
+                              Visibility="{Binding IsShowRPSettings,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+                            <Grid.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                                </Style>
+                            </Grid.Resources>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_Diameter_Title,FallbackValue=Diameter}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_Diameter_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="1" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_PitchX_Title,FallbackValue=Pitch X (mm)}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_PitchX_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="2" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_PitchY_Title,FallbackValue=Pitch Y (mm)}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_PitchY_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="3" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_PositionX_Title,FallbackValue=Position X (mm)}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_PositionX_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="4" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_PositionY_Title,FallbackValue=Position Y (mm)}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_PositionY_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="5" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding RP_Delay_Title,FallbackValue=Delay (ms)}" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_Delay_Value}" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Grid.Row="6" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="LaserSettingName" Grid.Column="0"/>
+                                <TextBox Text="{Binding RP_LaserSettingName_Value}" Grid.Column="1"/>
+                            </Grid>
+                            
+                        </Grid>
+                    </Grid>
+                </TabItem>
+                <TabItem Header="Customize Recipes">
+                </TabItem>
+            </TabControl>
+        </Grid>
+        <Grid Grid.Row="2" Grid.Column="0" Height="240">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="2">
+                <CheckBox Content="Use Laser" IsChecked="{Binding IsUseLaser}" Margin="16 4"
+                          Style="{StaticResource MainCheckBoxStyle}"/>
+            </Grid>
+            <Grid Grid.Row="1" Margin="2" Visibility="{Binding IsUseLaser,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+                <Grid.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                    </Style>
+                </Grid.Resources>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="LaserSettingName" Grid.Column="0"/>
+                    <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="1" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Wavelength" Grid.Column="0"/>
+                    <ComboBox SelectedIndex="{Binding SelectedLaserSetting.LaserTriggerType,FallbackValue=0}" Grid.Column="1">
+                        <ComboBoxItem Content="1064 nm"/>
+                        <ComboBoxItem Content="532 nm"/>
+                        <ComboBoxItem Content="355 nm"/>
+                    </ComboBox>
+                </Grid>
+                <Grid Grid.Row="2" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Attenuator (%)" Grid.Column="0"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.LaserPower}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="3" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Pulse Duration (ns)" Grid.Column="0"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.LaserPulseDuration}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="4" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Repetition Rate (Hz)" Grid.Column="0"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.LaserRepetitionRate}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="5" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Burst Type" Grid.Column="0"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstType}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="6" Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Burst Count" Grid.Column="0"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstCount}" Grid.Column="1"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

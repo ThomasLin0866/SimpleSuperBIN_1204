@@ -406,12 +406,19 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=0}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
                     </Style>
                 </TabControl.Resources>
+                <TabItem ToolTip="Recipe">
+                    <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                        <Grid>
+                            <pages:RecipeManagePage DataContext="{Binding RecipeManagePageVM}"/>
+                        </Grid>
+                    </Border>
+                </TabItem>
                 <TabItem ToolTip="Home" Cursor="Hand">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
@@ -688,7 +695,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=0}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=2}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -1996,10 +2003,24 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left"/>
                                             <TextBlock Text="{Binding Dxf_num}" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
                                             <TextBlock Text="{Binding Obj_num}" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding Path_type}" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding Diameter}" Grid.Column="4" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding PitchX}" Grid.Column="5" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding PitchY}" Grid.Column="6" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding PosX}" Grid.Column="7" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding PosY}" Grid.Column="8" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="{Binding Delayms}" Grid.Column="9" Margin="2" HorizontalAlignment="Left"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
