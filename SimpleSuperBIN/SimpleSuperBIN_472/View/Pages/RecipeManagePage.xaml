@@ -184,7 +184,7 @@
                                          framework:RadioButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"
                                          GroupName="SampleRecipe" Margin="4"
                                          Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                            <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed"/>
+                            <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed" Cursor="Hand"/>
                         </Grid>
                         <Grid Grid.Row="1" Margin="2"
                               Visibility="{Binding IsShowRPSettings,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
