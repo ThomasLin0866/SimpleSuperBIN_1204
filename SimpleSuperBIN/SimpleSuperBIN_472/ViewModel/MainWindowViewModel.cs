@@ -953,7 +953,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
 
                 SerialControlService.IsDebug = false;
-                SerialControlService.DataReceived += serialDataReceivedHandler;
+                SerialControlService.DataReceivedByte += serialDataReceivedHandler;
                 IsSerialControlOpend = SerialControlService.Open(SerialConfig);
 
                 if (_serialPollingTimer != null)
@@ -1574,13 +1574,10 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
-        private void serialDataReceivedHandler(object sender, string e)
+        private void serialDataReceivedHandler(object sender, byte[] e)
         {
             if (SerialConfig.PackageType == EnumPackageType.ModbusRTU)
             {
-                byte[] rawBytes = Encoding.UTF8.GetBytes(e);
-                int byteCount = rawBytes[2] + 5;
-
                 /*
                 [0] Slave Address
                 [1] Function Code
@@ -1589,15 +1586,15 @@ namespace SimpleSuperBIN_472.ViewModel
                 [N+3] CRC Low
                 [N+4] CRC High
                  */
-
-                byte[] dataBytes = new byte[byteCount];
-                Array.Copy(rawBytes, 3, dataBytes, 0, byteCount);
-                int id = rawBytes[0];
+                int id = e[0];
                 if (id < _SerialControlIDs.Min() || id > _SerialControlIDs.Max() || id < 1) return;
                 List<double> valueList = new List<double>();
-                for (int i = 0; i + 1 < dataBytes.Length; i += 2)
+                // 依據 Modbus RTU 格式，資料區段從第3個byte開始，長度為 dataBytes[2]（ByteCount）
+                int byteCount = e[2];
+                for (int i = 0; i + 1 < byteCount; i += 2)
                 {
-                    ushort raw = (ushort)((dataBytes[i] << 8) | dataBytes[i + 1]);
+                    int dataIndex = 3 + i;
+                    ushort raw = (ushort)((e[dataIndex] << 8) | e[dataIndex + 1]);
                     double value = raw / 10.0; // Omron E5DC-8: 10倍縮放
                     valueList.Add(value);
                 }
