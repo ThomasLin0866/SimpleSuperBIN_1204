@@ -454,156 +454,102 @@
                                     </StackPanel>
                                 </GroupBox>
                             </Grid>
-                            <StackPanel Grid.Column="1" Cursor="Hand">
-                                <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200">
+                            <Grid Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200" Grid.Row="0" Margin="2">
 
                                 </Border>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="126" Height="50"
+                                <ScrollViewer Grid.Row="1" Margin="2" HorizontalScrollBarVisibility="Visible">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="273"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="120"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Segment" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="IDX" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="  CAD&#x0a;X (mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="  CAD&#x0a;Y (mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Offset&#x0a;X (mm)" Grid.Column="4" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Offset&#x0a;Y (mm)" Grid.Column="5" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Laser Para" Grid.Column="6" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Control Para" Grid.Column="7" Margin="2" HorizontalAlignment="Center"/>
+                                        </Grid>
+                                        <ListBox Grid.Row="1"
+                                         Background="Transparent" Foreground="{StaticResource BrushWhite}"
+                                         ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                         ItemsSource="{Binding DXFSegmentsListItems}"
+                                         SelectedItem="{Binding SelectedDXFSegment,Mode=TwoWay}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="100"/>
+                                                            <ColumnDefinition Width="40"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="120"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding SegmentName}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding Handle}" Grid.Column="1" Margin="2"/>
+                                                        <TextBlock Text="{Binding Center.X, StringFormat=0.000}" Grid.Column="2" Margin="2"/>
+                                                        <TextBlock Text="{Binding Center.Y, StringFormat=0.000}" Grid.Column="3" Margin="2"/>
+                                                        <TextBlock Text="{Binding Offset.X, StringFormat=0.000}" Grid.Column="4" Margin="2"/>
+                                                        <TextBlock Text="{Binding Offset.Y, StringFormat=0.000}" Grid.Column="5" Margin="2"/>
+                                                        <TextBlock Text="{Binding LaserParameter}" Grid.Column="6" Margin="2"/>
+                                                        <TextBlock Text="{Binding ControlParameter}" Grid.Column="7" Margin="2"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </ScrollViewer>
+                                <Grid Grid.Row="2" Margin="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Content="Vision View" Grid.Column="0" IsChecked="{Binding Home_IsVisionView,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left"/>
+                                    <Button Command="{Binding FlowControlAutoRunCommand}" Content="AUTO RUN" Width="126" Height="50" Grid.Column="1" HorizontalAlignment="Right"
+                                            framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
+                                            framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
+                                            framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}"/>
+                                    <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="126" Height="50" Grid.Column="2" HorizontalAlignment="Right"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
-                                    <Button Command="{Binding FlowControlPauseCommand}" 
-                                            Content="{Binding PauseResumeText,FallbackValue=PAUSE}"
+                                    <Button Command="{Binding FlowControlSingleTestCommand}" Grid.Column="3" HorizontalAlignment="Right"
+                                            Content="SINGLE TEST"
                                             framework:ButtonImageExtension.OnImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.OffImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePauseIconDrawingImageForDisabled}"
                                             Width="126" Height="50"/>
-                                    <Button Command="{Binding FlowControlAbortCommand}" Content="ABORT" Width="126" Height="50"/>
-                                    <Button Command="{Binding FlowControlAutoTestCommand}" Content="AUTO TEST" Width="126" Height="50"
-                                            framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}"/>
-                                </StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid Grid.Column="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0" Command="{Binding SnakeMotionCommand}" Content="Snake Motion" Width="126" Height="50"
-                                            framework:ButtonImageExtension.OffImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.DisabledImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.OnImageSource="{StaticResource SnakeArrowIconDrawingImageForPressed}"/>
-                                        <Grid Grid.Column="1">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid Grid.Row="0">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Wafer Diameter:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding WaferDiameter,FallbackValue=200}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="1">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="StampSize :" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding StampSize,FallbackValue=10}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="2">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Position X:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding SnakePositionX,FallbackValue=70}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="3">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Position Y:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding SnakePositionY,FallbackValue=270}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Delay (ms):" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding SnakeDelayms,FallbackValue=1000}" Grid.Column="1"/>
-                                            </Grid>
-                                        </Grid>
-                                    </Grid>
-                                    <Grid Grid.Column="1">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0" Command="{Binding SingleChipMotionCommand}" Content="ㄈ Motion" Width="126" Height="50"
-                                            framework:ButtonImageExtension.OffImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.DisabledImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"/>
-                                        <Grid Grid.Column="1">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid Grid.Row="0">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Beam Diameter:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding BeamDiameter,FallbackValue=10}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="1">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Pitch Size :" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding PitchSize,FallbackValue=10}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="2">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Position X:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding ZSnakePositionX,FallbackValue=70}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="3">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Position Y:" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding ZSnakePositionY,FallbackValue=270}" Grid.Column="1"/>
-                                            </Grid>
-                                            <Grid Grid.Row="4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="Delay (ms):" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
-                                                <TextBox Text="{Binding ZSnakeDelayms,FallbackValue=1000}" Grid.Column="1"/>
-                                            </Grid>
-                                        </Grid>
-                                    </Grid>
                                 </Grid>
-
+                                <StackPanel Orientation="Horizontal">
+                                </StackPanel>
                                 <StackPanel Width="600" Height="Auto" Visibility="Collapsed">
                                     <theme:IconGalleryUserControl/>
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
                             <Grid Grid.Column="2">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="*"/>

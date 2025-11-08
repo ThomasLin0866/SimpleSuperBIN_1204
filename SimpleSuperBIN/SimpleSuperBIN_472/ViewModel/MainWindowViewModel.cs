@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using IxMilia.Dxf;
 using Microsoft.Win32;
 using OxyPlot;
 using OxyPlot.Axes;
@@ -11,6 +12,7 @@ using SimpleSuperBIN_DLL.Enum;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Data;
 using System.Data.SQLite;
 using System.Drawing.Printing;
 using System.Linq;
@@ -131,6 +133,7 @@ namespace SimpleSuperBIN_472.ViewModel
             ClockControlModel.Initial();
 
             RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
+            RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
 
             LaserControlList = new ObservableCollection<string>();
             LaserControlList.Add("Disabled");
@@ -248,6 +251,48 @@ namespace SimpleSuperBIN_472.ViewModel
             });
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
+        }
+
+        private void RecipeManagePageVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "DXFVM")
+            {
+                DXFVM.AllParsedModels = RecipeManagePageVM.DXFVM.AllParsedModels;
+                DXFVM.UpdateDisplay();
+                SelectedDXFControl = DXFVM;
+                DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
+                foreach (var cell in DXFSegmentsListItems)
+                {
+                    if (cell.Bounds.Width <= 35 && cell.Bounds.Height < 35)
+                    {
+                        cell.ControlParameter = "Galvo";
+                        cell.LaserParameter = SelectedLaserSettingItem;
+                    }
+                    else
+                    {
+                        cell.ControlParameter = "FixBeam";
+                        cell.LaserParameter = SelectedLaserSettingItem;
+                    }
+                    cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
+                }
+
+                RecipeManagerList.Clear();
+                OnDxfCanvasesUpdated?.Invoke("Clear");
+
+                var tempRecipeManager = new RecipeManager()
+                {
+                    Index = RecipeManagerList.Count,
+                    ChuckOffsetX = 100,//AddtoChuckOffsetX
+                    ChuckOffsetY = 100,//AddtoChuckOffsetY
+                    LaserControl = LaserControlType.FixeBeam,
+                    LaserSettingName = SelectedLaserSettingItem,
+                    RecipeName = SelectedRecipeItem,
+                    RecipeDxfPathInfos = _DXFSegmentsListItems
+                };
+
+                RecipeManagerList.Add(tempRecipeManager);
+                OnDxfCanvasesUpdated?.Invoke("Add");
+            }
         }
 
         public new void Dispose()
@@ -494,7 +539,7 @@ namespace SimpleSuperBIN_472.ViewModel
                 LastAddtoChuckOffsetX = 0;// AddtoChuckOffsetX;
                 LastAddtoChuckOffsetY = 0;// AddtoChuckOffsetY;
                 RecipeManagerList.Add(tempRecipeManager);
-                OnDxfCanvasesUpdated?.Invoke();
+                OnDxfCanvasesUpdated?.Invoke("Add");
             });
 
             Segment_Settings_SetCommand = new RelayCommand(_ =>
@@ -505,11 +550,15 @@ namespace SimpleSuperBIN_472.ViewModel
                     {
                         if (null != SelectedDXFControl)
                         {
-                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                            cellRecipe.RecipeName = SelectedRecipeItem;
-                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            if (RecipeManagerList.Count > 0)
                             {
-                                cell.RecipeParameter = SelectedRecipeItem;
+                                var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                                cellRecipe.RecipeName = SelectedRecipeItem;
+                                foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                                {
+                                    cell.RecipeParameter = SelectedRecipeItem;
+                                }
+                                return;
                             }
                         }
                         else
@@ -524,10 +573,13 @@ namespace SimpleSuperBIN_472.ViewModel
                     {
                         if (null != SelectedDXFControl)
                         {
-                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            if (RecipeManagerList.Count > 0)
                             {
-                                cell.ControlParameter = SelectedLaserControlItem;
+                                var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                                foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                                {
+                                    cell.ControlParameter = SelectedLaserControlItem;
+                                }
                             }
                         }
                         else
@@ -542,10 +594,13 @@ namespace SimpleSuperBIN_472.ViewModel
                     {
                         if (null != SelectedDXFControl)
                         {
-                            var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
-                            foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                            if (RecipeManagerList.Count > 0)
                             {
-                                cell.LaserParameter = SelectedLaserSettingItem;
+                                var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
+                                foreach (var cell in cellRecipe.RecipeDxfPathInfos)
+                                {
+                                    cell.LaserParameter = SelectedLaserSettingItem;
+                                }
                             }
                         }
                         else
@@ -601,74 +656,30 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
             });
 
-            SnakeMotionCommand = new RelayCommand(_ =>
-            {
-                var positionArray = WaferPathGenerator.GenerateCenterSnakePath(StampSize, WaferDiameter);
-                Task.Run(() =>
-                {
-                    foreach (var cell in positionArray)
-                    {
-                        //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
-                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.X, false, ""));
-                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.Y, false, ""));
-                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, SnakeDelayms, true, ""));
-                        //_FlowControl.AddTask(new BasicTask(BasicTaskCommand.Sleep, SnakeDelayms));
-                    }
-                });
-                //foreach (var cell in positionArray)
-                {
-                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
-                    //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, MotionTaskCommand.MoveTo_Position, cell.X));
-                    //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.MoveTo_Position, cell.Y));
-                    //Task.Run(() =>
-                    //{
-                    //    Thread.Sleep(SnakeDelayms);
-                    //});
-                }
-            });
-
-            SingleChipMotionCommand = new RelayCommand(_ =>
-            {
-                ObservableCollection<Point> positionArray = new ObservableCollection<Point>();
-                positionArray.Add(new Point(ZSnakePositionX, ZSnakePositionY));
-                positionArray.Add(new Point(ZSnakePositionX + PitchSize, ZSnakePositionY));
-                positionArray.Add(new Point(ZSnakePositionX + PitchSize, ZSnakePositionY + PitchSize));
-                positionArray.Add(new Point(ZSnakePositionX, ZSnakePositionY + PitchSize));
-                foreach (var cell in positionArray)
-                {
-                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "ACS", "Motion", $"MoveTo_Position:({cell.X}, {cell.Y})"));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.X));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, cell.Y));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, SnakeDelayms, true, ""));
-                }
-            });
-
             FlowControlStopCommand = new RelayCommand(_ =>
             {
                 _FlowControl.Stop();
+                Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
             });
 
-            FlowControlPauseCommand = new RelayCommand(_ =>
+            FlowControlSingleTestCommand = new RelayCommand(_ =>
             {
-                if (IsFlowControlPaused)
+                foreach (var cell in RecipeManagerList)
                 {
-                    _FlowControl.Resume();
-                    IsFlowControlPaused = _FlowControl.IsPaused;
-                }
-                else
-                {
-                    _FlowControl.Pause();
-                    IsFlowControlPaused = _FlowControl.IsPaused;
+                    foreach (var segment in cell.RecipeDxfPathInfos)
+                    {
+                        foreach (var vertex in segment.Vertices)
+                        {
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
+                        }
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControlSingleTestCommand", "Segment Info", $"Control:{segment.ControlParameter}, Laser:{segment.LaserParameter}, Recipe:{segment.RecipeParameter}"));
+                    }
                 }
             });
 
-            FlowControlAbortCommand = new RelayCommand(_ =>
-            {
-                _FlowControl.Stop();
-                //_FlowControl.Abort();
-            });
-
-            FlowControlAutoTestCommand = new RelayCommand(_ =>
+            FlowControlAutoRunCommand = new RelayCommand(_ =>
             {
                 //_flowControlCts = new CancellationTokenSource();
                 Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
@@ -1001,15 +1012,27 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxNo = reader.GetOrdinal("No");
+                    int idxAccount = reader.GetOrdinal("Account");
+                    int idxPassword = reader.GetOrdinal("Password");
+                    int idxUserLevel = reader.GetOrdinal("UserLevel");
                     while (reader.Read())
                     {
-                        rtnAccountModel.Add(new AccountModel
+                        try
                         {
-                            No = reader["No"]?.ToString() ?? "",
-                            Account = reader["Account"]?.ToString() ?? "",
-                            Password = reader["Password"]?.ToString() ?? "",
-                            UserLevel = reader["UserLevel"]?.ToString() ?? ""
-                        });
+                            var cell = new AccountModel
+                            {
+                                No = !reader.IsDBNull(idxNo) ? reader.GetString(idxNo) : "",
+                                Account = !reader.IsDBNull(idxAccount) ? reader.GetString(idxAccount) : "",
+                                Password = !reader.IsDBNull(idxPassword) ? reader.GetString(idxPassword) : "",
+                                UserLevel = !reader.IsDBNull(idxUserLevel) ? reader.GetString(idxUserLevel) : ""
+                            };
+                            rtnAccountModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Account資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 AccountDatas = new ObservableCollection<AccountModel>(rtnAccountModel);
@@ -1020,15 +1043,27 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxItem = reader.GetOrdinal("Item");
+                    int idxAdmin = reader.GetOrdinal("Admin");
+                    int idxEngineer = reader.GetOrdinal("Engineer");
+                    int idxOperator = reader.GetOrdinal("Operator");
                     while (reader.Read())
                     {
-                        rtnAuthorityByUserLevelModel.Add(new AuthorityByUserLevelModel
+                        try
                         {
-                            Item = reader["Item"]?.ToString() ?? "",
-                            Admin = reader.IsDBNull(reader.GetOrdinal("Admin")) ? false : Convert.ToBoolean(reader["Admin"]),
-                            Engineer = reader.IsDBNull(reader.GetOrdinal("Engineer")) ? false : Convert.ToBoolean(reader["Engineer"]),
-                            Operator = reader.IsDBNull(reader.GetOrdinal("Operator")) ? false : Convert.ToBoolean(reader["Operator"])
-                        });
+                            var cell = new AuthorityByUserLevelModel
+                            {
+                                Item = !reader.IsDBNull(idxItem) ? reader.GetString(idxItem) : "",
+                                Admin = !reader.IsDBNull(idxAdmin) ? Convert.ToBoolean(reader.GetValue(idxAdmin)) : false,
+                                Engineer = !reader.IsDBNull(idxEngineer) ? Convert.ToBoolean(reader.GetValue(idxEngineer)) : false,
+                                Operator = !reader.IsDBNull(idxOperator) ? Convert.ToBoolean(reader.GetValue(idxOperator)) : false
+                            };
+                            rtnAuthorityByUserLevelModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取AuthorityByUserLevel資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>(rtnAuthorityByUserLevelModel);
@@ -1039,32 +1074,61 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxLci_WCtrl = reader.GetOrdinal("Lci_WCtrl");
+                    int idxLci_WMode = reader.GetOrdinal("Lci_WMode");
+                    int idxLci_Repeat = reader.GetOrdinal("Lci_Repeat");
+                    int idxLci_RepeatMode = reader.GetOrdinal("Lci_RepeatMode");
+                    int idxLci_Mode = reader.GetOrdinal("Lci_Mode");
+                    int idxLci_PulseW = reader.GetOrdinal("Lci_PulseW");
+                    int idxLci_Interval = reader.GetOrdinal("Lci_Interval");
+                    int idxLci_Speed = reader.GetOrdinal("Lci_Speed");
+                    int idxLci_Acc = reader.GetOrdinal("Lci_Acc");
+                    int idxLci_Dec = reader.GetOrdinal("Lci_Dec");
+                    int idxMark_speed = reader.GetOrdinal("Mark_speed");
+                    int idxJump_speed = reader.GetOrdinal("Jump_speed");
+                    int idxStart_delay = reader.GetOrdinal("Start_delay");
+                    int idxEnd_delay = reader.GetOrdinal("End_delay");
+                    int idxHead_extension = reader.GetOrdinal("Head_extension");
+                    int idxTail_extension = reader.GetOrdinal("Tail_extension");
+                    int idxDefocus = reader.GetOrdinal("Defocus");
+                    int idxDirection = reader.GetOrdinal("Direction");
+                    int idxWidth_num = reader.GetOrdinal("Width_num");
+                    int idxWidth_offset = reader.GetOrdinal("Width_offset");
                     while (reader.Read())
                     {
-                        rtnLCIGalvoControlModel.Add(new LCIGalvoControlModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Lci_WCtrl = reader["Lci_WCtrl"] != DBNull.Value ? Convert.ToInt32(reader["Lci_WCtrl"]) : 0,
-                            Lci_WMode = reader["Lci_WMode"]?.ToString() ?? "",
-                            Lci_Repeat = reader["Lci_Repeat"] != DBNull.Value ? Convert.ToInt32(reader["Lci_Repeat"]) : 0,
-                            Lci_RepeatMode = reader["Lci_RepeatMode"]?.ToString() ?? "",
-                            Lci_Mode = reader["Lci_Mode"]?.ToString() ?? "",
-                            Lci_PulseW = reader["Lci_PulseW"] != DBNull.Value ? Convert.ToDouble(reader["Lci_PulseW"]) : 0,
-                            Lci_Interval = reader["Lci_Interval"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Interval"]) : 0,
-                            Lci_Speed = reader["Lci_Speed"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Speed"]) : 0,
-                            Lci_Acc = reader["Lci_Acc"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Acc"]) : 0,
-                            Lci_Dec = reader["Lci_Dec"] != DBNull.Value ? Convert.ToDouble(reader["Lci_Dec"]) : 0,
-                            Mark_speed = reader["Mark_speed"] != DBNull.Value ? Convert.ToDouble(reader["Mark_speed"]) : 0,
-                            Jump_speed = reader["Jump_speed"] != DBNull.Value ? Convert.ToDouble(reader["Jump_speed"]) : 0,
-                            Start_delay = reader["Start_delay"] != DBNull.Value ? Convert.ToDouble(reader["Start_delay"]) : 0,
-                            End_delay = reader["End_delay"] != DBNull.Value ? Convert.ToDouble(reader["End_delay"]) : 0,
-                            Head_extension = reader["Head_extension"] != DBNull.Value ? Convert.ToDouble(reader["Head_extension"]) : 0,
-                            Tail_extension = reader["Tail_extension"] != DBNull.Value ? Convert.ToDouble(reader["Tail_extension"]) : 0,
-                            Defocus = reader["Defocus"] != DBNull.Value ? Convert.ToDouble(reader["Defocus"]) : 0,
-                            Direction = reader["Direction"] != DBNull.Value ? Convert.ToDouble(reader["Direction"]) : 0,
-                            Width_num = reader["Width_num"] != DBNull.Value ? Convert.ToDouble(reader["Width_num"]) : 0,
-                            Width_offset = reader["Width_offset"] != DBNull.Value ? Convert.ToDouble(reader["Width_offset"]) : 0
-                        });
+                            var cell = new LCIGalvoControlModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Lci_WCtrl = !reader.IsDBNull(idxLci_WCtrl) ? reader.GetInt32(idxLci_WCtrl) : 0,
+                                Lci_WMode = !reader.IsDBNull(idxLci_WMode) ? reader.GetString(idxLci_WMode) : "",
+                                Lci_Repeat = !reader.IsDBNull(idxLci_Repeat) ? reader.GetInt32(idxLci_Repeat) : 0,
+                                Lci_RepeatMode = !reader.IsDBNull(idxLci_RepeatMode) ? reader.GetString(idxLci_RepeatMode) : "",
+                                Lci_Mode = !reader.IsDBNull(idxLci_Mode) ? reader.GetString(idxLci_Mode) : "",
+                                Lci_PulseW = !reader.IsDBNull(idxLci_PulseW) ? reader.GetDouble(idxLci_PulseW) : 0,
+                                Lci_Interval = !reader.IsDBNull(idxLci_Interval) ? reader.GetDouble(idxLci_Interval) : 0,
+                                Lci_Speed = !reader.IsDBNull(idxLci_Speed) ? reader.GetDouble(idxLci_Speed) : 0,
+                                Lci_Acc = !reader.IsDBNull(idxLci_Acc) ? reader.GetDouble(idxLci_Acc) : 0,
+                                Lci_Dec = !reader.IsDBNull(idxLci_Dec) ? reader.GetDouble(idxLci_Dec) : 0,
+                                Mark_speed = !reader.IsDBNull(idxMark_speed) ? reader.GetDouble(idxMark_speed) : 0,
+                                Jump_speed = !reader.IsDBNull(idxJump_speed) ? reader.GetDouble(idxJump_speed) : 0,
+                                Start_delay = !reader.IsDBNull(idxStart_delay) ? reader.GetDouble(idxStart_delay) : 0,
+                                End_delay = !reader.IsDBNull(idxEnd_delay) ? reader.GetDouble(idxEnd_delay) : 0,
+                                Head_extension = !reader.IsDBNull(idxHead_extension) ? reader.GetDouble(idxHead_extension) : 0,
+                                Tail_extension = !reader.IsDBNull(idxTail_extension) ? reader.GetDouble(idxTail_extension) : 0,
+                                Defocus = !reader.IsDBNull(idxDefocus) ? reader.GetDouble(idxDefocus) : 0,
+                                Direction = !reader.IsDBNull(idxDirection) ? reader.GetDouble(idxDirection) : 0,
+                                Width_num = !reader.IsDBNull(idxWidth_num) ? reader.GetDouble(idxWidth_num) : 0,
+                                Width_offset = !reader.IsDBNull(idxWidth_offset) ? reader.GetDouble(idxWidth_offset) : 0
+                            };
+                            rtnLCIGalvoControlModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取LCI_Galvo_Control資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 LCIGalvoControlDatas = new ObservableCollection<LCIGalvoControlModel>(rtnLCIGalvoControlModel);
@@ -1075,19 +1139,35 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxLaserPower = reader.GetOrdinal("LaserPower");
+                    int idxLaserRepetitionRate = reader.GetOrdinal("LaserRepetitionRate");
+                    int idxLaserPulseDuration = reader.GetOrdinal("LaserPulseDuration");
+                    int idxLaserTriggerType = reader.GetOrdinal("LaserTriggerType");
+                    int idxLaserBurstType = reader.GetOrdinal("LaserBurstType");
+                    int idxLaserBurstCount = reader.GetOrdinal("LaserBurstCount");
+                    int idxPfcFile = reader.GetOrdinal("PfcFile");
                     while (reader.Read())
                     {
-                        rtnLaserSettingModel.Add(new LaserSettingModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            LaserPower = reader["LaserPower"] != DBNull.Value ? Convert.ToDouble(reader["LaserPower"]) : 0,
-                            LaserRepetitionRate = reader["LaserRepetitionRate"] != DBNull.Value ? Convert.ToDouble(reader["LaserRepetitionRate"]) : 0,
-                            LaserPulseDuration = reader["LaserPulseDuration"]?.ToString() ?? "",
-                            LaserTriggerType = reader["LaserTriggerType"] != DBNull.Value ? Convert.ToInt32(reader["LaserTriggerType"]) : 0,
-                            LaserBurstType = reader["LaserBurstType"]?.ToString() ?? "",
-                            LaserBurstCount = reader.IsDBNull(reader.GetOrdinal("LaserBurstCount")) ? 0 : Convert.ToInt32(reader["LaserBurstCount"]),
-                            PfcFile = reader["PfcFile"]?.ToString() ?? ""
-                        });
+                            var cell = new LaserSettingModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                LaserPower = !reader.IsDBNull(idxLaserPower) ? reader.GetDouble(idxLaserPower) : 0,
+                                LaserRepetitionRate = !reader.IsDBNull(idxLaserRepetitionRate) ? reader.GetDouble(idxLaserRepetitionRate) : 0,
+                                LaserPulseDuration = !reader.IsDBNull(idxLaserPulseDuration) ? reader.GetString(idxLaserPulseDuration) : "",
+                                LaserTriggerType = !reader.IsDBNull(idxLaserTriggerType) ? reader.GetInt32(idxLaserTriggerType) : 0,
+                                LaserBurstType = !reader.IsDBNull(idxLaserBurstType) ? reader.GetString(idxLaserBurstType) : "",
+                                LaserBurstCount = !reader.IsDBNull(idxLaserBurstCount) ? reader.GetInt32(idxLaserBurstCount) : 0,
+                                PfcFile = !reader.IsDBNull(idxPfcFile) ? reader.GetString(idxPfcFile) : ""
+                            };
+                            rtnLaserSettingModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Laser_Setting資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 LaserSettingDatas = new ObservableCollection<LaserSettingModel>(rtnLaserSettingModel);
@@ -1098,19 +1178,35 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxStartPW = reader.GetOrdinal("StartPW");
+                    int idxEndPW = reader.GetOrdinal("EndPW");
+                    int idxIncrementalPW = reader.GetOrdinal("IncrementalPW");
+                    int idxEmittedTime = reader.GetOrdinal("EmittedTime");
+                    int idxMeasurementTime = reader.GetOrdinal("MeasurementTime");
+                    int idxPWLimits = reader.GetOrdinal("PWLimits");
+                    int idxCoolingTime = reader.GetOrdinal("CoolingTime");
                     while (reader.Read())
                     {
-                        rtnPWMeasurementModel.Add(new PWMeasurementModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            StartPW = reader["StartPW"] != DBNull.Value ? Convert.ToDouble(reader["StartPW"]) : 0,
-                            EndPW = reader["EndPW"] != DBNull.Value ? Convert.ToDouble(reader["EndPW"]) : 0,
-                            IncrementalPW = reader["IncrementalPW"] != DBNull.Value ? Convert.ToDouble(reader["IncrementalPW"]) : 0,
-                            EmittedTime = reader["EmittedTime"] != DBNull.Value ? Convert.ToDouble(reader["EmittedTime"]) : 0,
-                            MeasurementTime = reader["MeasurementTime"] != DBNull.Value ? Convert.ToDouble(reader["MeasurementTime"]) : 0,
-                            PWLimits = reader["PWLimits"] != DBNull.Value ? Convert.ToDouble(reader["PWLimits"]) : 0,
-                            CoolingTime = reader["CoolingTime"] != DBNull.Value ? Convert.ToDouble(reader["CoolingTime"]) : 0
-                        });
+                            var cell = new PWMeasurementModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                StartPW = !reader.IsDBNull(idxStartPW) ? reader.GetDouble(idxStartPW) : 0,
+                                EndPW = !reader.IsDBNull(idxEndPW) ? reader.GetDouble(idxEndPW) : 0,
+                                IncrementalPW = !reader.IsDBNull(idxIncrementalPW) ? reader.GetDouble(idxIncrementalPW) : 0,
+                                EmittedTime = !reader.IsDBNull(idxEmittedTime) ? reader.GetDouble(idxEmittedTime) : 0,
+                                MeasurementTime = !reader.IsDBNull(idxMeasurementTime) ? reader.GetDouble(idxMeasurementTime) : 0,
+                                PWLimits = !reader.IsDBNull(idxPWLimits) ? reader.GetDouble(idxPWLimits) : 0,
+                                CoolingTime = !reader.IsDBNull(idxCoolingTime) ? reader.GetDouble(idxCoolingTime) : 0
+                            };
+                            rtnPWMeasurementModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取PWMeasurement資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>(rtnPWMeasurementModel);
@@ -1122,18 +1218,33 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxType = reader.GetOrdinal("Type");
+                    int idxInverse = reader.GetOrdinal("Inverse");
+                    int idxDelay = reader.GetOrdinal("Delay");
+                    int idxReset = reader.GetOrdinal("Reset");
+                    int idxCount = reader.GetOrdinal("Count");
+                    int idxInit = reader.GetOrdinal("Init");
                     while (reader.Read())
                     {
-                        rtnDioSettingModel.Add(new DioSettingModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Type = reader["Type"]?.ToString() ?? "",
-                            Inverse = reader["Inverse"] != DBNull.Value ? Convert.ToInt32(reader["Inverse"]) : 0,
-                            Delay = reader["Delay"] != DBNull.Value ? Convert.ToDouble(reader["Delay"]) : 0,
-                            Reset = reader["Reset"] != DBNull.Value ? Convert.ToInt32(reader["Reset"]) : 0,
-                            Count = reader["Count"] != DBNull.Value ? Convert.ToDouble(reader["Count"]) : 0,
-                            Init = reader["Init"] != DBNull.Value ? Convert.ToInt32(reader["Init"]) : 0
-                        });
+                            var cell = new DioSettingModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Type = !reader.IsDBNull(idxType) ? reader.GetString(idxType) : "",
+                                Inverse = !reader.IsDBNull(idxInverse) ? reader.GetInt32(idxInverse) : 0,
+                                Delay = !reader.IsDBNull(idxDelay) ? reader.GetDouble(idxDelay) : 0,
+                                Reset = !reader.IsDBNull(idxReset) ? reader.GetInt32(idxReset) : 0,
+                                Count = !reader.IsDBNull(idxCount) ? reader.GetDouble(idxCount) : 0,
+                                Init = !reader.IsDBNull(idxInit) ? reader.GetInt32(idxInit) : 0
+                            };
+                            rtnDioSettingModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Dio_Setting資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 DioSettingDatas = new ObservableCollection<DioSettingModel>(rtnDioSettingModel);
@@ -1144,16 +1255,29 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxCode = reader.GetOrdinal("Code");
+                    int idxLevel = reader.GetOrdinal("Level");
+                    int idxAction = reader.GetOrdinal("Action");
+                    int idxType = reader.GetOrdinal("Type");
+                    int idxDescriptions = reader.GetOrdinal("Descriptions");
                     while (reader.Read())
                     {
-                        rtnErrorListModel.Add(new ErrorListModel
+                        try
                         {
-                            Code = reader["Code"] != DBNull.Value ? Convert.ToInt32(reader["Code"]) : 0,
-                            Level = reader["Level"]?.ToString() ?? "",
-                            Action = reader["Action"]?.ToString() ?? "",
-                            Type = reader["Type"]?.ToString() ?? "",
-                            Descriptions = reader["Descriptions"]?.ToString() ?? ""
-                        });
+                            var cell = new ErrorListModel
+                            {
+                                Code = !reader.IsDBNull(idxCode) ? reader.GetInt32(idxCode) : 0,
+                                Level = !reader.IsDBNull(idxLevel) ? reader.GetString(idxLevel) : "",
+                                Action = !reader.IsDBNull(idxAction) ? reader.GetString(idxAction) : "",
+                                Type = !reader.IsDBNull(idxType) ? reader.GetString(idxType) : "",
+                                Descriptions = !reader.IsDBNull(idxDescriptions) ? reader.GetString(idxDescriptions) : ""
+                            };
+                            rtnErrorListModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Error_List資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 ErrorListDatas = new ObservableCollection<ErrorListModel>(rtnErrorListModel);
@@ -1164,14 +1288,25 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxHigh = reader.GetOrdinal("High");
+                    int idxLow = reader.GetOrdinal("Low");
                     while (reader.Read())
                     {
-                        rtnGaugeLimitModel.Add(new GaugeLimitModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            High = reader["High"] != DBNull.Value ? Convert.ToDouble(reader["High"]) : 0,
-                            Low = reader["Low"] != DBNull.Value ? Convert.ToDouble(reader["Low"]) : 0
-                        });
+                            var cell = new GaugeLimitModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                High = !reader.IsDBNull(idxHigh) ? reader.GetDouble(idxHigh) : 0,
+                                Low = !reader.IsDBNull(idxLow) ? reader.GetDouble(idxLow) : 0
+                            };
+                            rtnGaugeLimitModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Gauge_Limits資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 GaugeLimitDatas = new ObservableCollection<GaugeLimitModel>(rtnGaugeLimitModel);
@@ -1182,16 +1317,29 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxPosition_x = reader.GetOrdinal("Position_x");
+                    int idxPosition_y = reader.GetOrdinal("Position_y");
+                    int idxPosition_z = reader.GetOrdinal("Position_z");
+                    int idxType = reader.GetOrdinal("Type");
                     while (reader.Read())
                     {
-                        rtnMotionPositionsModel.Add(new MotionPositionsModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Position_x = reader["Position_x"] != DBNull.Value ? Convert.ToDouble(reader["Position_x"]) : 0,
-                            Position_y = reader["Position_y"] != DBNull.Value ? Convert.ToDouble(reader["Position_y"]) : 0,
-                            Position_z = reader["Position_z"] != DBNull.Value ? Convert.ToDouble(reader["Position_z"]) : 0,
-                            Type = reader["Type"] != DBNull.Value ? Convert.ToInt32(reader["Type"]) : 0
-                        });
+                            var cell = new MotionPositionsModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Position_x = !reader.IsDBNull(idxPosition_x) ? reader.GetDouble(idxPosition_x) : 0,
+                                Position_y = !reader.IsDBNull(idxPosition_y) ? reader.GetDouble(idxPosition_y) : 0,
+                                Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
+                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
+                            };
+                            rtnMotionPositionsModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Motion_Positions資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>(rtnMotionPositionsModel);
@@ -1202,16 +1350,29 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxType = reader.GetOrdinal("Type");
+                    int idxAxis_idx = reader.GetOrdinal("Axis_idx");
+                    int idxInverse = reader.GetOrdinal("Inverse");
+                    int idxCount = reader.GetOrdinal("Count");
                     while (reader.Read())
                     {
-                        rtnMotionSettingModel.Add(new MotionSettingModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Type = reader["Type"]?.ToString() ?? "",
-                            Axis_idx = reader["Axis_idx"]?.ToString() ?? "",
-                            Inverse = reader["Inverse"] != DBNull.Value ? Convert.ToInt32(reader["Inverse"]) : 0,
-                            Count = reader["Count"] != DBNull.Value ? Convert.ToDouble(reader["Count"]) : 0
-                        });
+                            var cell = new MotionSettingModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Type = !reader.IsDBNull(idxType) ? reader.GetString(idxType) : "",
+                                Axis_idx = !reader.IsDBNull(idxAxis_idx) ? reader.GetString(idxAxis_idx) : "",
+                                Inverse = !reader.IsDBNull(idxInverse) ? reader.GetInt32(idxInverse) : 0,
+                                Count = !reader.IsDBNull(idxCount) ? reader.GetDouble(idxCount) : 0
+                            };
+                            rtnMotionSettingModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Motion_Setting資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 MotionSettingDatas = new ObservableCollection<MotionSettingModel>(rtnMotionSettingModel);
@@ -1222,53 +1383,39 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxDxfNum = reader.GetOrdinal("Dxf_num");
+                    int idxObjNum = reader.GetOrdinal("Obj_num");
+                    int idxPathType = reader.GetOrdinal("Path_type");
+                    int idxDiameter = reader.GetOrdinal("Diameter");
+                    int idxPitchX = reader.GetOrdinal("PitchX");
+                    int idxPitchY = reader.GetOrdinal("PitchY");
+                    int idxPosX = reader.GetOrdinal("PosX");
+                    int idxPosY = reader.GetOrdinal("PosY");
+                    int idxDelay = reader.GetOrdinal("Delay");
                     while (reader.Read())
                     {
-                        var cell = new RecipeListModel();
-                        for (int i = 0; i < 10; i++)
+                        try
                         {
-                            try
+                            var cell = new RecipeListModel
                             {
-                                switch (i)
-                                {
-                                    case 0:
-                                        cell.Name = reader["Name"]?.ToString() ?? "";
-                                        break;
-                                    case 1:
-                                        cell.Dxf_num = reader["Dxf_num"] != DBNull.Value ? Convert.ToInt32(reader["Dxf_num"]) : 0;
-                                        break;
-                                    case 2:
-                                        cell.Obj_num = reader["Obj_num"] != DBNull.Value ? Convert.ToInt32(reader["Obj_num"]) : 0;
-                                        break;
-                                    case 3:
-                                        cell.Path_type = reader["Path_type"] != DBNull.Value ? Convert.ToInt32(reader["Path_type"]) : 0;
-                                        break;
-                                    case 4:
-                                        cell.Diameter = reader["Diameter"] != DBNull.Value ? Convert.ToDouble(reader["Diameter"]) : 0;
-                                        break;
-                                    case 5:
-                                        cell.PitchX = reader["PitchX"] != DBNull.Value ? Convert.ToDouble(reader["PitchX"]) : 0;
-                                        break;
-                                    case 6:
-                                        cell.PitchY = reader["PitchY"] != DBNull.Value ? Convert.ToDouble(reader["PitchY"]) : 0;
-                                        break;
-                                    case 7:
-                                        cell.PosX = reader["PosX"] != DBNull.Value ? Convert.ToDouble(reader["PosX"]) : 0;
-                                        break;
-                                    case 8:
-                                        cell.PosY = reader["PosY"] != DBNull.Value ? Convert.ToDouble(reader["PosY"]) : 0;
-                                        break;
-                                    case 9:
-                                        cell.Delayms = reader["Delayms"] != DBNull.Value ? Convert.ToInt32(reader["Delayms"]) : 0;
-                                        break;
-                                }
-                            }
-                            catch (Exception ex)
-                            {
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Recipe_List資料錯誤", ex.Message, ""));
-                            }
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Dxf_num = !reader.IsDBNull(idxDxfNum) ? reader.GetInt32(idxDxfNum) : 0,
+                                Obj_num = !reader.IsDBNull(idxObjNum) ? reader.GetInt32(idxObjNum) : 0,
+                                Path_type = !reader.IsDBNull(idxPathType) ? reader.GetInt32(idxPathType) : 0,
+                                Diameter = !reader.IsDBNull(idxDiameter) ? reader.GetDouble(idxDiameter) : 0,
+                                PitchX = !reader.IsDBNull(idxPitchX) ? reader.GetDouble(idxPitchX) : 0,
+                                PitchY = !reader.IsDBNull(idxPitchY) ? reader.GetDouble(idxPitchY) : 0,
+                                PosX = !reader.IsDBNull(idxPosX) ? reader.GetDouble(idxPosX) : 0,
+                                PosY = !reader.IsDBNull(idxPosY) ? reader.GetDouble(idxPosY) : 0,
+                                Delayms = !reader.IsDBNull(idxDelay) ? reader.GetInt32(idxDelay) : 0
+                            };
+                            rtnRecipeListModel.Add(cell);
                         }
-                        rtnRecipeListModel.Add(cell);
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Recipe_List資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 RecipeListDatas = new ObservableCollection<RecipeListModel>(rtnRecipeListModel);
@@ -1279,14 +1426,25 @@ namespace SimpleSuperBIN_472.ViewModel
                 using (var command = new SQLiteCommand(commantText, connection))
                 using (var reader = command.ExecuteReader())
                 {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxValue = reader.GetOrdinal("Value");
+                    int idxLimits = reader.GetOrdinal("Limits");
                     while (reader.Read())
                     {
-                        rtnStatisticsModel.Add(new StatisticsModel
+                        try
                         {
-                            Name = reader["Name"]?.ToString() ?? "",
-                            Value = reader["Value"] != DBNull.Value ? Convert.ToInt32(reader["Value"]) : 0,
-                            Limits = reader["Limits"] != DBNull.Value ? Convert.ToInt32(reader["Limits"]) : 0
-                        });
+                            var cell = new StatisticsModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Value = !reader.IsDBNull(idxValue) ? reader.GetInt32(idxValue) : 0,
+                                Limits = !reader.IsDBNull(idxLimits) ? reader.GetInt32(idxLimits) : 0
+                            };
+                            rtnStatisticsModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Statistics資料列錯誤", ex.Message, ""));
+                        }
                     }
                 }
                 StatisticsDatas = new ObservableCollection<StatisticsModel>(rtnStatisticsModel);
@@ -1326,6 +1484,7 @@ namespace SimpleSuperBIN_472.ViewModel
         private DxfCanvasUserControlModel _SelectedDXFControl;
         private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
 
+        /*
         private bool _IsFlowControlPaused = false;
         public bool IsFlowControlPaused
         {
@@ -1342,7 +1501,7 @@ namespace SimpleSuperBIN_472.ViewModel
         public ImageSource PauseResumeIcon => IsFlowControlPaused
                 ? Application.Current.FindResource("StagePlayIconDrawingImageForPressed") as ImageSource
                 : Application.Current.FindResource("StagePauseIconDrawingImageForPressed") as ImageSource;
-
+        */
 
         #region Serial Control
 
@@ -1420,7 +1579,16 @@ namespace SimpleSuperBIN_472.ViewModel
             if (SerialConfig.PackageType == EnumPackageType.ModbusRTU)
             {
                 byte[] rawBytes = Encoding.UTF8.GetBytes(e);
-                int byteCount = rawBytes[2];
+                int byteCount = rawBytes[2] + 5;
+
+                /*
+                [0] Slave Address
+                [1] Function Code
+                [2] Byte Count (N)
+                [3..N+2] Data (N bytes)
+                [N+3] CRC Low
+                [N+4] CRC High
+                 */
 
                 byte[] dataBytes = new byte[byteCount];
                 Array.Copy(rawBytes, 3, dataBytes, 0, byteCount);
@@ -1955,7 +2123,7 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region Properties
 
-        public event Action OnDxfCanvasesUpdated;
+        public event Action<string> OnDxfCanvasesUpdated;
 
         public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
         public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
@@ -1997,7 +2165,7 @@ namespace SimpleSuperBIN_472.ViewModel
             set
             {
                 _SelectedDXFControl = value;
-                if (RecipeManagerList.Count > SelectedDXFControl.Index)
+                if (_SelectedDXFControl != null && RecipeManagerList.Count > _SelectedDXFControl.Index)
                 {
                     AddtoChuckOffsetX = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX;
                     AddtoChuckOffsetY = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY;
@@ -2349,122 +2517,9 @@ namespace SimpleSuperBIN_472.ViewModel
 
         #region SPDA01
 
-        private double _WaferDiameter=200.0;
-        public double WaferDiameter
-        {
-            get => _WaferDiameter;
-            set
-            {
-                _WaferDiameter = value;
-                OnPropertyChanged(nameof(WaferDiameter));
-            }
-        }
-
-        private double _StampSize=10.0;
-        public double StampSize
-        {
-            get => _StampSize;
-            set
-            {
-                _StampSize = value;
-                OnPropertyChanged(nameof(StampSize));
-            }
-        }
-
-        private double _SnakePositionX = 70.0;
-        public double SnakePositionX
-        {
-            get => _SnakePositionX;
-            set
-            {
-                _SnakePositionX = value;
-                OnPropertyChanged(nameof(SnakePositionX));
-            }
-        }
-        private double _SnakePositionY = 220.0;
-        public double SnakePositionY
-        {
-            get => _SnakePositionY;
-            set
-            {
-                _SnakePositionY = value;
-                OnPropertyChanged(nameof(SnakePositionY));
-            }
-        }
-
-        private int _SnakeDelayms = 1000;
-        public int SnakeDelayms
-        {
-            get => _SnakeDelayms;
-            set
-            {
-                _SnakeDelayms = value;
-                OnPropertyChanged(nameof(SnakeDelayms));
-            }
-        }
-
-        public RelayCommand SnakeMotionCommand { get; private set; }
-
-        private double _BeamDiameter = 10.0;
-            public double BeamDiameter
-        {
-            get => _BeamDiameter;
-            set
-            {
-                _BeamDiameter = value;
-                OnPropertyChanged(nameof(BeamDiameter));
-            }
-        }
-
-        private double _PitchSize = 10.0;
-        public double PitchSize
-        {
-            get => _PitchSize;
-            set
-            {
-                _PitchSize = value;
-                OnPropertyChanged(nameof(PitchSize));
-            }
-        }
-
-        private double _ZSnakePositionX = 70.0;
-        public double ZSnakePositionX
-        {
-            get => _ZSnakePositionX;
-            set
-            {
-                _ZSnakePositionX = value;
-                OnPropertyChanged(nameof(ZSnakePositionX));
-            }
-        }
-        private double _ZSnakePositionY = 220.0;
-        public double ZSnakePositionY
-        {
-            get => _ZSnakePositionY;
-            set
-            {
-                _ZSnakePositionY = value;
-                OnPropertyChanged(nameof(ZSnakePositionY));
-            }
-        }
-
-        private int _ZSnakeDelayms = 1000;
-        public int ZSnakeDelayms
-        {
-            get => _ZSnakeDelayms;
-            set
-            {
-                _ZSnakeDelayms = value;
-                OnPropertyChanged(nameof(ZSnakeDelayms));
-            }
-        }
-
-        public RelayCommand SingleChipMotionCommand { get; private set; }
-
+        public RelayCommand FlowControlAutoRunCommand { get; private set; }
+        public RelayCommand FlowControlSingleTestCommand { get; private set; }
         public RelayCommand FlowControlStopCommand { get; private set; }
-        public RelayCommand FlowControlPauseCommand { get; private set; }
-        public RelayCommand FlowControlAbortCommand { get; private set; }
-        public RelayCommand FlowControlAutoTestCommand { get; private set; }
 
         #endregion
 

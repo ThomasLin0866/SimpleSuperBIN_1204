@@ -36,21 +36,33 @@ namespace SimpleSuperBIN_472
 
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlModelsList { get; set; } = new ObservableCollection<DxfCanvasUserControlModel>();
 
-        private void DxfCanvasesUpdated()
+        private void DxfCanvasesUpdated(string action)
         {
-            var currentModel = _ViewModel.DXFVM;
-            var clonedModel = currentModel.Clone();
-            clonedModel.ControlBackground = Brushes.Transparent;
-            clonedModel.CurrentMouseMode = MouseModeEnum.Disabled;
-            clonedModel.AllowSelectedListSize = 0;
-            clonedModel.UpdateDisplay();
+            switch (action)
+            {
+                case "Add":
+                    {
+                        var currentModel = _ViewModel.DXFVM;
+                        var clonedModel = currentModel.Clone();
+                        clonedModel.ControlBackground = Brushes.Transparent;
+                        clonedModel.CurrentMouseMode = MouseModeEnum.Disabled;
+                        clonedModel.AllowSelectedListSize = 0;
+                        clonedModel.UpdateDisplay();
 
-            clonedModel.PositionX = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetX - (clonedModel.DxfCanvasCenterX - clonedModel.DxfBoundsLeft);
-            clonedModel.PositionY = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetY - (clonedModel.DxfCanvasCenterY - clonedModel.DxfBoundsTop);
+                        clonedModel.PositionX = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetX - (clonedModel.DxfCanvasCenterX - clonedModel.DxfBoundsLeft);
+                        clonedModel.PositionY = _ViewModel.RecipeManagerList[DXFControlModelsList.Count].ChuckOffsetY - (clonedModel.DxfCanvasCenterY - clonedModel.DxfBoundsTop);
 
-            clonedModel.Index = DXFControlModelsList.Count;
+                        clonedModel.Index = DXFControlModelsList.Count;
 
-            DXFControlModelsList.Add(clonedModel);
+                        DXFControlModelsList.Add(clonedModel);
+                        break;
+                    }
+                case "Clear":
+                    {
+                        DXFControlModelsList.Clear();
+                        break;
+                    }
+            }
             _ViewModel.DXFControlList = DXFControlModelsList;
         }
 

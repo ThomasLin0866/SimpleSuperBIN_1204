@@ -256,7 +256,7 @@
                                     <ColumnDefinition Width="100"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="LaserSettingName" Grid.Column="0"/>
-                                <TextBox Text="{Binding RP_LaserSettingName_Value}" Grid.Column="1"/>
+                                <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1"/>
                             </Grid>
                             
                         </Grid>
@@ -296,7 +296,7 @@
                         <ColumnDefinition Width="100"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="LaserSettingName" Grid.Column="0"/>
-                    <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1"/>
+                    <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1" SelectedIndex="{Binding SelectedIndexLaserSettingsNames}"/>
                 </Grid>
                 <Grid Grid.Row="1" Margin="2">
                     <Grid.ColumnDefinitions>

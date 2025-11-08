@@ -102,8 +102,9 @@ namespace SimpleSuperBIN_472.ViewModel
                     OnPropertyChanged(nameof(RP_PositionX_Value));
                     OnPropertyChanged(nameof(RP_PositionY_Value));
                     OnPropertyChanged(nameof(RP_Delay_Value));
-                    //DXFVM.ResetView();
-                    DXFVM.UpdateDisplay();
+                    DXFVM.UpdateDisplay(true);
+                    DXFVM.ResetView();
+                    OnPropertyChanged(nameof(DXFVM));
                 }
             });
 
@@ -153,6 +154,20 @@ namespace SimpleSuperBIN_472.ViewModel
                 {
                     _selectedLaserSetting = value;
                     OnPropertyChanged(nameof(SelectedLaserSetting));
+                }
+            }
+        }
+
+        private int _SelectedIndexLaserSettingsNames = 0;
+        public int SelectedIndexLaserSettingsNames
+        {
+            get => _SelectedIndexLaserSettingsNames;
+            set
+            {
+                if (_SelectedIndexLaserSettingsNames != value)
+                {
+                    _SelectedIndexLaserSettingsNames = value;
+                    OnPropertyChanged(nameof(SelectedIndexLaserSettingsNames));
                 }
             }
         }
