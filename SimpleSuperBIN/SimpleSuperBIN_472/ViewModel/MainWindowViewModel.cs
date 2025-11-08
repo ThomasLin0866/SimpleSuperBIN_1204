@@ -964,27 +964,44 @@ namespace SimpleSuperBIN_472.ViewModel
 
                 _serialPollingTimer = new DispatcherTimer();
                 _serialPollingTimer.Interval = TimeSpan.FromMilliseconds(66);
-                _serialPollingTimer.Tick += (s, e) =>
+                _serialPollingTimer.Tick += async (s, e) =>
                 {
-                    IsSerialControlOpend = SerialControlService.IsOpen;
-                    if (IsSerialControlOpend)
+                    if (_IsSerialPolling) return;
+                    _IsSerialPolling = true;
+
+                    try
                     {
-                        foreach (var cell in _SerialControlIDs)
+                        await Task.Run(() =>
                         {
+                            IsSerialControlOpend = SerialControlService.IsOpen;
                             if (IsSerialControlOpend)
-                                SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
-                        }
+                            {
+                                foreach (var cell in _SerialControlIDs)
+                                {
+                                    if (IsSerialControlOpend)
+                                        SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
+                                }
+                            }
+                            else
+                            {
+                                if (SerialControlService.IsOpen)
+                                    SerialControlService.Close();
+                                if (IsNeedReconnect)
+                                {
+                                    Thread.Sleep(100);
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
+                                    IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                                }
+                            }
+                        });
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        if(SerialControlService.IsOpen)
-                            SerialControlService.Close();
-                        if (IsNeedReconnect)
-                        {
-                            Thread.Sleep(100);
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
-                            IsSerialControlOpend = SerialControlService.Open(SerialConfig);
-                        }
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial讀取錯誤", ex.Message, ""));
+                    }
+                    finally
+                    {
+                        _IsSerialPolling = false;
                     }
                 };
                 _serialPollingTimer.Start();
@@ -1529,6 +1546,8 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        private bool _IsSerialPolling = false;
+
         private bool _IsSerialControlOpend = false;
         public bool IsSerialControlOpend
         {
@@ -1601,7 +1620,6 @@ namespace SimpleSuperBIN_472.ViewModel
 
                 string floatStr = $" < RTU [{id}] = {valueList[1]}";
                 SerialControlValues[id - 1].Value = valueList[1];
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "錶頭讀值", $"[{id}]{valueList[1]}", "DONE"));
             }
         }
 
