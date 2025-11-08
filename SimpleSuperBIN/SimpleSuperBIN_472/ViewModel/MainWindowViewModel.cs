@@ -935,21 +935,22 @@ namespace SimpleSuperBIN_472.ViewModel
 
                 _SerialControlIDs.Clear();
                 string[] deviceID = sp[4].Split(','); // "1,2,3,4,5,6,7,8,10"
-                string[] deviceTitle = sp[6].Split(',');
+                //string[] deviceTitle = sp[6].Split(',');
                 int idx = 0;
                 foreach (var cell in deviceID)
                 {
                     _SerialControlIDs.Add(int.Parse(cell));
                     var serialControlModel = new SerialControlPaserModels() { };
-                    if (idx < deviceTitle.Length)
+                    if (idx < GaugeLimitDatas.Count)
                     {
-                        serialControlModel.Title = deviceTitle[idx].Replace("\"","");
+                        //serialControlModel.Title = deviceTitle[idx].Replace("\"","");
+                        serialControlModel.Title = GaugeLimitDatas[idx].Name;
                         idx++;
                     }
                     serialControlModel.Value = 0;
-                    serialControlModel.ConditionMin = 0;
-                    serialControlModel.ConditionMax = 100;
-                    _SerialControlValues.Add(serialControlModel);
+                    serialControlModel.ConditionMin = GaugeLimitDatas[idx].Low;
+                    serialControlModel.ConditionMax = GaugeLimitDatas[idx].High;
+                    _SerialControlValues.Add(serialControlModel);//GaugeLimitDatas
                 }
 
                 SerialControlService.IsDebug = false;
@@ -979,7 +980,16 @@ namespace SimpleSuperBIN_472.ViewModel
                                 foreach (var cell in _SerialControlIDs)
                                 {
                                     if (IsSerialControlOpend)
-                                        SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
+                                    {
+                                        if (cell > 8)
+                                        {
+                                            SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4, 2);
+                                        }
+                                        else
+                                        {
+                                            SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
+                                        }
+                                    }
                                 }
                             }
                             else
@@ -1608,16 +1618,28 @@ namespace SimpleSuperBIN_472.ViewModel
                 int id = e[0];
                 if (id < _SerialControlIDs.Min() || id > _SerialControlIDs.Max() || id < 1) return;
                 List<double> valueList = new List<double>();
-                // 依據 Modbus RTU 格式，資料區段從第3個byte開始，長度為 dataBytes[2]（ByteCount）
-                int byteCount = e[2];
-                for (int i = 0; i + 1 < byteCount; i += 2)
+                if (id > 8)
                 {
-                    int dataIndex = 3 + i;
-                    ushort raw = (ushort)((e[dataIndex] << 8) | e[dataIndex + 1]);
-                    double value = raw / 10.0; // Omron E5DC-8: 10倍縮放
-                    valueList.Add(value);
+                    for (int i = 0; i + 1 < 2; i += 2)
+                    {
+                        int dataIndex = 3 + i;
+                        ushort raw = (ushort)((e[dataIndex] << 8) | e[dataIndex + 1]);
+                        double value = raw / 10.0; // Omron E5DC-8: 10倍縮放
+                        valueList.Add(value);
+                    }
                 }
-
+                else
+                {
+                    // 依據 Modbus RTU 格式，資料區段從第3個byte開始，長度為 dataBytes[2]（ByteCount）
+                    int byteCount = e[2];
+                    for (int i = 0; i + 1 < byteCount; i += 2)
+                    {
+                        int dataIndex = 3 + i;
+                        ushort raw = (ushort)((e[dataIndex] << 8) | e[dataIndex + 1]);
+                        double value = raw / 10.0; // Omron E5DC-8: 10倍縮放
+                        valueList.Add(value);
+                    }
+                }
                 string floatStr = $" < RTU [{id}] = {valueList[1]}";
                 SerialControlValues[id - 1].Value = valueList[1];
             }
