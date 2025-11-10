@@ -56,17 +56,20 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
             set { TowerStates[1] = value; OnPropertyChanged(nameof(CurrentState)); }
         }
 
-
         private bool _isRedLightOn;
         public bool IsRedLightOn
         {
             get => _isRedLightOn;
             set
-            { 
-                _isRedLightOn = value;
-                _Messenger?.Send(new LogMessage(LogSource.UI, "紅燈", "狀態改變", value.ToString()));
-                OnPropertyChanged(nameof(IsRedLightOn)); 
-                UpdateRedBlink(); 
+            {
+                bool oldVal = _isRedLightOn;
+                if (_isRedLightOn != value)
+                {
+                    _isRedLightOn = value;
+                    _Messenger?.Send(new LogMessage(LogSource.UI, "紅燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
+                    OnPropertyChanged(nameof(IsRedLightOn));
+                    UpdateRedBlink();
+                }
             }
         }
 
@@ -74,12 +77,16 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
         public bool IsYellowLightOn
         {
             get => _isYellowLightOn;
-            set 
-            { 
-                _isYellowLightOn = value;
-                _Messenger?.Send(new LogMessage(LogSource.UI, "黃燈", "狀態改變", value.ToString())); 
-                OnPropertyChanged(nameof(IsYellowLightOn)); 
-                UpdateYellowBlink();
+            set
+            {
+                bool oldVal = _isYellowLightOn;
+                if (_isYellowLightOn != value)
+                {
+                    _isYellowLightOn = value;
+                    _Messenger?.Send(new LogMessage(LogSource.UI, "黃燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
+                    OnPropertyChanged(nameof(IsYellowLightOn));
+                    UpdateYellowBlink();
+                }
             }
         }
 
@@ -87,11 +94,15 @@ namespace SimpleSuperBIN_472.ViewModel.ControlModel
         public bool IsGreenLightOn
         {
             get => _isGreenLightOn;
-            set 
+            set
             {
-                _isGreenLightOn = value;
-                _Messenger?.Send(new LogMessage(LogSource.UI, "綠燈", "狀態改變", value.ToString())); 
-                OnPropertyChanged(nameof(IsGreenLightOn)); UpdateGreenBlink(); 
+                bool oldVal = _isGreenLightOn;
+                if (_isGreenLightOn != value)
+                {
+                    _isGreenLightOn = value;
+                    _Messenger?.Send(new LogMessage(LogSource.UI, "綠燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
+                    OnPropertyChanged(nameof(IsGreenLightOn)); UpdateGreenBlink();
+                }
             }
         }
 

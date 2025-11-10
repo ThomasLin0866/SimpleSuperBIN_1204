@@ -737,6 +737,9 @@ namespace SimpleSuperBIN_472.ViewModel
 
             //CIniFile DIOFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\IOCard.ini");
             DIPorts = new ObservableCollection<DioSettingModel>();
+            DOPorts = new ObservableCollection<DioSettingModel>();
+            DIOFlags = new ObservableCollection<DioSettingModel>();
+
             for (int i = 0; i < 32; i++)
             {
                 int DIIndex = i;
