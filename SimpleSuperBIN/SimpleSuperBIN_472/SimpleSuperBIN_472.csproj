@@ -124,6 +124,7 @@
     <Compile Include="ViewModel\CanvasPageModel.cs" />
     <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
+    <Compile Include="ViewModel\DataBaseWindowViewModel.cs" />
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
@@ -148,6 +149,9 @@
     </Compile>
     <Compile Include="View\UserControls\SteeringWheelPanel.xaml.cs">
       <DependentUpon>SteeringWheelPanel.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="View\DataBaseWindow.xaml.cs">
+      <DependentUpon>DataBaseWindow.xaml</DependentUpon>
     </Compile>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -196,6 +200,10 @@
     <Page Include="View\UserControls\SteeringWheelPanel.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\DataBaseWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
   <ItemGroup>

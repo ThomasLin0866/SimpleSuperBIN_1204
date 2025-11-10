@@ -6,6 +6,7 @@ using OxyPlot.Axes;
 using OxyPlot.Series;
 using SimpleSuperBIN_472.FlowControl;
 using SimpleSuperBIN_472.Model;
+using SimpleSuperBIN_472.View;
 using SimpleSuperBIN_472.View.Pages;
 using SimpleSuperBIN_472.ViewModel.ControlModel;
 using SimpleSuperBIN_DLL.Enum;
@@ -1149,7 +1150,7 @@ namespace SimpleSuperBIN_472.ViewModel
                                 Head_extension = !reader.IsDBNull(idxHead_extension) ? reader.GetDouble(idxHead_extension) : 0,
                                 Tail_extension = !reader.IsDBNull(idxTail_extension) ? reader.GetDouble(idxTail_extension) : 0,
                                 Defocus = !reader.IsDBNull(idxDefocus) ? reader.GetDouble(idxDefocus) : 0,
-                                Direction = !reader.IsDBNull(idxDirection) ? reader.GetDouble(idxDirection) : 0,
+                                Direction = !reader.IsDBNull(idxDirection) ? reader.GetInt32(idxDirection) : 0,
                                 Width_num = !reader.IsDBNull(idxWidth_num) ? reader.GetDouble(idxWidth_num) : 0,
                                 Width_offset = !reader.IsDBNull(idxWidth_offset) ? reader.GetDouble(idxWidth_offset) : 0
                             };
@@ -1186,7 +1187,7 @@ namespace SimpleSuperBIN_472.ViewModel
                                 Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
                                 LaserPower = !reader.IsDBNull(idxLaserPower) ? reader.GetDouble(idxLaserPower) : 0,
                                 LaserRepetitionRate = !reader.IsDBNull(idxLaserRepetitionRate) ? reader.GetDouble(idxLaserRepetitionRate) : 0,
-                                LaserPulseDuration = !reader.IsDBNull(idxLaserPulseDuration) ? reader.GetString(idxLaserPulseDuration) : "",
+                                LaserPulseDuration = !reader.IsDBNull(idxLaserPulseDuration) ? reader.GetDouble(idxLaserPulseDuration) : 0,
                                 LaserTriggerType = !reader.IsDBNull(idxLaserTriggerType) ? reader.GetInt32(idxLaserTriggerType) : 0,
                                 LaserBurstType = !reader.IsDBNull(idxLaserBurstType) ? reader.GetString(idxLaserBurstType) : "",
                                 LaserBurstCount = !reader.IsDBNull(idxLaserBurstCount) ? reader.GetInt32(idxLaserBurstCount) : 0,
@@ -2318,7 +2319,30 @@ namespace SimpleSuperBIN_472.ViewModel
                 case PageEnum.Process:
                     break;
                 case PageEnum.DataBase:
-                    TabMainSelectedIndex = 9;
+                    var newDBWindowVM = new DataBaseWindowViewModel(_Messenger);
+                    newDBWindowVM.AccountDatas = new ObservableCollection<AccountModel>(AccountDatas);
+                    newDBWindowVM.AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>(AuthorityByUserLevelDatas);
+                    newDBWindowVM.LCIGalvoControlDatas = new ObservableCollection<LCIGalvoControlModel>(LCIGalvoControlDatas);
+                    newDBWindowVM.LaserSettingDatas = new ObservableCollection<LaserSettingModel>(LaserSettingDatas);
+                    newDBWindowVM.PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>(PWMeasurementDatas);
+                    newDBWindowVM.DioSettingDatas = new ObservableCollection<DioSettingModel>(DioSettingDatas);
+                    newDBWindowVM.ErrorListDatas = new ObservableCollection<ErrorListModel>(ErrorListDatas);
+                    newDBWindowVM.GaugeLimitDatas = new ObservableCollection<GaugeLimitModel>(GaugeLimitDatas);
+                    newDBWindowVM.MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>(MotionPositionsDatas);
+                    newDBWindowVM.MotionSettingDatas = new ObservableCollection<MotionSettingModel>(MotionSettingDatas);
+                    newDBWindowVM.RecipeListDatas = new ObservableCollection<RecipeListModel>(RecipeListDatas);
+                    newDBWindowVM.StatisticsDatas = new ObservableCollection<StatisticsModel>(StatisticsDatas);
+
+                    var newDBWindow = new DataBaseWindow(_Messenger, newDBWindowVM);
+                    if (newDBWindow.ShowDialog().Value)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.UI, "DataBaseWindow", "Show", "OK"));
+                    }
+                    else
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.UI, "DataBaseWindow", "Show", "Close"));
+                    }
+                    //TabMainSelectedIndex = 9;
                     break;
                 case PageEnum.Exit:
                     this.Dispose();
