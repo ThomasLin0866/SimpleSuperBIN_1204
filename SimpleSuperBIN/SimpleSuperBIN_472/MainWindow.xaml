@@ -586,7 +586,7 @@
                         <Grid Cursor="Hand">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*" Cursor="Hand"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid Grid.Column="0" Margin="8 4">
@@ -698,13 +698,36 @@
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Text="位置名稱" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
                                                             <TextBlock Text="Axis X(mm)" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
                                                             <TextBlock Text="Axis Y(mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
                                                             <TextBlock Text="Axis Z(mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
+                                                            <TextBlock Text="Type" Grid.Column="4" Margin="2" HorizontalAlignment="Left"/>
                                                         </Grid>
-                                                        <ItemsControl ItemsSource="{Binding MotionPositionData}" Grid.Row="1"
+                                                        <ListBox Grid.Row="1" Background="Transparent" 
+                                                                 ItemsSource="{Binding MotionPositionsDatas}" SelectedItem="{Binding SelectedMotionPosition}">
+                                                            <ListBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="3*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Type}" Grid.Column="4" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ListBox.ItemTemplate>
+                                                        </ListBox>
+                                                        <ItemsControl ItemsSource="{Binding MotionPositionData}" Grid.Row="1" Visibility="Collapsed"
                                                                  Background="Transparent">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
@@ -726,21 +749,24 @@
                                                     </Grid>
                                                 </GroupBox>
                                                 <StackPanel Grid.Column="2" Margin="2">
-                                                    <RadioButton Command="{Binding EngStageGoCommand}"
-                                                         CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                         CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.GO}"
                                                          Content="GO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                                    <RadioButton Command="{Binding }"
-                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                        CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Set}"
                                                         Content="Set" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                                    <RadioButton Command="{Binding }"
-                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                        CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Save}"
                                                         Content="Save" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                                    <RadioButton Command="{Binding }"
-                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                        CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Renew}"
                                                         Content="Renew" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                                    <RadioButton Command="{Binding }"
-                                                        CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}" IsEnabled="False"
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                        CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Delete}" IsEnabled="{Binding IsEngStageSubPageDeleteEnabled}"
                                                         Content="Delete" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <RadioButton Command="{Binding EngStagePointCommand}"
+                                                        CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Add}" IsEnabled="{Binding IsEngStageSubPageDeleteEnabled}"
+                                                        Content="Add" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
@@ -1175,6 +1201,7 @@
                                 <StackPanel>
                                     <CheckBox Content="CCD Preview" IsChecked="False" Margin="8 4"/>
                                     <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
+                                    <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
                                     <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardVM}"/>
                                 </StackPanel>
                             </Grid>

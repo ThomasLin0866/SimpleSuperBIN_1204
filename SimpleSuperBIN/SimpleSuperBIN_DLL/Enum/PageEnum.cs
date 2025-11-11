@@ -83,4 +83,30 @@ namespace SimpleSuperBIN_DLL.Enum
             throw new NotImplementedException();
         }
     }
+
+    public enum EngStageSubPageEnum
+    {
+        Add,
+        Delete,
+        GO,
+        Renew,
+        Save,
+        Set,
+        Total = 6
+    }
+
+    public class EngStageSubPageToBoolConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value != null && value.ToString() == parameter.ToString();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if ((bool)value)
+                return System.Enum.Parse(typeof(EngStageSubPageEnum), parameter.ToString());
+            return Binding.DoNothing;
+        }
+    }
 }

@@ -871,14 +871,6 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 if (null != SelectedMotionPosition && null != MotionDashboardVM && MotionDashboardVM.IsConnected)
                 {
-                    //var Parameters = new Dictionary<string, string>()
-                    //    {
-                    //        {"Axis","X" },
-                    //        { "Position", SelectedMotionPosition.PositionX.ToString("0.000") }
-                    //    };
-                    //var moveToPointmsg = new MotionTaskCommandMessage(nameof(EngStageGoCommand),
-                    //                                                  MotionTaskCommand.MoveTo_Position,
-                    //                                                  Parameters);
                     var Parameters = new Dictionary<string, string>()
                         {
                             { "PositionX", SelectedMotionPosition.Position_x.ToString("0.000") },
@@ -890,6 +882,120 @@ namespace SimpleSuperBIN_472.ViewModel
                                                                       MotionTaskCommand.MoveTo_Position_Axes,
                                                                       Parameters);
                     _Messenger.Send(moveToPointmsg);
+                }
+            });
+
+
+            EngStagePointCommand = new RelayCommand(_ =>
+            {
+                if (_ is EngStageSubPageEnum flag)
+                {
+                    if (null != SelectedMotionPosition && null != MotionDashboardVM && MotionDashboardVM.IsConnected)
+                    {
+                        switch (flag)
+                        {
+                            case EngStageSubPageEnum.Add:
+                                {
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ})"));
+                                    var cell = new MotionPositionsModel()
+                                    {
+                                        Name = $"Point{MotionPositionData.Count + 1}",
+                                        Position_x = MotionDashboardVM.StagePosX,
+                                        Position_y = MotionDashboardVM.StagePosY,
+                                        Position_z = MotionDashboardVM.StagePosZ,
+                                        Type = 0
+                                    };
+                                    MotionPositionsDatas.Add(cell);
+                                    break;
+                                }
+                            case EngStageSubPageEnum.Set:
+                                {
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ})"));
+                                    SelectedMotionPosition.Position_x = MotionDashboardVM.StagePosX;
+                                    SelectedMotionPosition.Position_y = MotionDashboardVM.StagePosY;
+                                    SelectedMotionPosition.Position_z = MotionDashboardVM.StagePosZ;
+                                    break;
+                                }
+                            case EngStageSubPageEnum.GO:
+                                {
+                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
+                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
+                                    if (IsZAxisEnabled)
+                                    {
+                                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
+                                        //需新增Z軸定位停止
+                                    }
+                                    else
+                                    {
+                                    }
+                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
+                                    break;
+                                }
+                            case EngStageSubPageEnum.Save:
+                                {
+                                    // 1. 取得DB現有Name清單
+                                    List<string> dbNames = new List<string>();
+                                    using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+                                    {
+                                        connection.Open();
+                                        string sql = "SELECT Name FROM Motion_Positions";
+                                        using (var command = new SQLiteCommand(sql, connection))
+                                        using (var reader = command.ExecuteReader())
+                                        {
+                                            while (reader.Read())
+                                            {
+                                                dbNames.Add(reader.GetString(0));
+                                            }
+                                        }
+                                    }
+
+                                    // 2. 取得Memory現有Name清單
+                                    var memoryNames = MotionPositionsDatas.Select(x => x.Name).ToList();
+
+                                    // 3. Insert or Update
+                                    foreach (var model in MotionPositionsDatas)
+                                    {
+                                        if (dbNames.Contains(model.Name))
+                                        {
+                                            UpdateMotionPosition(model); // 已存在則更新
+                                        }
+                                        else
+                                        {
+                                            InsertMotionPosition(model); // 不存在則新增
+                                        }
+                                    }
+
+                                    // 4. Delete
+                                    foreach (var dbName in dbNames)
+                                    {
+                                        if (!memoryNames.Contains(dbName))
+                                        {
+                                            DeleteMotionPosition(dbName); // DB有但Memory沒有，則刪除
+                                        }
+                                    }
+
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Save", "MotionPositionsDatas已同步到資料庫"));
+                                    break;
+                                }
+                            case EngStageSubPageEnum.Renew:
+                                {
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Renew", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
+
+                                    SelectedMotionPosition = null; 
+                                    if (ReloadMotionPosition())
+                                    {
+                                    }
+                                    break;
+                                }
+                            case EngStageSubPageEnum.Delete:
+                                {
+                                    MotionPositionsDatas.Remove(SelectedMotionPosition);
+                                    SelectedMotionPosition = null;
+                                    break;
+                                }
+                        }
+                    }
                 }
             });
             //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
@@ -1482,6 +1588,134 @@ namespace SimpleSuperBIN_472.ViewModel
             }
         }
 
+        public bool ReloadMotionPosition()
+        {
+            bool rtn = true;
+            var rtnMotionPositionsModel = new List<MotionPositionsModel>();
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commantText = "SELECT * FROM Motion_Positions";
+                using (var command = new SQLiteCommand(commantText, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    int idxName = reader.GetOrdinal("Name");
+                    int idxPosition_x = reader.GetOrdinal("Position_x");
+                    int idxPosition_y = reader.GetOrdinal("Position_y");
+                    int idxPosition_z = reader.GetOrdinal("Position_z");
+                    int idxType = reader.GetOrdinal("Type");
+                    while (reader.Read())
+                    {
+                        try
+                        {
+                            var cell = new MotionPositionsModel
+                            {
+                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
+                                Position_x = !reader.IsDBNull(idxPosition_x) ? reader.GetDouble(idxPosition_x) : 0,
+                                Position_y = !reader.IsDBNull(idxPosition_y) ? reader.GetDouble(idxPosition_y) : 0,
+                                Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
+                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
+                            };
+                            rtnMotionPositionsModel.Add(cell);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Motion_Positions資料列錯誤", ex.Message, ""));
+                            rtn = false;
+                        }
+                    }
+                }
+            }
+            MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>(rtnMotionPositionsModel);
+            return rtn;
+        }
+
+        public bool UpdateMotionPosition(MotionPositionsModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"UPDATE Motion_Positions 
+                                       SET Position_x = @Position_x, 
+                                           Position_y = @Position_y, 
+                                           Position_z = @Position_z, 
+                                           Type = @Type
+                                       WHERE Name = @Name";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Position_x", model.Position_x);
+                    command.Parameters.AddWithValue("@Position_y", model.Position_y);
+                    command.Parameters.AddWithValue("@Position_z", model.Position_z);
+                    command.Parameters.AddWithValue("@Type", model.Type);
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新Motion_Positions資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool InsertMotionPosition(MotionPositionsModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"INSERT INTO Motion_Positions (Name, Position_x, Position_y, Position_z, Type) 
+                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Type)";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    command.Parameters.AddWithValue("@Position_x", model.Position_x);
+                    command.Parameters.AddWithValue("@Position_y", model.Position_y);
+                    command.Parameters.AddWithValue("@Position_z", model.Position_z);
+                    command.Parameters.AddWithValue("@Type", model.Type);
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入Motion_Positions資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool DeleteMotionPosition(string name)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"DELETE FROM Motion_Positions WHERE Name = @Name";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Name", name ?? "");
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "刪除Motion_Positions資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
         #region Fields
 
         private bool _Disposed = false;
@@ -1514,6 +1748,28 @@ namespace SimpleSuperBIN_472.ViewModel
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
         private DxfCanvasUserControlModel _SelectedDXFControl;
         private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
+
+        private bool _IsEngStageSubPageDeleteEnabled = true;
+        public bool IsEngStageSubPageDeleteEnabled
+        {
+            get => _IsEngStageSubPageDeleteEnabled;
+            set
+            {
+                _IsEngStageSubPageDeleteEnabled = value;
+                OnPropertyChanged(nameof(IsEngStageSubPageDeleteEnabled));
+            }
+        }
+
+        private bool _IsZAxisEnabled = false;
+        public bool IsZAxisEnabled
+        {
+            get => _IsZAxisEnabled;
+            set
+            {
+                _IsZAxisEnabled = value;
+                OnPropertyChanged(nameof(IsZAxisEnabled));
+            }
+        }
 
         /*
         private bool _IsFlowControlPaused = false;
@@ -1674,17 +1930,6 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _MotionPositionData = value;
                 OnPropertyChanged(nameof(MotionPositionData));
-            }
-        }
-
-        private MotionPositionsModel _SelectedMotionPosition;
-        public MotionPositionsModel SelectedMotionPosition
-        {
-            get => _SelectedMotionPosition;
-            set
-            {
-                _SelectedMotionPosition = value;
-                OnPropertyChanged(nameof(SelectedMotionPosition));
             }
         }
 
@@ -1910,6 +2155,17 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _SelectedPWMeasurement = value;
                 OnPropertyChanged(nameof(SelectedPWMeasurement));
+            }
+        }
+
+        private MotionPositionsModel _SelectedMotionPosition;
+        public MotionPositionsModel SelectedMotionPosition
+        {
+            get => _SelectedMotionPosition;
+            set
+            {
+                _SelectedMotionPosition = value;
+                OnPropertyChanged(nameof(SelectedMotionPosition));
             }
         }
 
@@ -2491,6 +2747,8 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand SaveDefaultCommand { get; private set; }
 
         public RelayCommand RemoteControlCommand { get; private set; }
+
+        public RelayCommand EngStagePointCommand { get; private set; }
 
         #endregion
 
