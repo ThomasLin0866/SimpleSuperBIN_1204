@@ -642,7 +642,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=2}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=6}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -1182,16 +1182,26 @@
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="360"/>
                                                     <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Grid Grid.Column="1">
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto"/>
                                                         <RowDefinition Height="*"/>
                                                     </Grid.RowDefinitions>
-                                                    <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="1" Margin="2" MinHeight="480" MinWidth="640"/>
+                                                    <Grid Grid.Row="1" Margin="2">
+                                                        <ScrollViewer HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
+                                                            <v_Vision:VisionUserControl x:Name="visionControl" DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480">
+                                                                <v_Vision:VisionUserControl.LayoutTransform>
+                                                                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
+                                                                </v_Vision:VisionUserControl.LayoutTransform>
+                                                            </v_Vision:VisionUserControl>
+                                                        </ScrollViewer>
+                                                        <!--<Viewbox Stretch="Uniform">
+                                                            <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480" MaxWidth="640"/>
+                                                        </Viewbox>-->
+                                                    </Grid>
                                                     <Grid Grid.Row="0" Margin="2">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
@@ -1437,7 +1447,6 @@
                                                         </Grid>
                                                     </GroupBox>
                                                 </Grid>
-                                                
                                             </Grid>
                                         </Border>
                                     </TabItem>

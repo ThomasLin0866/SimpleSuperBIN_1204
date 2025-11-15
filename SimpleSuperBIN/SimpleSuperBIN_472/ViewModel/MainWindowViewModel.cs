@@ -444,12 +444,14 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 if (_ is string direction)
                 {
+                    VisionControlVM.ZoomExecute(direction);
                     if (direction == "In")
                         VisionZoom *= 1.1;
                     else if (direction == "Out")
                         VisionZoom /= 1.1;
                     else if (direction == "Fit")
                         VisionZoom = 1;
+                    VisionZoom = VisionControlVM.Zoom;
                 }
             });
             VisionSaveCommand = new RelayCommand(_ =>
@@ -887,7 +889,6 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
             });
 
-
             EngStagePointCommand = new RelayCommand(_ =>
             {
                 if (_ is EngStageSubPageEnum flag)
@@ -1072,8 +1073,9 @@ RET
                 }
             });
 
-            Mapping2D_MapStartCommand = new RelayCommand(_ =>
+            Mapping2D_MapStartCommand = new RelayCommand(async _ =>
             {
+                VisionControlVM.StartAcquisition();
                 if (_AcsControllerService.IsConnected)
                 {
                     _MappingModel = new MappingModel(_AcsControllerService, _Messenger);
@@ -1089,7 +1091,7 @@ RET
                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartY));
                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                     Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
-                    HaltMapping2DProcess = true; while (HaltMapping2DProcess) { Thread.Sleep(100); }
+                    HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
                     Mapping2D_StartX = MotionDashboardVM.StagePosX;
                     Mapping2D_StartY = MotionDashboardVM.StagePosY;
@@ -1111,7 +1113,7 @@ RET
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                             Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
-                            HaltMapping2DProcess = true; while (HaltMapping2DProcess) { Thread.Sleep(100); }
+                            HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
                             var deltaX = MotionDashboardVM.StagePosX - x;
                             var deltaY = MotionDashboardVM.StagePosY - y;
                             _MappingModel.Delta_X_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaX;
@@ -1123,7 +1125,7 @@ RET
                     }
                     _MappingModel.WriteMapZoneToACS(out string msg);
                 }
-            });
+            }, o => Mapping2D_MapStart_Act_CanAbort);
 
             Mapping2D_MapStart_Act = new RelayCommand(param =>
             {
