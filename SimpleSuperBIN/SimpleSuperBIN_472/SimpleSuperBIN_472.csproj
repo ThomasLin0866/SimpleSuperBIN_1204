@@ -129,6 +129,7 @@
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
     <Compile Include="ViewModel\RecipeManagePageModel.cs" />
+    <Compile Include="ViewModel\StatusAlertWindowViewModel.cs" />
     <Compile Include="View\Pages\CameraPage.xaml.cs">
       <DependentUpon>CameraPage.xaml</DependentUpon>
     </Compile>

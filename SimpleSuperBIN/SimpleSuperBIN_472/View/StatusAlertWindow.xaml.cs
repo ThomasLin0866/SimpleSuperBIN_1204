@@ -1,16 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using SimpleSuperBIN_472.ViewModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace SimpleSuperBIN_472.View
 {
@@ -19,9 +9,25 @@ namespace SimpleSuperBIN_472.View
     /// </summary>
     public partial class StatusAlertWindow : Window
     {
-        public StatusAlertWindow()
+        public StatusAlertWindow(IMessenger messenger, StatusAlertWindowViewModel statusAlertWindowViewModel)
         {
             InitializeComponent();
+            _Messenger = messenger;
+            _ViewModel = statusAlertWindowViewModel;
+            _ViewModel.CloseWindow += _ViewModel_CloseWindow;
+            this.DataContext = _ViewModel;
         }
+
+        private void _ViewModel_CloseWindow()
+        {
+            Close();
+        }
+
+        #region Fields
+
+        private readonly IMessenger _Messenger;
+        private StatusAlertWindowViewModel _ViewModel;
+
+        #endregion
     }
 }

@@ -1181,7 +1181,263 @@
                                     <TabItem ToolTip="2D Mappting">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
-                                                <TextBlock Text="2D Mapping"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid Grid.Column="1">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="*"/>
+                                                    </Grid.RowDefinitions>
+                                                    <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="1" Margin="2" MinHeight="480" MinWidth="640"/>
+                                                    <Grid Grid.Row="0" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Fit" Grid.Column="0"
+                                                                 Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
+                                                        <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="In" Grid.Column="1"
+                                                                     Content="ZoomIN" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                        <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Out" Grid.Column="2"
+                                                                 Content="ZoomOut" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                        <RadioButton Command="{Binding VisionGrabCommand}" Grid.Column="3"
+                                                                 Content="Snap" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                        <RadioButton Command="{Binding VisionLiveCommand}" Grid.Column="4"
+                                                                 Content="Live" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                        <RadioButton Command="{Binding VisionStopCommand}" Grid.Column="5"
+                                                                 Content="Stop" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                        <RadioButton Command="{Binding VisionSaveCommand}" Grid.Column="6"
+                                                                 Content="Save" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    </Grid>
+                                                </Grid>
+                                                <Grid Grid.Column="0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <GroupBox Header="2D Mapping Settings : " Grid.Row="0" Foreground="{StaticResource BrushWhite}" Margin="4">
+                                                        <Grid>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="*"/>
+                                                            </Grid.RowDefinitions>
+                                                            <Grid Grid.Row="0" Background="{StaticResource BrushBlue-3}" Margin="2">
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Grid.Row="0" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="StartX (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_StartX,FallbackValue=40.704}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="StartY (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_StartY,FallbackValue=140.340}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="2" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="PitchX (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_PitchX,FallbackValue=15}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="3" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="PitchY (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_PitchY,FallbackValue=15}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="4" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="CountX : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_CountX,FallbackValue=21}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="5" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="100"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="CountY : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding Mapping2D_CountY,FallbackValue=21}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Row="1" Margin="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel Grid.Column="0">
+                                                                    <Button Command="{Binding Mapping2D_MapCloseCommand}" Content="MapClose" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" Content="MapStart" Width="120"/>
+                                                                </StackPanel>
+                                                                <Grid Grid.Column="1" Margin="4">
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
+                                                                    </Grid.RowDefinitions>
+                                                                    <Grid Grid.Row="0">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="Row : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                        <TextBlock Text="{Binding Mapping2D_Current_Row,FallbackValue=0}" Grid.Column="1" Margin="4"/>
+                                                                    </Grid>
+                                                                    <Grid Grid.Row="1">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="Col : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                        <TextBlock Text="{Binding Mapping2D_Current_Col,FallbackValue=0}" Grid.Column="1" Margin="4"/>
+                                                                    </Grid>
+                                                                    <Grid Grid.Row="2" Height="40">
+                                                                        <TextBlock Text="{Binding Mapping2D_Current_Msg}" HorizontalAlignment="Left" Margin="4" TextWrapping="Wrap"/>
+                                                                    </Grid>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Row="2" Margin="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <RadioButton Command="{Binding Mapping2D_MapStart_Act}" CommandParameter="Previous" Grid.Column="0" Content="Previous" Style="{StaticResource RadioButtonStyle}" IsEnabled="{Binding Mapping2D_MapStart_Act_CanPre}"/>
+                                                                <RadioButton Command="{Binding Mapping2D_MapStart_Act}" CommandParameter="Abort" Grid.Column="1" Content="Abort" Style="{StaticResource RadioButtonStyle}" IsEnabled="{Binding Mapping2D_MapStart_Act_CanAbort}"/>
+                                                                <RadioButton Command="{Binding Mapping2D_MapStart_Act}" CommandParameter="Next" Grid.Column="2" Content="Next" Style="{StaticResource RadioButtonStyle}" IsEnabled="{Binding Mapping2D_MapStart_Act_CanNext}"/>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </GroupBox>
+                                                    <GroupBox Header="PFC Settings : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" Margin="4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+                                                            <Grid Grid.Row="0" Grid.Column="0" Margin="2" Grid.ColumnSpan="2">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="105"/>
+                                                                    <ColumnDefinition Width="*" MinWidth="100"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="PFC Setting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
+                                                                <ComboBox ItemsSource="{Binding PWMeasurementDatas}" DisplayMemberPath="Name"
+                                                                          SelectedItem="{Binding SelectedPWMeasurement}" Grid.Column="1" Margin="2"/>
+                                                            </Grid>
+                                                            <Grid Grid.Column="0" Grid.Row="1" Background="{StaticResource BrushBlue-3}" Margin="2">
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                    <RowDefinition Height="Auto"/>
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Grid.Row="0" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Range Start (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.StartPW,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Range End (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.EndPW,FallbackValue=0.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="2" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Incremental Power (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.IncrementalPW,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="3" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Emitted Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.EmittedTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="4" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Measure Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.MeasurementTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="5" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Power Limits (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.PWLimits,FallbackValue=1.000}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="6" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="60"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Cooling Time (ms) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <TextBox Text="{Binding SelectedPWMeasurement.CoolingTime,FallbackValue=100}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                            </Grid>
+                                                            <Grid Grid.Column="1" Grid.Row="1" Margin="2">
+                                                                <StackPanel>
+                                                                    <Button Command="{Binding SetToChuckCommand}" Content="SAVE" Width="120"/>
+                                                                    <Button Command="{Binding SaveDefaultCommand}" Content="SAVE AS" Width="120"/>
+                                                                    <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </GroupBox>
+                                                </Grid>
+                                                
                                             </Grid>
                                         </Border>
                                     </TabItem>
@@ -1457,7 +1713,7 @@
                                             <Button Command="{Binding SaveDefaultCommand}" Content="NEW" Width="100"/>
                                             <Button Command="{Binding AddToChuckCommand}" Content="Save" Width="100"/>
                                             <Button Command="{Binding AddToChuckCommand}" Content="Load" Width="100"/>
-                                            <Button Command="{Binding AddToChuckCommand}" Content="Delete" Width="100"/>
+                                            <Button Command="{Binding AddToChuckCommand}" Content="Delete" Width="100" Cursor="Hand"/>
                                         </StackPanel>
                                     </Grid>
                                     <Grid Grid.Row="3">

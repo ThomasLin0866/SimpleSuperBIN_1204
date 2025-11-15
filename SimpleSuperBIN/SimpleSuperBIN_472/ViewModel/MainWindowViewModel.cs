@@ -16,6 +16,7 @@ using System.Collections.ObjectModel;
 using System.Data;
 using System.Data.SQLite;
 using System.Drawing.Printing;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection.Emit;
@@ -23,6 +24,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -999,6 +1001,162 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
             });
             //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
+
+            Mapping2D_MapCloseCommand = new RelayCommand(_ =>
+            {
+                if (_AcsControllerService.IsConnected)
+                {
+                    /*
+                     !!! claim variables
+int Func
+real IniPosX, IniPosY, IniVel
+int WaitTime
+
+MappingSizeX = 21
+MappingSizeY = 21
+!!! set variables
+Func = 1				! 0: close 2d map ; 1: open 2d map
+IniPosX = 35.6962  			! x position out of map zone
+IniPosY = 135.3668  			! y position out of map zone
+IniVel = 10					! move velocity (mm/s)
+WaitTime = 500				! stage stop inpos waitting time (ms)
+
+
+!!! start buffer
+enable (0,2)								! enable axes 0 and 1
+ptp/ve (0,2), IniPosX, IniPosY, IniVel		! move to pos out of map zone
+wait WaitTime
+
+if Func = 0
+	call MapClose
+else
+	call MapOpen
+end
+
+disp "done"
+STOP
+
+
+! Func = 0: close 2d map
+MapClose:
+	disp "close"
+	
+	ERRORMAPOFF 0, MapZone_0
+	ERRORMAPOFF 2, MapZone_0
+	
+	ERRORMAPOFF 0, MapZone_1
+	ERRORMAPOFF 2, MapZone_1
+RET
+
+! Func = 1: open 2d map
+MapOpen:
+	disp "open"
+	
+	int CorrAx_X = 0
+	int CorrAx_Y = 2
+	int MapZone0_RefAx_0 = 0		! x index at zone 0
+	int MapZone0_RefAx_1 = 2		! y index at zone 0
+	int MapZone1_RefAx_0 = 0		! x index at zone 1
+	int MapZone1_RefAx_1 = 2		! y index at zone 1
+	
+	! Zone 0 Axis X Mapping
+	ERRORMAPN2D/a (CorrAx_X,0), MapZone_0, MapZone0_RefAx0_Poses_, MapZone0_RefAx1_Poses_, MapZone0_CorrectionTable_, MapZone0_RefAx_0, MapZone0_RefAx_1
+	ERRORMAPON CorrAx_X, MapZone_0
+	
+	! Zone 1 Axis Y Mapping
+	ERRORMAPN2D/a (CorrAx_Y,0), MapZone_1, MapZone1_RefAx0_Poses_, MapZone1_RefAx1_Poses_, MapZone1_CorrectionTable_, MapZone1_RefAx_0, MapZone1_RefAx_1
+	ERRORMAPON CorrAx_Y, MapZone_1	
+RET
+
+                     */
+                }
+            });
+
+            Mapping2D_MapStartCommand = new RelayCommand(_ =>
+            {
+                if (_AcsControllerService.IsConnected)
+                {
+                    _MappingModel = new MappingModel(_AcsControllerService, _Messenger);
+                    Mapping2D_MapStart_Act_CanAbort = true;
+                    Mapping2D_MapStart_Act_CanPre = false;
+                    Mapping2D_MapStart_Act_CanNext = true;
+
+                    Mapping2D_Current_Row = 0;
+                    Mapping2D_Current_Col = 0;
+
+                    Mapping2D_Current_Msg = $"移動到參考點 ({Mapping2D_StartX}, {Mapping2D_StartY})";
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartX));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartY));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                    Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
+                    HaltMapping2DProcess = true; while (HaltMapping2DProcess) { Thread.Sleep(100); }
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
+                    Mapping2D_StartX = MotionDashboardVM.StagePosX;
+                    Mapping2D_StartY = MotionDashboardVM.StagePosY;
+                    
+                    _MappingModel.InitialRefferencePointArray(Mapping2D_StartX, Mapping2D_StartY, Mapping2D_PitchX, Mapping2D_PitchY, Mapping2D_CountX, Mapping2D_CountY);
+                    Mapping2D_Current_Msg = $"初始化座標陣列 {Mapping2D_CountX}x{Mapping2D_CountY} 完成";
+
+                    string outputFile = $"{AppDomain.CurrentDomain.BaseDirectory}Logs\\Mapping2D_{DateTime.Now:yyyyMMdd}.csv";
+                    if (File.Exists(outputFile)) File.Delete(outputFile);
+                    File.WriteAllText(outputFile, "RefX,RefY,StageX,StageY,DeltaX,DeltaY\r\n");
+                    for (Mapping2D_Current_Row = 0; Mapping2D_Current_Row < Mapping2D_CountY; Mapping2D_Current_Row++)
+                    {
+                        for (Mapping2D_Current_Col = 0; Mapping2D_Current_Col < Mapping2D_CountX; Mapping2D_Current_Col++)
+                        {
+                            var x = _MappingModel.Ref_1D_X_PointArray[Mapping2D_Current_Col];
+                            var y = _MappingModel.Ref_1D_Y_PointArray[Mapping2D_Current_Row];
+                            Mapping2D_Current_Msg = $"移動到 ({Mapping2D_Current_Col}, {Mapping2D_Current_Row}) : ({x}, {y})";
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, x));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                            Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
+                            HaltMapping2DProcess = true; while (HaltMapping2DProcess) { Thread.Sleep(100); }
+                            var deltaX = MotionDashboardVM.StagePosX - x;
+                            var deltaY = MotionDashboardVM.StagePosY - y;
+                            _MappingModel.Delta_X_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaX;
+                            _MappingModel.Delta_Y_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaY;
+                            File.AppendAllText(outputFile, $"{x}\t{y}\t{MotionDashboardVM.StagePosX}\t{MotionDashboardVM.StagePosY}\t{deltaX}\t{deltaY}\r\n");
+                            if (!Mapping2D_MapStart_Act_CanAbort) break;
+                        }
+                        if (!Mapping2D_MapStart_Act_CanAbort) break;
+                    }
+                    _MappingModel.WriteMapZoneToACS(out string msg);
+                }
+            });
+
+            Mapping2D_MapStart_Act = new RelayCommand(param =>
+            {
+                if (param is string cmd)
+                {
+                    if (cmd == "Next")
+                    {
+                        HaltMapping2DProcess = false;
+                    }
+                    else if (cmd == "Pre")
+                    {
+                        if (Mapping2D_Current_Col > 0)
+                        {
+                            Mapping2D_Current_Col--;
+                        }
+                        else if (Mapping2D_Current_Row > 0)
+                        {
+                            Mapping2D_Current_Row--;
+                            Mapping2D_Current_Col = Mapping2D_CountX - 1;
+                        }
+                        HaltMapping2DProcess = false;
+                    }
+                    else if (cmd == "Abort")
+                    {
+                        //取消整個動作
+                        HaltMapping2DProcess = false;
+                        Mapping2D_MapStart_Act_CanAbort = false;
+                        Mapping2D_MapStart_Act_CanPre = false;
+                        Mapping2D_MapStart_Act_CanNext = false;
+                        Mapping2D_Current_Msg = $"已取消2D Mapping動作";
+                    }
+                }
+            });
         }
 
         private void InitializeVisionControls()
@@ -1910,6 +2068,140 @@ namespace SimpleSuperBIN_472.ViewModel
         #region Motion Control
 
         private AcsControllerService _AcsControllerService;
+        private MappingModel _MappingModel;
+        private double _Mapping2D_StartX = 40.704;
+        private double _Mapping2D_StartY = 140.340;
+        private double _Mapping2D_PitchX = 15;
+        private double _Mapping2D_PitchY = 15;
+        private int _Mapping2D_CountX = 21;
+        private int _Mapping2D_CountY = 21;
+        public double Mapping2D_StartX
+        {
+            get => _Mapping2D_StartX;
+            set
+            {
+                _Mapping2D_StartX = value;
+                OnPropertyChanged(nameof(Mapping2D_StartX));
+            }
+        }
+        public double Mapping2D_StartY
+        {
+            get => _Mapping2D_StartY;
+            set
+            {
+                _Mapping2D_StartY = value;
+                OnPropertyChanged(nameof(Mapping2D_StartY));
+            }
+        }
+        public double Mapping2D_PitchX
+        {
+            get => _Mapping2D_PitchX;
+            set
+            {
+                _Mapping2D_PitchX = value;
+                OnPropertyChanged(nameof(Mapping2D_PitchX));
+            }
+        }
+        public double Mapping2D_PitchY
+        {
+            get => _Mapping2D_PitchY;
+            set
+            {
+                _Mapping2D_PitchY = value;
+                OnPropertyChanged(nameof(Mapping2D_PitchY));
+            }
+        }
+        public int Mapping2D_CountX
+        {
+            get => _Mapping2D_CountX;
+            set
+            {
+                _Mapping2D_CountX = value;
+                OnPropertyChanged(nameof(Mapping2D_CountX));
+            }
+        }
+        public int Mapping2D_CountY
+        {
+            get => _Mapping2D_CountY;
+            set
+            {
+                _Mapping2D_CountY = value;
+                OnPropertyChanged(nameof(Mapping2D_CountY));
+            }
+        }
+
+        private int _Mapping2D_Current_Row = 0;
+        private int _Mapping2D_Current_Col = 0;
+        public int Mapping2D_Current_Row
+        {
+            get => _Mapping2D_Current_Row;
+            set
+            {
+                _Mapping2D_Current_Row = value;
+                OnPropertyChanged(nameof(Mapping2D_Current_Row));
+            }
+        }
+        public int Mapping2D_Current_Col
+        {
+            get => _Mapping2D_Current_Col;
+            set
+            {
+                _Mapping2D_Current_Col = value;
+                OnPropertyChanged(nameof(Mapping2D_Current_Col));
+            }
+        }
+
+        private bool _Mapping2D_MapStart_Act_CanPre = false;
+        private bool _Mapping2D_MapStart_Act_CanAbort = false;
+        private bool _Mapping2D_MapStart_Act_CanNext = false;
+        private bool _HaltMapping2DProcess = false;
+        public bool Mapping2D_MapStart_Act_CanPre
+        {
+            get => _Mapping2D_MapStart_Act_CanPre;
+            set
+            {
+                _Mapping2D_MapStart_Act_CanPre = value;
+                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanPre));
+            }
+        }
+        public bool Mapping2D_MapStart_Act_CanAbort
+        {
+            get => _Mapping2D_MapStart_Act_CanAbort;
+            set
+            {
+                _Mapping2D_MapStart_Act_CanAbort = value;
+                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanAbort));
+            }
+        }
+        public bool Mapping2D_MapStart_Act_CanNext
+        {
+            get => _Mapping2D_MapStart_Act_CanNext;
+            set
+            {
+                _Mapping2D_MapStart_Act_CanNext = value;
+                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanNext));
+            }
+        }
+        public bool HaltMapping2DProcess
+        {
+            get => _HaltMapping2DProcess;
+            set
+            {
+                _HaltMapping2DProcess = value;
+                OnPropertyChanged(nameof(HaltMapping2DProcess));
+            }
+        }
+
+        private string _Mapping2D_Current_Msg = "";
+        public string Mapping2D_Current_Msg
+        {
+            get => _Mapping2D_Current_Msg;
+            set
+            {
+                _Mapping2D_Current_Msg = value;
+                OnPropertyChanged(nameof(Mapping2D_Current_Msg));
+            }
+        }
 
         private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
         public ObservableCollection<MotionSettingModel> MotionStatus
@@ -2749,6 +3041,10 @@ namespace SimpleSuperBIN_472.ViewModel
         public RelayCommand RemoteControlCommand { get; private set; }
 
         public RelayCommand EngStagePointCommand { get; private set; }
+
+        public RelayCommand Mapping2D_MapCloseCommand { get; private set; }
+        public RelayCommand Mapping2D_MapStartCommand { get; private set; }
+        public RelayCommand Mapping2D_MapStart_Act { get; private set; }
 
         #endregion
 
