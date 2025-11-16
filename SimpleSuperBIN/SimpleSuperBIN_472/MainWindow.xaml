@@ -1305,8 +1305,10 @@
                                                                     <ColumnDefinition Width="*"/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <StackPanel Grid.Column="0">
-                                                                    <Button Command="{Binding Mapping2D_MapCloseCommand}" Content="MapClose" Width="120"/>
-                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" Content="MapStart" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapFuncCommand}" CommandParameter="Close" Content="MapClose" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" CommandParameter="Write"  Content="MapStart" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapFuncCommand}" CommandParameter="Open" Content="MapOpen" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" CommandParameter="Check" Content="MapStart" Width="120"/>
                                                                 </StackPanel>
                                                                 <Grid Grid.Column="1" Margin="4">
                                                                     <Grid.RowDefinitions>

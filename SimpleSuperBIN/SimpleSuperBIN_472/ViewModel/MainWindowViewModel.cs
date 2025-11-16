@@ -1003,81 +1003,54 @@ namespace SimpleSuperBIN_472.ViewModel
             });
             //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
 
-            Mapping2D_MapCloseCommand = new RelayCommand(_ =>
+            Mapping2D_MapFuncCommand = new RelayCommand(_ =>
             {
-                if (_AcsControllerService.IsConnected)
+                if (_AcsControllerService.IsConnected && _ is string flag)
                 {
-                    /*
-                     !!! claim variables
-int Func
-real IniPosX, IniPosY, IniVel
-int WaitTime
+                    string BufferTEXT = string.Empty;
+                    if (flag == "Close")
+                    {
+                        BufferTEXT = $@"ERRORMAPOFF 0, MapZone_0
+                                        ERRORMAPOFF 2, MapZone_0
+                                        ERRORMAPOFF 0, MapZone_1
+                                        ERRORMAPOFF 2, MapZone_1
 
-MappingSizeX = 21
-MappingSizeY = 21
-!!! set variables
-Func = 1				! 0: close 2d map ; 1: open 2d map
-IniPosX = 35.6962  			! x position out of map zone
-IniPosY = 135.3668  			! y position out of map zone
-IniVel = 10					! move velocity (mm/s)
-WaitTime = 500				! stage stop inpos waitting time (ms)
+                                        STOP";
+                    }
+                    else if (flag == "Open")
+                    {
+                        _AcsControllerService.Command($"INIPOSX = {Mapping2D_StartX}");
+                        _AcsControllerService.Command($"INIPOSY = {Mapping2D_StartY}");
+                        BufferTEXT = $@"int WaitTime = 500
+                                        enable (0,2)
+                                        ptp/ve (0,2), INIPOSX, INIPOSY, INIVEL
+                                        wait WaitTime
 
+                                        int CorrAx_X = 0
+                                        int CorrAx_Y = 2
+                                        int MapZone0_RefAx_0 = 0
+                                        int MapZone0_RefAx_1 = 2
+                                        int MapZone1_RefAx_0 = 0
+                                        int MapZone1_RefAx_1 = 2
 
-!!! start buffer
-enable (0,2)								! enable axes 0 and 1
-ptp/ve (0,2), IniPosX, IniPosY, IniVel		! move to pos out of map zone
-wait WaitTime
+                                        ERRORMAPN2D/a (CorrAx_X,0), MapZone_0, MAPZONE0_REFAX0_POSES_SPC, MAPZONE0_REFAX1_POSES_SPC, MAPZONE0_CORRECTIONTABLE_SPC, MapZone0_RefAx_0, MapZone0_RefAx_1
+                                        ERRORMAPON CorrAx_X, MapZone_0
 
-if Func = 0
-	call MapClose
-else
-	call MapOpen
-end
+                                        ERRORMAPN2D/a (CorrAx_Y,0), MapZone_1, MAPZONE1_REFAX0_POSES_SPC, MAPZONE1_REFAX1_POSES_SPC, MAPZONE1_CORRECTIONTABLE_SPC, MapZone1_RefAx_0, MapZone1_RefAx_1
+                                        ERRORMAPON CorrAx_Y, MapZone_1
 
-disp "done"
-STOP
-
-
-! Func = 0: close 2d map
-MapClose:
-	disp "close"
-	
-	ERRORMAPOFF 0, MapZone_0
-	ERRORMAPOFF 2, MapZone_0
-	
-	ERRORMAPOFF 0, MapZone_1
-	ERRORMAPOFF 2, MapZone_1
-RET
-
-! Func = 1: open 2d map
-MapOpen:
-	disp "open"
-	
-	int CorrAx_X = 0
-	int CorrAx_Y = 2
-	int MapZone0_RefAx_0 = 0		! x index at zone 0
-	int MapZone0_RefAx_1 = 2		! y index at zone 0
-	int MapZone1_RefAx_0 = 0		! x index at zone 1
-	int MapZone1_RefAx_1 = 2		! y index at zone 1
-	
-	! Zone 0 Axis X Mapping
-	ERRORMAPN2D/a (CorrAx_X,0), MapZone_0, MapZone0_RefAx0_Poses_, MapZone0_RefAx1_Poses_, MapZone0_CorrectionTable_, MapZone0_RefAx_0, MapZone0_RefAx_1
-	ERRORMAPON CorrAx_X, MapZone_0
-	
-	! Zone 1 Axis Y Mapping
-	ERRORMAPN2D/a (CorrAx_Y,0), MapZone_1, MapZone1_RefAx0_Poses_, MapZone1_RefAx1_Poses_, MapZone1_CorrectionTable_, MapZone1_RefAx_0, MapZone1_RefAx_1
-	ERRORMAPON CorrAx_Y, MapZone_1	
-RET
-
-                     */
+                                        STOP";
+                    }
+                    _AcsControllerService.WriteRunBuffer(BufferTEXT, 5);
                 }
             });
 
             Mapping2D_MapStartCommand = new RelayCommand(async _ =>
             {
                 VisionControlVM.StartAcquisition();
-                if (_AcsControllerService.IsConnected)
+                if (_AcsControllerService.IsConnected && _ is string flag)
                 {
+                    bool IsWrite = flag == "Write";
                     _MappingModel = new MappingModel(_AcsControllerService, _Messenger);
                     Mapping2D_MapStart_Act_CanAbort = true;
                     Mapping2D_MapStart_Act_CanPre = false;
@@ -1093,25 +1066,47 @@ RET
                     Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
                     HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
-                    Mapping2D_StartX = MotionDashboardVM.StagePosX;
-                    Mapping2D_StartY = MotionDashboardVM.StagePosY;
+                    if (IsWrite)
+                    {
+                        Mapping2D_StartX = MotionDashboardVM.StagePosX;
+                        Mapping2D_StartY = MotionDashboardVM.StagePosY;
+                    }
                     
                     _MappingModel.InitialRefferencePointArray(Mapping2D_StartX, Mapping2D_StartY, Mapping2D_PitchX, Mapping2D_PitchY, Mapping2D_CountX, Mapping2D_CountY);
                     Mapping2D_Current_Msg = $"初始化座標陣列 {Mapping2D_CountX}x{Mapping2D_CountY} 完成";
 
                     string outputFile = $"{AppDomain.CurrentDomain.BaseDirectory}Logs\\Mapping2D_{DateTime.Now:yyyyMMdd}.csv";
+                    if (!IsWrite)
+                    {
+                        outputFile = $"{AppDomain.CurrentDomain.BaseDirectory}Logs\\Mapping2D_Check{DateTime.Now:yyyyMMdd}.csv";
+                    }
                     if (File.Exists(outputFile)) File.Delete(outputFile);
                     File.WriteAllText(outputFile, "RefX,RefY,StageX,StageY,DeltaX,DeltaY\r\n");
+                    double x = Mapping2D_StartX;
+                    double y = Mapping2D_StartY;
                     for (Mapping2D_Current_Row = 0; Mapping2D_Current_Row < Mapping2D_CountY; Mapping2D_Current_Row++)
                     {
+                        y = _MappingModel.Ref_1D_Y_PointArray[Mapping2D_Current_Row];
+                        Mapping2D_Current_Msg = $"移動到 ({Mapping2D_Current_Col}, {Mapping2D_Current_Row}) : ({x}, {y})";
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                        if (IsWrite)
+                        {
+                            _AcsControllerService.Command($"MAPZONE0_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                            _AcsControllerService.Command($"MAPZONE1_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                        }
                         for (Mapping2D_Current_Col = 0; Mapping2D_Current_Col < Mapping2D_CountX; Mapping2D_Current_Col++)
                         {
-                            var x = _MappingModel.Ref_1D_X_PointArray[Mapping2D_Current_Col];
-                            var y = _MappingModel.Ref_1D_Y_PointArray[Mapping2D_Current_Row];
+                            x = _MappingModel.Ref_1D_X_PointArray[Mapping2D_Current_Col];
                             Mapping2D_Current_Msg = $"移動到 ({Mapping2D_Current_Col}, {Mapping2D_Current_Row}) : ({x}, {y})";
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, x));
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                            if (IsWrite)
+                            {
+                                _AcsControllerService.Command($"MAPZONE0_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                _AcsControllerService.Command($"MAPZONE1_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                            }
+
                             Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
                             HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
                             var deltaX = MotionDashboardVM.StagePosX - x;
@@ -1119,9 +1114,16 @@ RET
                             _MappingModel.Delta_X_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaX;
                             _MappingModel.Delta_Y_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaY;
                             File.AppendAllText(outputFile, $"{x}\t{y}\t{MotionDashboardVM.StagePosX}\t{MotionDashboardVM.StagePosY}\t{deltaX}\t{deltaY}\r\n");
+                            if (IsWrite)
+                            {
+                                _AcsControllerService.Command($"MAPZONE0_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {x}");
+                                _AcsControllerService.Command($"MAPZONE1_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {y}");
+                            }
                             if (!Mapping2D_MapStart_Act_CanAbort) break;
+                            await Task.Delay(100);
                         }
                         if (!Mapping2D_MapStart_Act_CanAbort) break;
+                        await Task.Delay(100);
                     }
                     _MappingModel.WriteMapZoneToACS(out string msg);
                 }
@@ -3044,7 +3046,7 @@ RET
 
         public RelayCommand EngStagePointCommand { get; private set; }
 
-        public RelayCommand Mapping2D_MapCloseCommand { get; private set; }
+        public RelayCommand Mapping2D_MapFuncCommand { get; private set; }
         public RelayCommand Mapping2D_MapStartCommand { get; private set; }
         public RelayCommand Mapping2D_MapStart_Act { get; private set; }
 
