@@ -1302,10 +1302,10 @@
                                                                     <TextBlock Text="CountY : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_CountY,FallbackValue=21}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="3" Grid.Column="1" Margin="4">
+                                                                <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="4">
                                                                     <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto"/>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Zone : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <ComboBox ItemsSource="{Binding Mapping2D_ZoneList}" SelectedIndex="{Binding Mapping2D_ZoneListSelectedIndex}" Grid.Column="1" Margin="4"/>
@@ -1320,7 +1320,7 @@
                                                                     <Button Command="{Binding Mapping2D_MapFuncCommand}" CommandParameter="Close" Content="MapClose" Width="120"/>
                                                                     <Button Command="{Binding Mapping2D_MapStartCommand}" CommandParameter="Write"  Content="MapStart" Width="120"/>
                                                                     <Button Command="{Binding Mapping2D_MapFuncCommand}" CommandParameter="Open" Content="MapOpen" Width="120"/>
-                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" CommandParameter="Check" Content="MapStart" Width="120"/>
+                                                                    <Button Command="{Binding Mapping2D_MapStartCommand}" CommandParameter="Check" Content="MapCheck" Width="120"/>
                                                                 </StackPanel>
                                                                 <Grid Grid.Column="1" Margin="4">
                                                                     <Grid.RowDefinitions>
