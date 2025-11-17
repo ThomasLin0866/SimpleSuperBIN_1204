@@ -152,6 +152,14 @@ namespace SimpleSuperBIN_472.ViewModel
             };
             SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
 
+            Mapping2D_ZoneList = new ObservableCollection<string>()
+            {
+                "Null",
+                "Zone Camera - Stage",
+                "Zone Laser - Camera"
+            };
+            Mapping2D_ZoneListSelectedIndex = 0;
+
             RecipeList = new ObservableCollection<string>();
             string recipesDir = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes";
             if (System.IO.Directory.Exists(recipesDir))
@@ -1010,36 +1018,79 @@ namespace SimpleSuperBIN_472.ViewModel
                     string BufferTEXT = string.Empty;
                     if (flag == "Close")
                     {
-                        BufferTEXT = $@"ERRORMAPOFF 0, MapZone_0
-                                        ERRORMAPOFF 2, MapZone_0
-                                        ERRORMAPOFF 0, MapZone_1
-                                        ERRORMAPOFF 2, MapZone_1
+                        if (Mapping2D_ZoneListSelectedIndex == 0)
+                        {
+                        }
+                        else if (Mapping2D_ZoneListSelectedIndex == 1)
+                        {
+                            BufferTEXT = $@"ERRORMAPOFF 0, MapZone_0
+                                            ERRORMAPOFF 2, MapZone_0
+                                            ERRORMAPOFF 0, MapZone_1
+                                            ERRORMAPOFF 2, MapZone_1
 
-                                        STOP";
+                                            STOP";
+                        }
+                        else if (Mapping2D_ZoneListSelectedIndex == 2)
+                        {
+                            BufferTEXT = $@"ERRORMAPOFF 0, MapZone_2
+                                            ERRORMAPOFF 2, MapZone_2
+                                            ERRORMAPOFF 0, MapZone_3
+                                            ERRORMAPOFF 2, MapZone_3
+
+                                            STOP";
+                        }
                     }
                     else if (flag == "Open")
                     {
                         _AcsControllerService.Command($"INIPOSX = {Mapping2D_StartX}");
                         _AcsControllerService.Command($"INIPOSY = {Mapping2D_StartY}");
-                        BufferTEXT = $@"int WaitTime = 500
-                                        enable (0,2)
-                                        ptp/ve (0,2), INIPOSX, INIPOSY, INIVEL
-                                        wait WaitTime
+                        if (Mapping2D_ZoneListSelectedIndex == 0)
+                        {
+                        }
+                        else if (Mapping2D_ZoneListSelectedIndex == 1)
+                        {
+                            BufferTEXT = $@"int WaitTime = 500
+                                            enable (0,2)
+                                            ptp/ve (0,2), INIPOSX, INIPOSY, INIVEL
+                                            wait WaitTime
 
-                                        int CorrAx_X = 0
-                                        int CorrAx_Y = 2
-                                        int MapZone0_RefAx_0 = 0
-                                        int MapZone0_RefAx_1 = 2
-                                        int MapZone1_RefAx_0 = 0
-                                        int MapZone1_RefAx_1 = 2
+                                            int CorrAx_X = 0
+                                            int CorrAx_Y = 2
+                                            int MapZone0_RefAx_0 = 0
+                                            int MapZone0_RefAx_1 = 2
+                                            int MapZone1_RefAx_0 = 0
+                                            int MapZone1_RefAx_1 = 2
 
-                                        ERRORMAPN2D/a (CorrAx_X,0), MapZone_0, MAPZONE0_REFAX0_POSES_SPC, MAPZONE0_REFAX1_POSES_SPC, MAPZONE0_CORRECTIONTABLE_SPC, MapZone0_RefAx_0, MapZone0_RefAx_1
-                                        ERRORMAPON CorrAx_X, MapZone_0
+                                            ERRORMAPN2D/a (CorrAx_X,0), MapZone_0, MAPZONE0_REFAX0_POSES_SPC, MAPZONE0_REFAX1_POSES_SPC, MAPZONE0_CORRECTIONTABLE_SPC, MapZone0_RefAx_0, MapZone0_RefAx_1
+                                            ERRORMAPON CorrAx_X, MapZone_0
 
-                                        ERRORMAPN2D/a (CorrAx_Y,0), MapZone_1, MAPZONE1_REFAX0_POSES_SPC, MAPZONE1_REFAX1_POSES_SPC, MAPZONE1_CORRECTIONTABLE_SPC, MapZone1_RefAx_0, MapZone1_RefAx_1
-                                        ERRORMAPON CorrAx_Y, MapZone_1
+                                            ERRORMAPN2D/a (CorrAx_Y,0), MapZone_1, MAPZONE1_REFAX0_POSES_SPC, MAPZONE1_REFAX1_POSES_SPC, MAPZONE1_CORRECTIONTABLE_SPC, MapZone1_RefAx_0, MapZone1_RefAx_1
+                                            ERRORMAPON CorrAx_Y, MapZone_1
 
-                                        STOP";
+                                            STOP";
+                        }
+                        else if (Mapping2D_ZoneListSelectedIndex == 2)
+                        {
+                            BufferTEXT = $@"int WaitTime = 500
+                                            enable (0,2)
+                                            ptp/ve (0,2), INIPOSX, INIPOSY, INIVEL
+                                            wait WaitTime
+
+                                            int CorrAx_X = 0
+                                            int CorrAx_Y = 2
+                                            int MapZone2_RefAx_0 = 0
+                                            int MapZone2_RefAx_1 = 2
+                                            int MapZone3_RefAx_0 = 0
+                                            int MapZone3_RefAx_1 = 2
+
+                                            ERRORMAPN2D/a (CorrAx_X,0), MapZone_2, MAPZONE2_REFAX0_POSES_SPC, MAPZONE2_REFAX1_POSES_SPC, MAPZONE0_CORRECTIONTABLE_SPC, MapZone2_RefAx_0, MapZone2_RefAx_1
+                                            ERRORMAPON CorrAx_X, MapZone_2
+
+                                            ERRORMAPN2D/a (CorrAx_Y,0), MapZone_3, MAPZONE3_REFAX0_POSES_SPC, MAPZONE3_REFAX1_POSES_SPC, MAPZONE1_CORRECTIONTABLE_SPC, MapZone3_RefAx_0, MapZone3_RefAx_1
+                                            ERRORMAPON CorrAx_Y, MapZone_3
+
+                                            STOP";
+                        }
                     }
                     _AcsControllerService.WriteRunBuffer(BufferTEXT, 5);
                 }
@@ -1092,8 +1143,19 @@ namespace SimpleSuperBIN_472.ViewModel
                         _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                         if (IsWrite)
                         {
-                            _AcsControllerService.Command($"MAPZONE0_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
-                            _AcsControllerService.Command($"MAPZONE1_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                            if (Mapping2D_ZoneListSelectedIndex == 0)
+                            {
+                            }
+                            else if (Mapping2D_ZoneListSelectedIndex == 1)
+                            {
+                                _AcsControllerService.Command($"MAPZONE0_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                                _AcsControllerService.Command($"MAPZONE1_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                            }
+                            else if (Mapping2D_ZoneListSelectedIndex == 2)
+                            {
+                                _AcsControllerService.Command($"MAPZONE2_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                                _AcsControllerService.Command($"MAPZONE3_REFAX1_POSES_SPC({Mapping2D_Current_Row}) = {y}");
+                            }
                         }
                         for (Mapping2D_Current_Col = 0; Mapping2D_Current_Col < Mapping2D_CountX; Mapping2D_Current_Col++)
                         {
@@ -1103,8 +1165,19 @@ namespace SimpleSuperBIN_472.ViewModel
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                             if (IsWrite)
                             {
-                                _AcsControllerService.Command($"MAPZONE0_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
-                                _AcsControllerService.Command($"MAPZONE1_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                if (Mapping2D_ZoneListSelectedIndex == 0)
+                                {
+                                }
+                                else if (Mapping2D_ZoneListSelectedIndex == 1)
+                                {
+                                    _AcsControllerService.Command($"MAPZONE2_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                    _AcsControllerService.Command($"MAPZONE3_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                }
+                                else if (Mapping2D_ZoneListSelectedIndex == 2)
+                                {
+                                    _AcsControllerService.Command($"MAPZONE2_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                    _AcsControllerService.Command($"MAPZONE3_REFAX0_POSES_SPC({Mapping2D_Current_Col}) = {x}");
+                                }
                             }
 
                             Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
@@ -1116,8 +1189,19 @@ namespace SimpleSuperBIN_472.ViewModel
                             File.AppendAllText(outputFile, $"{x}\t{y}\t{MotionDashboardVM.StagePosX}\t{MotionDashboardVM.StagePosY}\t{deltaX}\t{deltaY}\r\n");
                             if (IsWrite)
                             {
-                                _AcsControllerService.Command($"MAPZONE0_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {x}");
-                                _AcsControllerService.Command($"MAPZONE1_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {y}");
+                                if (Mapping2D_ZoneListSelectedIndex == 0)
+                                {
+                                }
+                                else if (Mapping2D_ZoneListSelectedIndex == 1)
+                                {
+                                    _AcsControllerService.Command($"MAPZONE0_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {x}");
+                                    _AcsControllerService.Command($"MAPZONE1_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {y}");
+                                }
+                                else if (Mapping2D_ZoneListSelectedIndex == 2)
+                                {
+                                    _AcsControllerService.Command($"MAPZONE2_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {x}");
+                                    _AcsControllerService.Command($"MAPZONE3_CORRECTIONTABLE_SPC({Mapping2D_Current_Row})({Mapping2D_Current_Col}) = {y}");
+                                }
                             }
                             if (!Mapping2D_MapStart_Act_CanAbort) break;
                             await Task.Delay(100);
@@ -2131,6 +2215,28 @@ namespace SimpleSuperBIN_472.ViewModel
             {
                 _Mapping2D_CountY = value;
                 OnPropertyChanged(nameof(Mapping2D_CountY));
+            }
+        }
+
+        private ObservableCollection<string> _Mapping2D_ZoneList = new ObservableCollection<string>();
+        public ObservableCollection<string> Mapping2D_ZoneList
+        {
+            get => _Mapping2D_ZoneList;
+            set
+            {
+                _Mapping2D_ZoneList = value;
+                OnPropertyChanged(nameof(Mapping2D_ZoneList));
+            }
+        }
+
+        private int _Mapping2D_ZoneListSelectedIndex = -1;
+        public int Mapping2D_ZoneListSelectedIndex
+        {
+            get => _Mapping2D_ZoneListSelectedIndex;
+            set
+            {
+                _Mapping2D_ZoneListSelectedIndex = value;
+                OnPropertyChanged(nameof(Mapping2D_ZoneListSelectedIndex));
             }
         }
 

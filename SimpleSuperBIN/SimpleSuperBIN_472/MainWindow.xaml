@@ -1182,7 +1182,7 @@
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="360"/>
+                                                    <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Grid Grid.Column="1">
@@ -1250,53 +1250,65 @@
                                                                     <RowDefinition Height="Auto"/>
                                                                     <RowDefinition Height="Auto"/>
                                                                 </Grid.RowDefinitions>
-                                                                <Grid Grid.Row="0" Margin="4">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid Grid.Row="0" Grid.Column="0" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="StartX (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_StartX,FallbackValue=40.704}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="1" Margin="4">
+                                                                <Grid Grid.Row="0" Grid.Column="1" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="StartY (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_StartY,FallbackValue=140.340}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="2" Margin="4">
+                                                                <Grid Grid.Row="1" Grid.Column="0" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="PitchX (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_PitchX,FallbackValue=15}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="3" Margin="4">
+                                                                <Grid Grid.Row="1" Grid.Column="1" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="PitchY (mm) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_PitchY,FallbackValue=15}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="4" Margin="4">
+                                                                <Grid Grid.Row="2" Grid.Column="0" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="CountX : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_CountX,FallbackValue=21}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                 </Grid>
-                                                                <Grid Grid.Row="5" Margin="4">
+                                                                <Grid Grid.Row="2" Grid.Column="1" Margin="4">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="100"/>
+                                                                        <ColumnDefinition Width="80"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="CountY : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                     <TextBox Text="{Binding Mapping2D_CountY,FallbackValue=21}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                </Grid>
+                                                                <Grid Grid.Row="3" Grid.Column="1" Margin="4">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="80"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="Zone : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                    <ComboBox ItemsSource="{Binding Mapping2D_ZoneList}" SelectedIndex="{Binding Mapping2D_ZoneListSelectedIndex}" Grid.Column="1" Margin="4"/>
                                                                 </Grid>
                                                             </Grid>
                                                             <Grid Grid.Row="1" Margin="2">
