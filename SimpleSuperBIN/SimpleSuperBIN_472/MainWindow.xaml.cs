@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,7 +25,16 @@ namespace SimpleSuperBIN_472
             _ViewModel = new ViewModel.MainWindowViewModel(message, LogListDataContext);
             _ViewModel.OnDxfCanvasesUpdated -= DxfCanvasesUpdated;
             _ViewModel.OnDxfCanvasesUpdated += DxfCanvasesUpdated;
+            _ViewModel.PropertyChanged += ViewModelPropertyChanged;
             this.DataContext = _ViewModel;
+        }
+
+        private void ViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "VisionZoom")
+            {
+                _scrollCentered = false;
+            }
         }
 
         private ViewModel.MainWindowViewModel _ViewModel;
@@ -148,6 +158,26 @@ namespace SimpleSuperBIN_472
                 child = VisualTreeHelper.GetParent(child);
             }
             return child as Canvas;
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            scroll2DMappingViewer.LayoutUpdated += Scroll2DMappingViewer_LayoutUpdated;
+        }
+
+        private bool _scrollCentered = false;
+        private void Scroll2DMappingViewer_LayoutUpdated(object sender, EventArgs e)
+        {
+            if (_scrollCentered)
+                return;
+
+            if (scroll2DMappingViewer.ExtentWidth > scroll2DMappingViewer.ViewportWidth &&
+                scroll2DMappingViewer.ExtentHeight > scroll2DMappingViewer.ViewportHeight)
+            {
+                scroll2DMappingViewer.ScrollToHorizontalOffset((scroll2DMappingViewer.ExtentWidth - scroll2DMappingViewer.ViewportWidth) / 2);
+                scroll2DMappingViewer.ScrollToVerticalOffset((scroll2DMappingViewer.ExtentHeight - scroll2DMappingViewer.ViewportHeight) / 2);
+                _scrollCentered = true; // 只置中一次
+            }
         }
     }
 }

@@ -22,7 +22,7 @@
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
         Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
-        Closed="Window_Closed">
+        Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
             <BulletDecorator Cursor="Hand">
@@ -1191,7 +1191,7 @@
                                                         <RowDefinition Height="*"/>
                                                     </Grid.RowDefinitions>
                                                     <Grid Grid.Row="1" Margin="2">
-                                                        <ScrollViewer HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
+                                                        <ScrollViewer x:Name="scroll2DMappingViewer" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
                                                             <v_Vision:VisionUserControl x:Name="visionControl" DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480">
                                                                 <v_Vision:VisionUserControl.LayoutTransform>
                                                                     <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
@@ -1383,7 +1383,6 @@
                             </Grid>
                             <Grid Grid.Column="2" Margin="8 4">
                                 <StackPanel>
-                                    <CheckBox Content="CCD Preview" IsChecked="False" Margin="8 4"/>
                                     <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
                                     <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
                                     <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardVM}"/>

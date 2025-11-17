@@ -1211,7 +1211,7 @@ namespace SimpleSuperBIN_472.ViewModel
                     }
                     _MappingModel.WriteMapZoneToACS(out string msg);
                 }
-            }, o => Mapping2D_MapStart_Act_CanAbort);
+            });
 
             Mapping2D_MapStart_Act = new RelayCommand(param =>
             {
@@ -1244,7 +1244,7 @@ namespace SimpleSuperBIN_472.ViewModel
                         Mapping2D_Current_Msg = $"已取消2D Mapping動作";
                     }
                 }
-            });
+            }, o => Mapping2D_MapStart_Act_CanAbort);
         }
 
         private void InitializeVisionControls()
