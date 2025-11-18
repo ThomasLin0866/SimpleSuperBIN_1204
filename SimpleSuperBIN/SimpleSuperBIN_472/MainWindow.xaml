@@ -245,7 +245,7 @@
         </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
-        
+
         <Style x:Key="CheckBoxCircleStyle" TargetType="CheckBox">
             <Setter Property="Template">
                 <Setter.Value>
@@ -1188,10 +1188,11 @@
                                                 <Grid Grid.Column="1">
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
                                                         <RowDefinition Height="*"/>
                                                     </Grid.RowDefinitions>
                                                     <Grid Grid.Row="1" Margin="2">
-                                                        <ScrollViewer x:Name="scroll2DMappingViewer" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
+                                                        <ScrollViewer x:Name="scroll2DMappingViewer" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible" MaxHeight="720">
                                                             <v_Vision:VisionUserControl x:Name="visionControl" DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480">
                                                                 <v_Vision:VisionUserControl.LayoutTransform>
                                                                     <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
