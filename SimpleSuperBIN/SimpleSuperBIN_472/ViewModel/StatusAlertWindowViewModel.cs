@@ -3,7 +3,7 @@ using System;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class StatusAlertWindowViewModel : NotifyObjectBase
     {

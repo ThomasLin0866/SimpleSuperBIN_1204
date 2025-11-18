@@ -1,7 +1,7 @@
 ﻿using System.Windows.Controls;
-using SimpleSuperBIN_472.ViewModel.ControlModel;
+using SimpleSuperbIN_472.ViewModel.ControlModel;
 
-namespace SimpleSuperBIN_472.View.UserControls
+namespace SimpleSuperbIN_472.View.UserControls
 {
     /// <summary>
     /// ClockControlPanel.xaml 的互動邏輯

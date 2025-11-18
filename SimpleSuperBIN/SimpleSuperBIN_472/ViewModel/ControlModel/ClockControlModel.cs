@@ -3,7 +3,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel.ControlModel
+namespace SimpleSuperbIN_472.ViewModel.ControlModel
 {
     public partial class ClockControlModel : NotifyObjectBase, IDisposable
     {

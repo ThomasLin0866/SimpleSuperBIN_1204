@@ -1,7 +1,7 @@
 ﻿using System;
 using Win_IOController_DLL.Event;
 
-namespace SimpleSuperBIN_472.Event
+namespace SimpleSuperbIN_472.Event
 {
     public class IOMessage
     {

@@ -1,5 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using SimpleSuperBIN_472.Model;
+using SimpleSuperbIN_472.Model;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -13,7 +13,7 @@ using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model.SQLite;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class RecipeManagePageModel : NotifyObjectBase
     {

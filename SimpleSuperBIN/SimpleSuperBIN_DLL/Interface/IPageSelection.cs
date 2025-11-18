@@ -1,6 +1,6 @@
-﻿using SimpleSuperBIN_DLL.Enum;
+﻿using SimpleSuperbIN_DLL.Enum;
 
-namespace SimpleSuperBIN_DLL.Interface
+namespace SimpleSuperbIN_DLL.Interface
 {
     public interface IPageSelection
     {

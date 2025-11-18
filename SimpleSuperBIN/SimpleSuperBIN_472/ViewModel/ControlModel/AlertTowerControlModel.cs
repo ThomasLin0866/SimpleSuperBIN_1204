@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel.ControlModel
+namespace SimpleSuperbIN_472.ViewModel.ControlModel
 {
     public class AlertTowerState
     {

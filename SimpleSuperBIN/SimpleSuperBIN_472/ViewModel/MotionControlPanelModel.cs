@@ -15,7 +15,7 @@ using Win_SuperBBase_DLL.Model.Config;
 using System.Collections.ObjectModel;
 using Win_VisionControl_DLL.Model;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class MotionControlPanelModel : NotifyObjectBase, IRecipient<AxisEventData>, IRecipient<AxisData>
     {

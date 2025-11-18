@@ -9,7 +9,7 @@ using System.Windows.Media;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_SuperBBase_472.ViewModel;
 
-namespace SimpleSuperBIN_472
+namespace SimpleSuperbIN_472
 {
     /// <summary>
     /// MainWindow.xaml 的互動邏輯

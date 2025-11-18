@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using Win_SuperBBase_DLL.Model;
 
-namespace SimpleSuperBIN_472.Model
+namespace SimpleSuperbIN_472.Model
 {
     public enum LaserControlType : int
     {

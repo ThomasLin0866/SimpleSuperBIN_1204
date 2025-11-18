@@ -4,7 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace SimpleSuperBIN_472.Framework
+namespace SimpleSuperbIN_472.Framework
 {
     [TemplatePart(Name = "PART_Back", Type = typeof(Rectangle))]
     [TemplatePart(Name = "PART_Dot", Type = typeof(Ellipse))]

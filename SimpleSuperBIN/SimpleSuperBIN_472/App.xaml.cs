@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 
-namespace SimpleSuperBIN_472
+namespace SimpleSuperbIN_472
 {
     /// <summary>
     /// App.xaml 的互動邏輯

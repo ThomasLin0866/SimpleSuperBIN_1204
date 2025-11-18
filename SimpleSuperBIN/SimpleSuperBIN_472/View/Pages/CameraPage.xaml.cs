@@ -15,7 +15,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using Win_VisionControl_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.View.Pages
+namespace SimpleSuperbIN_472.View.Pages
 {
     /// <summary>
     /// CameraPage.xaml 的互動邏輯

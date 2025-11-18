@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace SimpleSuperBIN_472.View.UserControls
+namespace SimpleSuperbIN_472.View.UserControls
 {
     /// <summary>
     /// SteeringWheelPanel.xaml 的互動邏輯

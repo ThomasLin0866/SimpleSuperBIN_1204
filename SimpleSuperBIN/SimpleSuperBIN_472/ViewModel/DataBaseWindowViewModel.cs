@@ -5,7 +5,7 @@ using Win_SuperBBase_DLL.Model.SQLite;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_SuperBBase_DLL.Helpers;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class DataBaseWindowViewModel : NotifyObjectBase
     {

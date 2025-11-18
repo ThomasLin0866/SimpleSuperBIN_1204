@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SimpleSuperBIN_472.Enum
+namespace SimpleSuperbIN_472.Enum
 {
     public class LaserControlEnum
     {

@@ -2,10 +2,10 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using SimpleSuperBIN_472.ViewModel;
+using SimpleSuperbIN_472.ViewModel;
 using Win_DXFConverter_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.View.Pages
+namespace SimpleSuperbIN_472.View.Pages
 {
     /// <summary>
     /// CanvasPage.xaml 的互動邏輯

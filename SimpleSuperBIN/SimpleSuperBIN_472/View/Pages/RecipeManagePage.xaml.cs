@@ -1,8 +1,8 @@
-﻿using SimpleSuperBIN_472.ViewModel;
+﻿using SimpleSuperbIN_472.ViewModel;
 using System.Windows.Controls;
 using Win_VisionControl_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.View.Pages
+namespace SimpleSuperbIN_472.View.Pages
 {
     /// <summary>
     /// RecipeManagePage.xaml 的互動邏輯

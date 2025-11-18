@@ -7,7 +7,7 @@ using Win_RemoteControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
 using Win_SuperBBase_DLL.Model;
 
-namespace SimpleSuperBIN_472.FlowControl
+namespace SimpleSuperbIN_472.FlowControl
 {
     public class TaskFlowControl
     {

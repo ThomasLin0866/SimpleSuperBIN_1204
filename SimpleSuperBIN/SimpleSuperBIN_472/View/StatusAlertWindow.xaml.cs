@@ -1,8 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using SimpleSuperBIN_472.ViewModel;
+using SimpleSuperbIN_472.ViewModel;
 using System.Windows;
 
-namespace SimpleSuperBIN_472.View
+namespace SimpleSuperbIN_472.View
 {
     /// <summary>
     /// StatusAlertWindow.xaml 的互動邏輯

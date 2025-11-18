@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace SimpleSuperBIN_DLL.Enum
+namespace SimpleSuperbIN_DLL.Enum
 {
     public enum PageEnum
     {

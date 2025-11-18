@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace SimpleSuperBIN_472.Event
+namespace SimpleSuperbIN_472.Event
 {
     public class LogMessage
     {

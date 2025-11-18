@@ -4,12 +4,12 @@ using Microsoft.Win32;
 using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Series;
-using SimpleSuperBIN_472.FlowControl;
-using SimpleSuperBIN_472.Model;
-using SimpleSuperBIN_472.View;
-using SimpleSuperBIN_472.View.Pages;
-using SimpleSuperBIN_472.ViewModel.ControlModel;
-using SimpleSuperBIN_DLL.Enum;
+using SimpleSuperbIN_472.FlowControl;
+using SimpleSuperbIN_472.Model;
+using SimpleSuperbIN_472.View;
+using SimpleSuperbIN_472.View.Pages;
+using SimpleSuperbIN_472.ViewModel.ControlModel;
+using SimpleSuperbIN_DLL.Enum;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -60,7 +60,7 @@ using Win_SuperBBase_DLL.ViewModel;
 using Win_VisionControl_DLL.Model;
 using Win_VisionControl_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class MainWindowViewModel : NotifyObjectBase, IDisposable
     {

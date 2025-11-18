@@ -1,4 +1,4 @@
-﻿namespace SimpleSuperBIN_DLL.Enum
+﻿namespace SimpleSuperbIN_DLL.Enum
 {
     public enum ConnectionEnum
     {

@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.Model.Config;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.View.Pages
+namespace SimpleSuperbIN_472.View.Pages
 {
     /// <summary>
     /// LaserPage.xaml 的互動邏輯

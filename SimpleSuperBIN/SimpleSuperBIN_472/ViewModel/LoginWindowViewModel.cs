@@ -1,11 +1,11 @@
 ﻿using System;
 using CommunityToolkit.Mvvm.Messaging;
-using SimpleSuperBIN_DLL.Enum;
-using SimpleSuperBIN_472.Event;
+using SimpleSuperbIN_DLL.Enum;
+using SimpleSuperbIN_472.Event;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
 
-namespace SimpleSuperBIN_472.ViewModel
+namespace SimpleSuperbIN_472.ViewModel
 {
     public class LoginWindowMessage
     {

@@ -5,7 +5,7 @@ VisualStudioVersion = 17.13.35931.197
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_ACSController_472", "..\..\Win_ACSController\Win_ACSController\Win_ACSController_472\Win_ACSController_472.csproj", "{CC905FDD-50EF-4AFF-A9BA-A0126A6432C9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperBIN_472", "SimpleSuperBIN_472\SimpleSuperBIN_472.csproj", "{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperbIN_472", "SimpleSuperBIN_472\SimpleSuperbIN_472.csproj", "{7CC7896F-22D2-41ED-9AF3-ECC5CF9D8F08}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_DLL", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj", "{7E134B00-34E6-42FB-95F3-3055E6A9006C}"
 EndProject
@@ -17,7 +17,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_LaserControl", "..\..\W
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_VisionControl_DLL", "..\..\Win_VisionControl\Win_VisionControl\Win_VisionControl_DLL\Win_VisionControl_DLL.csproj", "{4A6A9E48-ADD5-4BAB-9932-AE86FCD20C6B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperBIN_DLL", "SimpleSuperBIN_DLL\SimpleSuperBIN_DLL.csproj", "{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperbIN_DLL", "SimpleSuperBIN_DLL\SimpleSuperbIN_DLL.csproj", "{4E2DCD4E-D5D0-4294-B5FE-2A66FB544559}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_472", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_472\Win_SuperBBase_472.csproj", "{B5AF6BA2-7225-64CA-E751-3AA25E367057}"
 EndProject
