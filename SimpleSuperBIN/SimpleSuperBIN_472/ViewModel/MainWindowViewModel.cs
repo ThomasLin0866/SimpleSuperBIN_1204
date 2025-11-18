@@ -1451,6 +1451,8 @@ namespace SimpleSuperBIN_472.ViewModel
                 }
                 AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>(rtnAuthorityByUserLevelModel);
 
+                UserMode = 0; //預設Admin登入
+
                 // LCIGalvoControlDatas
                 var rtnLCIGalvoControlModel = new List<LCIGalvoControlModel>();
                 commantText = "SELECT * FROM LCI_Galvo_Control";
@@ -1994,6 +1996,30 @@ namespace SimpleSuperBIN_472.ViewModel
         private ObservableCollection<DxfCanvasUserControlModel> _DXFControlList = new ObservableCollection<DxfCanvasUserControlModel>();
         private DxfCanvasUserControlModel _SelectedDXFControl;
         private ObservableCollection<RecipeManager> _RecipeManagerList = new ObservableCollection<RecipeManager>();
+
+        private int _UserMode = 0;
+        public int UserMode
+        {
+            get => _UserMode;
+            set
+            {
+                _UserMode = value;
+                OnPropertyChanged(nameof(UserMode));
+            }
+        }
+
+        public bool SpPageEnabled_User { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "User btn").Admin; }
+        public bool SpPageEnabled_Recipe { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Recipe btn").Admin; }
+        public bool SpPageEnabled_Home { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Home btn").Admin; }
+        public bool SpPageEnabled_Engineer { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Engineer btn").Admin; }
+        public bool SpPageEnabled_Canvas { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Canvas btn").Admin; }
+        public bool SpPageEnabled_Manual { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Manual btn").Admin; }
+        public bool SpPageEnabled_Analysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Admin; }
+        public bool SpPageEnabled_Log { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Log btn").Admin; }
+        public bool SpPageEnabled_Errors { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Errors btn").Admin; }
+        public bool SpPageEnabled_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Admin; }
+        public bool SpPageEnabled_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Admin; }
+        public bool SpPageEnabled_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Admin; }
 
         private bool _IsEngStageSubPageDeleteEnabled = true;
         public bool IsEngStageSubPageDeleteEnabled
@@ -3000,7 +3026,7 @@ namespace SimpleSuperBIN_472.ViewModel
                     {
                         _Messenger?.Send(new LogMessage(LogSource.UI, "DataBaseWindow", "Show", "Close"));
                     }
-                    //TabMainSelectedIndex = 9;
+                    SelectPageTypeCommand.Execute(PageEnum.Home);
                     break;
                 case PageEnum.Exit:
                     this.Dispose();
