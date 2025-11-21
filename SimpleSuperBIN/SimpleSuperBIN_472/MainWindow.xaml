@@ -407,7 +407,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -433,7 +433,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <v_RealSense:RealSenseControl DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2"/>
+                                <v_RealSense:RealSenseControl DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2" IsEnabled="{Binding IsRealsenseConnected}"/>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
@@ -604,7 +604,7 @@
                                                  Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
-                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}"
                                                  Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
@@ -782,7 +782,7 @@
                                                     <RowDefinition Height="*"/>
                                                     <RowDefinition Height="Auto"/>
                                                 </Grid.RowDefinitions>
-                                                <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Grid.Column="0" Margin="2" MinHeight="480"/>
+                                                <v_Vision:VisionUserControl DataContext="{Binding VisionControlVM}" Background="Black" Grid.Row="0" Grid.Column="0" Margin="2" MinHeight="480" IsEnabled="{Binding IsVisionControlConnected}"/>
                                                 <StackPanel Grid.Row="0" Grid.Column="1" Margin="2">
                                                     <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Fit"
                                                          Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
@@ -799,7 +799,7 @@
                                                     <RadioButton Command="{Binding VisionSaveCommand}"
                                                         Content="Save" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                                 </StackPanel>
-                                                <Grid Grid.Row="1" Grid.Column="0" Margin="2" VerticalAlignment="Center">
+                                                <Grid Grid.Row="1" Grid.Column="0" Margin="2" VerticalAlignment="Center" IsEnabled="{Binding IsLightControlConnected}">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
                                                         <ColumnDefinition Width="*"/>
@@ -809,8 +809,8 @@
                                                     <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding LighControlValue_0,Mode=TwoWay}" TickFrequency="1" IsSnapToTickEnabled="True"/>
                                                     <TextBox Grid.Column="2" Text="{Binding LighControlValue_0,Mode=TwoWay,FallbackValue=1}" Width="30" Height="24"/>
                                                 </Grid>
-                                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="2">
-                                                    <RadioButton Command="{Binding VisionSaveCommand}"
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="2" IsEnabled="{Binding IsLightControlConnected}">
+                                                    <RadioButton Command="{Binding LightControlCommand}"
                                                         Content="Default" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                                 </StackPanel>
                                             </Grid>
@@ -1193,7 +1193,7 @@
                                                     </Grid.RowDefinitions>
                                                     <Grid Grid.Row="1" Margin="2">
                                                         <ScrollViewer x:Name="scroll2DMappingViewer" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible" MaxHeight="720">
-                                                            <v_Vision:VisionUserControl x:Name="visionControl" DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480">
+                                                            <v_Vision:VisionUserControl x:Name="visionControl" DataContext="{Binding VisionControlVM}" Background="Black" MinHeight="270" MinWidth="480" IsEnabled="{Binding IsVisionControlConnected}">
                                                                 <v_Vision:VisionUserControl.LayoutTransform>
                                                                     <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}"/>
                                                                 </v_Vision:VisionUserControl.LayoutTransform>
@@ -1214,19 +1214,41 @@
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
                                                         <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Fit" Grid.Column="0"
-                                                                 Content="ZoomFit" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
+                                                                 Content="ZoomFit" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                                         <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="In" Grid.Column="1"
-                                                                     Content="ZoomIN" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                     Content="ZoomIN" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
                                                         <RadioButton Command="{Binding VisionZoomCommand}" CommandParameter="Out" Grid.Column="2"
-                                                                 Content="ZoomOut" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                 Content="ZoomOut" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
                                                         <RadioButton Command="{Binding VisionGrabCommand}" Grid.Column="3"
-                                                                 Content="Snap" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                 Content="Snap" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
                                                         <RadioButton Command="{Binding VisionLiveCommand}" Grid.Column="4"
-                                                                 Content="Live" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                 Content="Live" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
                                                         <RadioButton Command="{Binding VisionStopCommand}" Grid.Column="5"
-                                                                 Content="Stop" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                 Content="Stop" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
                                                         <RadioButton Command="{Binding VisionSaveCommand}" Grid.Column="6"
-                                                                 Content="Save" GroupName="EngSubPageVision" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                                 Content="Save" GroupName="EngSubPageVision" Height="32" Style="{StaticResource RadioButtonStyle}"/>
+                                                    </Grid>
+                                                    <Grid Grid.Row="2" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid Grid.Column="0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="40"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="40"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="80"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="(" Grid.Column="0" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                            <TextBlock Text="{Binding VisionMouseX,FallbackValue=0}" Grid.Column="1" HorizontalAlignment="Right" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                            <TextBlock Text=", " Grid.Column="2" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                            <TextBlock Text="{Binding VisionMouseY,FallbackValue=0}" Grid.Column="3" HorizontalAlignment="Right" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                            <TextBlock Text=") - " Grid.Column="4" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                            <TextBlock Text="{Binding VisionSharpness,FallbackValue=0.0}" Grid.Column="5" HorizontalAlignment="Right" Foreground="{StaticResource BrushWhite}" Margin="2"/>
+                                                        </Grid>
                                                     </Grid>
                                                 </Grid>
                                                 <Grid Grid.Column="0">
@@ -1384,7 +1406,7 @@
                             </Grid>
                             <Grid Grid.Column="2" Margin="8 4">
                                 <StackPanel>
-                                    <CheckBox Content="Crosshair" IsChecked="True" Margin="8 4"/>
+                                    <CheckBox Content="SupprtLine" Margin="8 4" IsChecked="{Binding UseSupprtLine}"/>
                                     <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
                                     <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardVM}"/>
                                 </StackPanel>

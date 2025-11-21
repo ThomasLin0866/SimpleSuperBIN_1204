@@ -96,16 +96,7 @@ namespace SimpleSuperbIN_472.ViewModel
             InitializeMotionControls();
             InitializeVisionControls();
             InitializeSerialControls();
-
-            _RCMModel = new RemoteControlModel();
-            
-            _RCMModel.Connect(IPAddress.Loopback);
-            string rtn = string.Empty;
-            if (_RCMModel.IsConnected) _RCMModel.ConnectedToHardware(ref rtn);
-            if (!string.IsNullOrEmpty(rtn))
-            {
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化_RCMModel 異常", $"{rtn}"));
-            }
+            InitializeRemoteControls();
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -115,23 +106,7 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.IsUseSupportLine = false;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
 
-            AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
-            AlertTowerUserControlModel.StateCode = 0; // 初始狀態
-
-            OPTLightControlModel = new OPTLightControlModel();
-            OPTLightControlModel.Connect(LighControlIPAddress);
-            if (OPTLightControlModel.IsConnected)
-            {
-                for (int i = 0; i < LighControlChannelCount; i++)
-                {
-                    if (OPTLightControlModel.TurnLight(i + 1, true))
-                    {
-                        OPTLightControlModel.SetLight(i + 1, _LighControlValue[i]);
-                    }
-                }
-            }
             LaserControlVM = new LaserControlModel();
-            MotionDashboardVM = new MotionDashboardVM(_Messenger);
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
 
@@ -314,6 +289,12 @@ namespace SimpleSuperbIN_472.ViewModel
             _flowControlCts.Cancel();
             _FlowControl.Stop();
 
+            if (_RemoteControlPollingTimer != null)
+            {
+                _RemoteControlPollingTimer.Stop();
+                _RemoteControlPollingTimer = null;
+            }
+
             if (_serialPollingTimer != null)
             {
                 _serialPollingTimer.Stop();
@@ -349,6 +330,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     // 連線狀態改變時的處理
                     if (VisionControlVM.IsConnected)
                     {
+                        VisionControlVM.FocusRect = new Rect((VisionControlVM.ImageWidth - 50) / 2, (VisionControlVM.ImageHeight - 50) / 2, 50, 50);
                         VisionControlVM.Grab();
                         //AlertTowerUserControlModel.StateCode = 1;
                     }
@@ -360,6 +342,15 @@ namespace SimpleSuperbIN_472.ViewModel
                             //AlertTowerUserControlModel.StateCode = 4;
                         });
                     }
+                    break;
+                case "Sharpness":
+                    VisionSharpness = Math.Round(VisionControlVM.Sharpness, 3);
+                    break;
+                case "MousePositionX":
+                    VisionMouseX = VisionControlVM.MousePositionX;
+                    break;
+                case "MousePositionY":
+                    VisionMouseY = VisionControlVM.MousePositionY;
                     break;
             }
         }
@@ -465,6 +456,29 @@ namespace SimpleSuperbIN_472.ViewModel
             VisionSaveCommand = new RelayCommand(_ =>
             {
                 VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
+            });
+
+            LightControlCommand = new RelayCommand(_ =>
+            {
+                if (_ is string cmd)
+                {
+                    string errorMsg = string.Empty;
+                    if (cmd == "Default")
+                    {
+                        if (!IsLightControlConnected)
+                        {
+                            OPTLightControlModel.Connect(LighControlIPAddress);
+                            OnPropertyChanged(nameof(IsLightControlConnected));
+                        }
+                        if (IsLightControlConnected)
+                        {
+                            LighControlValue_0 = _LighControlValueDefault[0];
+                            LighControlValue_1 = _LighControlValueDefault[1];
+                            LighControlValue_2 = _LighControlValueDefault[2];
+                            LighControlValue_3 = _LighControlValueDefault[3];
+                        }
+                    }
+                }
             });
 
             DXF_Settings_SetToChuckCommand = new RelayCommand(_=>
@@ -708,6 +722,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeIOControls()
         {
+            AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
+            AlertTowerUserControlModel.StateCode = 0; // 初始狀態
+
             var pcie1756h = IOControlFactory.Create(IOControlVendor.Advantech, IOControlBoardType.PCIe);
             _IOManager.Register("PCIE-1756H", pcie1756h);
             IOManager.Get("PCIE-1756H").IntervalTime = IntervalTime;
@@ -1250,21 +1267,43 @@ namespace SimpleSuperbIN_472.ViewModel
         private void InitializeVisionControls()
         {
             CIniFile VisionFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Vision.ini");
+
+            string mode = VisionFile.GetKeyValue("CAMERA01", "Type", "OPT");
+            VisionControlVM = new VisionUserControlModel(_Messenger, mode);
+            VisionControlVM.UseSupportLine = UseSupprtLine;
+            VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged;
+            VisionControlVM.Connect();
+            OnPropertyChanged(nameof(IsVisionControlConnected));
+
+            int type = int.Parse(VisionFile.GetKeyValue("EagleView", "Type", "0"));
+            if (type == 1)
+            {
+                RealSenseControlVM = new RealSenseControlModel(_Messenger);
+                RealSenseControlVM.PropertyChanged += RealSenseControlVM_PropertyChanged;
+                RealSenseControlVM.Connect();
+                OnPropertyChanged(nameof(IsRealsenseConnected));
+            }
+            
             LighControlIPAddress = VisionFile.GetKeyValue("LightControl", "IPAddress", "192.168.1.20");
             LighControlChannelCount = int.Parse(VisionFile.GetKeyValue("LightControl", "ChannelCount", "4"));
             LighControlValue_0 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel0", "0"));
             LighControlValue_1 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel1", "0"));
             LighControlValue_2 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel2", "0"));
             LighControlValue_3 = int.Parse(VisionFile.GetKeyValue("LightControl", "Channel3", "0"));
-
-            string mode = VisionFile.GetKeyValue("CAMERA01", "Type", "OPT");
-            VisionControlVM = new VisionUserControlModel(_Messenger, mode);
-            VisionControlVM.PropertyChanged += VisionControlVM_PropertyChanged;
-            VisionControlVM.Connect();
-
-            RealSenseControlVM = new RealSenseControlModel(_Messenger);
-            RealSenseControlVM.PropertyChanged += RealSenseControlVM_PropertyChanged;
-            RealSenseControlVM.Connect();
+            OPTLightControlModel = new OPTLightControlModel();
+            OPTLightControlModel.Connect(LighControlIPAddress);
+            OnPropertyChanged(nameof(IsLightControlConnected));
+            if (OPTLightControlModel.IsConnected)
+            {
+                for (int i = 0; i < LighControlChannelCount && i < _LighControlValueDefault.Length; i++)
+                {
+                    _LighControlValueDefault[i] = int.Parse(VisionFile.GetKeyValue("LightControl", $"Channel{i}", "0"));
+                    if (OPTLightControlModel.TurnLight(i + 1, true))
+                    {
+                        OPTLightControlModel.SetLight(i + 1, _LighControlValue[i]);
+                    }
+                }
+            }
         }
 
         private void InitializeSerialControls()
@@ -1380,6 +1419,69 @@ namespace SimpleSuperbIN_472.ViewModel
             _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射二極體溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
             _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射SHG溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
             _LaserControlValues.Add(new SerialControlPaserModels() { Title = "雷射THG溫度", Value = 0, ConditionMin = 0, ConditionMax = 100 });
+        }
+
+        private void InitializeRemoteControls()
+        {
+
+            _RCMModel = new RemoteControlModel();
+
+            _RCMModel.Connect(IPAddress.Loopback);
+            string rtn = string.Empty;
+            if (_RCMModel.IsConnected) _RCMModel.ConnectedToHardware(ref rtn);
+            if (!string.IsNullOrEmpty(rtn))
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化_RCMModel 異常", $"{rtn}"));
+            }
+            if (_RemoteControlPollingTimer != null)
+            {
+                _RemoteControlPollingTimer.Stop();
+                _RemoteControlPollingTimer = null;
+            }
+
+            _RemoteControlPollingTimer = new DispatcherTimer();
+            _RemoteControlPollingTimer.Interval = TimeSpan.FromMilliseconds(66);
+            _RemoteControlPollingTimer.Tick += async (s, e) =>
+            {
+                if (_IsRemoteControlPolling) return;
+                _IsRemoteControlPolling = true;
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        IsRemoteControlOpend = _RCMModel.IsConnected;
+                        if (IsRemoteControlOpend)
+                        {
+                            RemoteControlStatus = _RCMModel.Status();
+                        }
+                        else
+                        {
+                            if (IsNeedReconnect || true)
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "RemoteControl已斷線", $"IP : {IPAddress.Loopback} 嘗試重連", $"IP : {IPAddress.Loopback} 嘗試重連"));
+
+                                if (!_RCMModel.CheckAppAlive())
+                                {
+                                    _RCMModel.ExecuteApp();
+                                }
+                                _RCMModel.Connect(IPAddress.Loopback);
+                                if (_RCMModel.IsConnected) _RCMModel.ConnectedToHardware(ref rtn);
+                                Thread.Sleep(100);
+                                IsRemoteControlOpend = _RCMModel.IsConnected;
+                            }
+                        }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RemoteControl讀取錯誤", ex.Message, ""));
+                }
+                finally
+                {
+                    _IsRemoteControlPolling = false;
+                }
+            };
+            _RemoteControlPollingTimer.Start();
         }
 
         private void InitializeSQLite()
@@ -1981,8 +2083,33 @@ namespace SimpleSuperbIN_472.ViewModel
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardVM;
-        private RemoteControlModel _RCMModel = new RemoteControlModel();
         private RecipeManagePageModel _RecipeManagePageModel;
+
+        private RemoteControlModel _RCMModel = new RemoteControlModel();
+        DispatcherTimer _RemoteControlPollingTimer;
+        private bool _IsRemoteControlPolling = false;
+
+        private bool _IsRemoteControlOpend = false;
+        public bool IsRemoteControlOpend
+        {
+            get => _IsRemoteControlOpend;
+            set
+            {
+                _IsRemoteControlOpend = value;
+                OnPropertyChanged(nameof(IsRemoteControlOpend));
+            }
+        }
+
+        private string _RemoteControlStatus = string.Empty;
+        public string RemoteControlStatus
+        {
+            get => _RemoteControlStatus;
+            set
+            {
+                _RemoteControlStatus = value;
+                OnPropertyChanged(nameof(RemoteControlStatus));
+            }
+        }
 
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
@@ -2442,6 +2569,50 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Vision
 
+        private bool _UseSupprtLine = true;
+        public bool UseSupprtLine
+        {
+            get => _UseSupprtLine;
+            set
+            {
+                _UseSupprtLine = value;
+                OnPropertyChanged(nameof(UseSupprtLine));
+                if (null != VisionControlVM) VisionControlVM.UseSupportLine = value;
+            }
+        }
+
+        private double _VisionSharpness = 0.0;
+        public double VisionSharpness
+        {
+            get => _VisionSharpness;
+            set
+            {
+                _VisionSharpness = value;
+                OnPropertyChanged(nameof(VisionSharpness));
+            }
+        }
+
+        private int _VisionMouseX = 0;
+        private int _VisionMouseY = 0;
+        public int VisionMouseX
+        {
+            get => _VisionMouseX;
+            set
+            {
+                _VisionMouseX = value;
+                OnPropertyChanged(nameof(VisionMouseX));
+            }
+        }
+        public int VisionMouseY
+        {
+            get => _VisionMouseY;
+            set
+            {
+                _VisionMouseY = value;
+                OnPropertyChanged(nameof(VisionMouseY));
+            }
+        }
+
         public VisionUserControlModel VisionControlVM
         {
             get => _VisionControlVM;
@@ -2452,6 +2623,8 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public bool IsVisionControlConnected => null != VisionControlVM && VisionControlVM.IsConnected;
+
         public RealSenseControlModel RealSenseControlVM
         {
             get => _RealSenseControlVM;
@@ -2461,6 +2634,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(RealSenseControlVM));
             }
         }
+
+        public bool IsRealsenseConnected => null != RealSenseControlVM && RealSenseControlVM.IsConnected;
+
+        public bool IsLightControlConnected => null != OPTLightControlModel && OPTLightControlModel.IsConnected;
 
         private string _LighControlIPAddress = "127.0.0.1";
         public string LighControlIPAddress { get => _LighControlIPAddress; set { _LighControlIPAddress = value; OnPropertyChanged(nameof(LighControlIPAddress)); } }
@@ -2478,6 +2655,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private int _LighControlChannelCount = 4;
         public int LighControlChannelCount { get => _LighControlChannelCount; set { _LighControlChannelCount = value; OnPropertyChanged(nameof(LighControlChannelCount)); } }
 
+        private int[] _LighControlValueDefault = new int[4] { 0, 0, 0, 0 };
         private int[] _LighControlValue = new int[4] { 0, 0, 0, 0 };
         public int LighControlValue_0 
         { 
@@ -3167,6 +3345,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand VisionStopCommand { get; private set; }
         public RelayCommand VisionZoomCommand { get; private set; }
         public RelayCommand VisionSaveCommand { get; private set; }
+        public RelayCommand LightControlCommand { get; private set; }
 
         public RelayCommand DXF_Settings_SetToChuckCommand { get; private set; }
         public RelayCommand DXF_Settings_AddToChuckCommand { get; private set; }
