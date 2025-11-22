@@ -1486,6 +1486,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeSQLite()
         {
+            if (!File.Exists(_PathDat))
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "資料庫檔案不存在", _PathDat, "請確認資料庫檔案是否存在"));
+                return;
+            }
             using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
             {
                 connection.Open();
