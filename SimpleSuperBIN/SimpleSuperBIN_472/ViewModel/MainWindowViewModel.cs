@@ -315,7 +315,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 VisionControlVM.Disconnect();
             }
 
-            if (RealSenseControlVM.IsConnected)
+            if (UseEagleView && RealSenseControlVM.IsConnected)
             {
                 RealSenseControlVM.Disconnect();
             }
@@ -653,32 +653,35 @@ namespace SimpleSuperbIN_472.ViewModel
                     string errorMsg = string.Empty;
                     if (cmd == "PowerMeter")
                     {
-                        _RCMModel.RecipeUnload($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
-                        _RCMModel.RecipeLoad($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
-
-                        _RCMModel.SetVar("repetition_startkHz", SelectedPWMeasurement.StartPW.ToString(), ref errorMsg);
-                        _RCMModel.SetVar("interval", SelectedPWMeasurement.IncrementalPW.ToString(), ref errorMsg);
-                        _RCMModel.SetVar("loopCount", $"{(SelectedPWMeasurement.EndPW - SelectedPWMeasurement.StartPW) / SelectedPWMeasurement.IncrementalPW}", ref errorMsg);
-                        _RCMModel.SetVar("CoolingTime", SelectedPWMeasurement.CoolingTime.ToString(), ref errorMsg);
-                        _RCMModel.SetVar("EmittedTime", SelectedPWMeasurement.EmittedTime.ToString(), ref errorMsg);
-                        _RCMModel.SetVar("MeasurementTime", SelectedPWMeasurement.MeasurementTime.ToString(), ref errorMsg);
-                        if (!string.IsNullOrEmpty(errorMsg))
+                        if (SpPageEnabled_SuperbCON)
                         {
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生參數不存在的警告，忽略:{errorMsg}"));
-                        }
-                        if (!_RCMModel.IsConnectedToHardware)
-                            _RCMModel.ConnectedToHardware(ref errorMsg);
-                        if (!string.IsNullOrEmpty(errorMsg))
-                        {
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "ConnectedToHardware", $"Exception:{errorMsg}"));
-                            return;
-                        }
+                            _RCMModel.RecipeUnload($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
+                            _RCMModel.RecipeLoad($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
 
-                        _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Compile));
-                        Console.WriteLine($"_RCMModel.Estimate():{_RCMModel.Estimate()}");
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"預估時間:{_RCMModel.Estimate()}"));
-                        if (_RCMModel.IsConnectedToHardware)
-                            _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Run));
+                            _RCMModel.SetVar("repetition_startkHz", SelectedPWMeasurement.StartPW.ToString(), ref errorMsg);
+                            _RCMModel.SetVar("interval", SelectedPWMeasurement.IncrementalPW.ToString(), ref errorMsg);
+                            _RCMModel.SetVar("loopCount", $"{(SelectedPWMeasurement.EndPW - SelectedPWMeasurement.StartPW) / SelectedPWMeasurement.IncrementalPW}", ref errorMsg);
+                            _RCMModel.SetVar("CoolingTime", SelectedPWMeasurement.CoolingTime.ToString(), ref errorMsg);
+                            _RCMModel.SetVar("EmittedTime", SelectedPWMeasurement.EmittedTime.ToString(), ref errorMsg);
+                            _RCMModel.SetVar("MeasurementTime", SelectedPWMeasurement.MeasurementTime.ToString(), ref errorMsg);
+                            if (!string.IsNullOrEmpty(errorMsg))
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生參數不存在的警告，忽略:{errorMsg}"));
+                            }
+                            if (!_RCMModel.IsConnectedToHardware)
+                                _RCMModel.ConnectedToHardware(ref errorMsg);
+                            if (!string.IsNullOrEmpty(errorMsg))
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "ConnectedToHardware", $"Exception:{errorMsg}"));
+                                return;
+                            }
+
+                            _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Compile));
+                            Console.WriteLine($"_RCMModel.Estimate():{_RCMModel.Estimate()}");
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"預估時間:{_RCMModel.Estimate()}"));
+                            if (_RCMModel.IsConnectedToHardware)
+                                _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Run));
+                        }
                     }
                 }
             });
@@ -710,7 +713,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 //_flowControlCts = new CancellationTokenSource();
                 Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
-            });
+            }, o=> RecipeManagePageVM.IsUseLaser);
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
         }
@@ -894,6 +897,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             //_AcsControllerService = new AcsControllerService(_Messenger);
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
+            MotionDashboardVM.IsUseAxisR = true;
             _AcsControllerService = MotionDashboardVM.AcsControllerService;
 
             EngStageGoCommand = new RelayCommand(_ =>
@@ -952,12 +956,13 @@ namespace SimpleSuperbIN_472.ViewModel
                                     {
                                         _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
                                         //需新增Z軸定位停止
+                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
                                     }
                                     else
                                     {
+                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
                                     }
                                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
                                     break;
                                 }
                             case EngStageSubPageEnum.Save:
@@ -1423,7 +1428,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeRemoteControls()
         {
-
+            if (!SpPageEnabled_SuperbCON)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化_RCMModel", $"RCM OFF"));
+                return;
+            }
             _RCMModel = new RemoteControlModel();
 
             _RCMModel.Connect(IPAddress.Loopback);
@@ -2090,7 +2099,8 @@ namespace SimpleSuperbIN_472.ViewModel
         private MotionDashboardVM _MotionDashboardVM;
         private RecipeManagePageModel _RecipeManagePageModel;
 
-        private RemoteControlModel _RCMModel = new RemoteControlModel();
+        private RemoteControlModel _RCMModel;
+
         DispatcherTimer _RemoteControlPollingTimer;
         private bool _IsRemoteControlPolling = false;
 
@@ -2152,6 +2162,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool SpPageEnabled_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Admin; }
         public bool SpPageEnabled_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Admin; }
         public bool SpPageEnabled_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Admin; }
+        public bool SpPageEnabled_SuperbCON { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "SuperbCON btn").Admin; }
 
         private bool _IsEngStageSubPageDeleteEnabled = true;
         public bool IsEngStageSubPageDeleteEnabled
@@ -2629,6 +2640,18 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         public bool IsVisionControlConnected => null != VisionControlVM && VisionControlVM.IsConnected;
+
+
+        private bool _UseEagleView = false;
+        public bool UseEagleView
+        {
+            get => _UseEagleView;
+            set
+            {
+                _UseEagleView = value;
+                OnPropertyChanged(nameof(UseEagleView));
+            }
+        }
 
         public RealSenseControlModel RealSenseControlVM
         {

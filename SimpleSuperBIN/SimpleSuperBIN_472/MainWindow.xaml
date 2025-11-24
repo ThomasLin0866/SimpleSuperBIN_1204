@@ -433,7 +433,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <v_RealSense:RealSenseControl DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2" IsEnabled="{Binding IsRealsenseConnected}"/>
+                                <v_RealSense:RealSenseControl Visibility="{Binding UseEagleView,Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2" IsEnabled="{Binding IsRealsenseConnected}"/>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
