@@ -286,6 +286,15 @@ namespace SimpleSuperbIN_472.ViewModel
             _Disposed = true;
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式關閉", "程式關閉", "Dispose"));
 
+            if (UseEagleView)
+            {
+                if (_RealSenseControlVM.IsConnected)
+                {
+                    _RealSenseControlVM.Disconnect();
+                    _RealSenseControlVM.Dispose();
+                }
+            }
+
             _flowControlCts.Cancel();
             _FlowControl.Stop();
 
@@ -1281,7 +1290,8 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(nameof(IsVisionControlConnected));
 
             int type = int.Parse(VisionFile.GetKeyValue("EagleView", "Type", "0"));
-            if (type == 1)
+            UseEagleView = VisionFile.GetKeyValue("EagleView", "Type", "0") == "1";
+            if (UseEagleView)
             {
                 RealSenseControlVM = new RealSenseControlModel(_Messenger);
                 RealSenseControlVM.PropertyChanged += RealSenseControlVM_PropertyChanged;
