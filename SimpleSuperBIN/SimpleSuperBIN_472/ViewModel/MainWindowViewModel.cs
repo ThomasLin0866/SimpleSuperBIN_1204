@@ -866,6 +866,10 @@ namespace SimpleSuperbIN_472.ViewModel
                                 DIPorts[port * 8 + i].Value = ((e.Value >> i) & 0x01) != 0;
                             }
                         }
+                        if (!DIPorts[0].Value) //緊急停止
+                        {
+                            DOPorts[3].Value = true;
+                        }
                     }
                 }
             };
@@ -906,7 +910,6 @@ namespace SimpleSuperbIN_472.ViewModel
 
             //_AcsControllerService = new AcsControllerService(_Messenger);
             MotionDashboardVM = new MotionDashboardVM(_Messenger);
-            MotionDashboardVM.IsUseAxisR = true;
             _AcsControllerService = MotionDashboardVM.AcsControllerService;
 
             EngStageGoCommand = new RelayCommand(_ =>
