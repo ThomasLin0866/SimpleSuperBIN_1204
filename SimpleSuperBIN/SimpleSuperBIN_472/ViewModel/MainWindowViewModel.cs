@@ -904,6 +904,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     Position_x = MotionPositionsDatas[i].Position_x,
                     Position_y = MotionPositionsDatas[i].Position_y,
                     Position_z = MotionPositionsDatas[i].Position_z,
+                    Position_r = MotionPositionsDatas[i].Position_r,
+                    Position_t1 = MotionPositionsDatas[i].Position_t1,
                     Type = MotionPositionsDatas[i].Type
                 });
             }
@@ -921,6 +923,8 @@ namespace SimpleSuperbIN_472.ViewModel
                             { "PositionX", SelectedMotionPosition.Position_x.ToString("0.000") },
                             { "PositionY", SelectedMotionPosition.Position_y.ToString("0.000") },
                             { "PositionZ", SelectedMotionPosition.Position_z.ToString("0.000") },
+                            { "PositionR", SelectedMotionPosition.Position_r.ToString("0.000") },
+                            { "PositionT1", SelectedMotionPosition.Position_t1.ToString("0.000") },
                             { "IsRelative", "True" }
                         };
                     var moveToPointmsg = new MotionTaskCommandMessage(nameof(EngStageGoCommand),
@@ -947,6 +951,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                         Position_x = MotionDashboardVM.StagePosX,
                                         Position_y = MotionDashboardVM.StagePosY,
                                         Position_z = MotionDashboardVM.StagePosZ,
+                                        Position_r = MotionDashboardVM.StagePosR,
+                                        Position_t1 = MotionDashboardVM.StagePosT1,
                                         Type = 0
                                     };
                                     MotionPositionsDatas.Add(cell);
@@ -958,6 +964,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                     SelectedMotionPosition.Position_x = MotionDashboardVM.StagePosX;
                                     SelectedMotionPosition.Position_y = MotionDashboardVM.StagePosY;
                                     SelectedMotionPosition.Position_z = MotionDashboardVM.StagePosZ;
+                                    SelectedMotionPosition.Position_r = MotionDashboardVM.StagePosR;
+                                    SelectedMotionPosition.Position_t1 = MotionDashboardVM.StagePosT1;
                                     break;
                                 }
                             case EngStageSubPageEnum.GO:
@@ -1835,6 +1843,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxPosition_x = reader.GetOrdinal("Position_x");
                     int idxPosition_y = reader.GetOrdinal("Position_y");
                     int idxPosition_z = reader.GetOrdinal("Position_z");
+                    int idxPosition_r = reader.GetOrdinal("Position_r");
+                    int idxPosition_t1 = reader.GetOrdinal("Position_t1");
                     int idxType = reader.GetOrdinal("Type");
                     while (reader.Read())
                     {
@@ -1846,6 +1856,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Position_x = !reader.IsDBNull(idxPosition_x) ? reader.GetDouble(idxPosition_x) : 0,
                                 Position_y = !reader.IsDBNull(idxPosition_y) ? reader.GetDouble(idxPosition_y) : 0,
                                 Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
+                                Position_r = !reader.IsDBNull(idxPosition_r) ? reader.GetDouble(idxPosition_r) : 0,
+                                Position_t1 = !reader.IsDBNull(idxPosition_t1) ? reader.GetDouble(idxPosition_t1) : 0,
                                 Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
                             };
                             rtnMotionPositionsModel.Add(cell);
@@ -1980,6 +1992,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxPosition_x = reader.GetOrdinal("Position_x");
                     int idxPosition_y = reader.GetOrdinal("Position_y");
                     int idxPosition_z = reader.GetOrdinal("Position_z");
+                    int idxPosition_r = reader.GetOrdinal("Position_r");
+                    int idxPosition_t1 = reader.GetOrdinal("Position_t1");
                     int idxType = reader.GetOrdinal("Type");
                     while (reader.Read())
                     {
@@ -1991,6 +2005,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Position_x = !reader.IsDBNull(idxPosition_x) ? reader.GetDouble(idxPosition_x) : 0,
                                 Position_y = !reader.IsDBNull(idxPosition_y) ? reader.GetDouble(idxPosition_y) : 0,
                                 Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
+                                Position_r = !reader.IsDBNull(idxPosition_r) ? reader.GetDouble(idxPosition_r) : 0,
+                                Position_t1 = !reader.IsDBNull(idxPosition_t1) ? reader.GetDouble(idxPosition_t1) : 0,
                                 Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
                             };
                             rtnMotionPositionsModel.Add(cell);
@@ -2017,6 +2033,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                        SET Position_x = @Position_x, 
                                            Position_y = @Position_y, 
                                            Position_z = @Position_z, 
+                                           Position_r = @Position_r, 
+                                           Position_t1 = @Position_t1, 
                                            Type = @Type
                                        WHERE Name = @Name";
                 using (var command = new SQLiteCommand(commandText, connection))
@@ -2024,6 +2042,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     command.Parameters.AddWithValue("@Position_x", model.Position_x);
                     command.Parameters.AddWithValue("@Position_y", model.Position_y);
                     command.Parameters.AddWithValue("@Position_z", model.Position_z);
+                    command.Parameters.AddWithValue("@Position_r", model.Position_r);
+                    command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
                     command.Parameters.AddWithValue("@Type", model.Type);
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
                     try
@@ -2047,13 +2067,15 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 connection.Open();
                 string commandText = @"INSERT INTO Motion_Positions (Name, Position_x, Position_y, Position_z, Type) 
-                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Type)";
+                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Position_r, @Position_t1, @Type)";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
                     command.Parameters.AddWithValue("@Position_x", model.Position_x);
                     command.Parameters.AddWithValue("@Position_y", model.Position_y);
                     command.Parameters.AddWithValue("@Position_z", model.Position_z);
+                    command.Parameters.AddWithValue("@Position_r", model.Position_r);
+                    command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
                     command.Parameters.AddWithValue("@Type", model.Type);
                     try
                     {
