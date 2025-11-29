@@ -970,19 +970,41 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.GO:
                                 {
-                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
-                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
-                                    if (IsZAxisEnabled)
+                                    switch (SelectedMotionPosition.Type)
                                     {
-                                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
-                                        //需新增Z軸定位停止
-                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
+                                        case 1://XY
+                                            {
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                break;
+                                            }
+                                        case 2://Z
+                                            {
+                                                if (IsZAxisEnabled)
+                                                {
+                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
+                                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_z})"));
+                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                }
+                                                break;
+                                            }
+                                        case 3://R
+                                            {
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_r));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosR}) > ({SelectedMotionPosition.Position_r})"));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                break;
+                                            }
+                                        case 4://T1
+                                            {
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_t1));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosT1}) > ({SelectedMotionPosition.Position_t1})"));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                break;
+                                            }
                                     }
-                                    else
-                                    {
-                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
-                                    }
-                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                     break;
                                 }
                             case EngStageSubPageEnum.Save:
