@@ -407,7 +407,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=3}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -764,6 +764,13 @@
                                                     <RadioButton Command="{Binding EngStagePointCommand}"
                                                         CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Delete}" IsEnabled="{Binding IsEngStageSubPageDeleteEnabled}"
                                                         Content="Delete" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                    <ComboBox SelectedIndex="{Binding SelectedMotionPositionType}" Margin="2">
+                                                        <ComboBoxItem Content="Null"/>
+                                                        <ComboBoxItem Content="Axis XY"/>
+                                                        <ComboBoxItem Content="Axis Z"/>
+                                                        <ComboBoxItem Content="Axis R"/>
+                                                        <ComboBoxItem Content="Axis T1"/>
+                                                    </ComboBox>
                                                     <RadioButton Command="{Binding EngStagePointCommand}"
                                                         CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Add}" IsEnabled="{Binding IsEngStageSubPageDeleteEnabled}"
                                                         Content="Add" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
@@ -1674,72 +1681,84 @@
                                 </Grid>
                             </GroupBox>
                             <Grid Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-                                <Grid Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100"/>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="60"/>
-                                        <ColumnDefinition Width="60"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="110"/>
-                                        <ColumnDefinition Width="120"/>
-                                        <ColumnDefinition Width="120"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Segment" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="IDX" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
-                                    <TextBlock Text="  CAD&#x0a;X (mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="  CAD&#x0a;Y (mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Offset&#x0a;X (mm)" Grid.Column="4" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Offset&#x0a;Y (mm)" Grid.Column="5" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="PP Type" Grid.Column="6" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="DXF File" Grid.Column="7" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Laser Para" Grid.Column="8" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Control Para" Grid.Column="9" Margin="2" HorizontalAlignment="Center"/>
-                                    <TextBlock Text="Recipe Para" Grid.Column="10" Margin="2" HorizontalAlignment="Center"/>
-                                </Grid>
-                                <ListBox Grid.Row="1"
+                                <ScrollViewer HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Visible">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="100"/>
+                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="120"/>
+                                                <ColumnDefinition Width="120"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Segment" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="IDX" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
+                                            <TextBlock Text="ToChuck&#x0a;  X (mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="ToChuck&#x0a;  Y (mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="  CAD&#x0a;X (mm)" Grid.Column="4" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="  CAD&#x0a;Y (mm)" Grid.Column="5" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Offset&#x0a;X (mm)" Grid.Column="6" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Offset&#x0a;Y (mm)" Grid.Column="7" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="PP Type" Grid.Column="8" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="DXF File" Grid.Column="9" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Laser Para" Grid.Column="10" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Control Para" Grid.Column="11" Margin="2" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Recipe Para" Grid.Column="12" Margin="2" HorizontalAlignment="Center"/>
+                                        </Grid>
+                                        <ListBox Grid.Row="1"
                                          Background="Transparent" Foreground="{StaticResource BrushWhite}"
-                                         ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                          ItemsSource="{Binding DXFSegmentsListItems}"
                                          SelectedItem="{Binding SelectedDXFSegment,Mode=TwoWay}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="100"/>
-                                                    <ColumnDefinition Width="40"/>
-                                                    <ColumnDefinition Width="80"/>
-                                                    <ColumnDefinition Width="80"/>
-                                                    <ColumnDefinition Width="60"/>
-                                                    <ColumnDefinition Width="60"/>
-                                                    <ColumnDefinition Width="80"/>
-                                                    <ColumnDefinition Width="80"/>
-                                                    <ColumnDefinition Width="110"/>
-                                                    <ColumnDefinition Width="120"/>
-                                                    <ColumnDefinition Width="120"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding SegmentName}" Grid.Column="0" Margin="2"/>
-                                                <TextBlock Text="{Binding Handle}" Grid.Column="1" Margin="2"/>
-                                                <TextBlock Text="{Binding Center.X, StringFormat=0.000}" Grid.Column="2" Margin="2"/>
-                                                <TextBlock Text="{Binding Center.Y, StringFormat=0.000}" Grid.Column="3" Margin="2"/>
-                                                <TextBlock Text="{Binding Offset.X, StringFormat=0.000}" Grid.Column="4" Margin="2"/>
-                                                <TextBlock Text="{Binding Offset.Y, StringFormat=0.000}" Grid.Column="5" Margin="2"/>
-                                                <TextBlock Text="{Binding PPType}" Grid.Column="6" Margin="2"/>
-                                                <TextBlock Text="{Binding DXFFileName}" Grid.Column="7" Margin="2"/>
-                                                <TextBlock Text="{Binding LaserParameter}" Grid.Column="8" Margin="2"/>
-                                                <TextBlock Text="{Binding ControlParameter}" Grid.Column="9" Margin="2"/>
-                                                <TextBlock Text="{Binding RecipeParameter}" Grid.Column="10" Margin="2"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="100"/>
+                                                            <ColumnDefinition Width="40"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="80"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="120"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding SegmentName}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding Handle}" Grid.Column="1" Margin="2"/>
+                                                        <TextBlock Text="{Binding OffsetToChuck.X, StringFormat=0.000}" Grid.Column="2" Margin="2"/>
+                                                        <TextBlock Text="{Binding OffsetToChuck.Y, StringFormat=0.000}" Grid.Column="3" Margin="2"/>
+                                                        <TextBlock Text="{Binding Center.X, StringFormat=0.000}" Grid.Column="4" Margin="2"/>
+                                                        <TextBlock Text="{Binding Center.Y, StringFormat=0.000}" Grid.Column="5" Margin="2"/>
+                                                        <TextBlock Text="{Binding Offset.X, StringFormat=0.000}" Grid.Column="6" Margin="2"/>
+                                                        <TextBlock Text="{Binding Offset.Y, StringFormat=0.000}" Grid.Column="7" Margin="2"/>
+                                                        <TextBlock Text="{Binding PPType}" Grid.Column="8" Margin="2"/>
+                                                        <TextBlock Text="{Binding DXFFileName}" Grid.Column="8" Margin="2"/>
+                                                        <TextBlock Text="{Binding LaserParameter}" Grid.Column="10" Margin="2"/>
+                                                        <TextBlock Text="{Binding ControlParameter}" Grid.Column="11" Margin="2"/>
+                                                        <TextBlock Text="{Binding RecipeParameter}" Grid.Column="12" Margin="2"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </ScrollViewer>
                             </Grid>
                         </Grid>
                     </Border>

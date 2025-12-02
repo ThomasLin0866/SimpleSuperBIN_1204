@@ -98,6 +98,8 @@ namespace SimpleSuperbIN_472.ViewModel
             InitializeSerialControls();
             InitializeRemoteControls();
 
+            DxfTempFilePath = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\dxfTemps\\";
+            if (!Directory.Exists(DxfTempFilePath)) Directory.CreateDirectory(DxfTempFilePath);
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
             DXFVM.ControlHeight = 180;
@@ -944,7 +946,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             case EngStageSubPageEnum.Add:
                                 {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ})"));
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) ({MotionDashboardVM.StagePosR}) ({MotionDashboardVM.StagePosT1})"));
                                     var cell = new MotionPositionsModel()
                                     {
                                         Name = $"Point{MotionPositionData.Count + 1}",
@@ -960,12 +962,34 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Set:
                                 {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ})"));
-                                    SelectedMotionPosition.Position_x = MotionDashboardVM.StagePosX;
-                                    SelectedMotionPosition.Position_y = MotionDashboardVM.StagePosY;
-                                    SelectedMotionPosition.Position_z = MotionDashboardVM.StagePosZ;
-                                    SelectedMotionPosition.Position_r = MotionDashboardVM.StagePosR;
-                                    SelectedMotionPosition.Position_t1 = MotionDashboardVM.StagePosT1;
+                                    switch (SelectedMotionPosition.Type)
+                                    {
+                                        case 1://XY
+                                            {
+                                                SelectedMotionPosition.Position_x = MotionDashboardVM.StagePosX;
+                                                SelectedMotionPosition.Position_y = MotionDashboardVM.StagePosY;
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
+                                                break;
+                                            }
+                                        case 2://Z
+                                            {
+                                                SelectedMotionPosition.Position_z = MotionDashboardVM.StagePosZ;
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_z}) > ({MotionDashboardVM.StagePosZ})"));
+                                                break;
+                                            }
+                                        case 3://R
+                                            {
+                                                SelectedMotionPosition.Position_r = MotionDashboardVM.StagePosR;
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_r}) > ({MotionDashboardVM.StagePosR})"));
+                                                break;
+                                            }
+                                        case 4://T1
+                                            {
+                                                SelectedMotionPosition.Position_t1 = MotionDashboardVM.StagePosT1;
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_t1}) > ({MotionDashboardVM.StagePosT1})"));
+                                                break;
+                                            }
+                                    }
                                     break;
                                 }
                             case EngStageSubPageEnum.GO:
@@ -2146,6 +2170,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private string _TempText = string.Empty;
         private int _TabMainSelectedIndex = 1;
         private string _DxfFilePath = "";
+        private string _DxfTempFilePath = "";
         private AlertTowerControlModel _AlertTowerUserControlModel;
         private ClockControlModel _ClockClockUserControlModel = new ClockControlModel();
         private VisionUserControlModel _VisionControlVM;
@@ -2857,8 +2882,28 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _SelectedMotionPosition = value;
                 OnPropertyChanged(nameof(SelectedMotionPosition));
+                OnPropertyChanged(nameof(SelectedMotionPositionType));
             }
         }
+
+        private int _SelectedMotionPositionType = 0;
+        public int SelectedMotionPositionType
+        {
+            get
+            {
+                if (null == _SelectedMotionPosition) return -1;
+                else return _SelectedMotionPosition.Type;
+            }
+            set
+            {
+                if (null != _SelectedMotionPosition)
+                {
+                    _SelectedMotionPosition.Type = value;
+                }
+                OnPropertyChanged(nameof(SelectedMotionPositionType));
+            }
+        }
+
 
         #endregion
 
@@ -3229,6 +3274,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public int TabMainSelectedIndex { get => _TabMainSelectedIndex; set { _TabMainSelectedIndex = value; OnPropertyChanged(nameof(TabMainSelectedIndex)); } }
         public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { _TabEngSelectedIndex = value; OnPropertyChanged(nameof(TabEngSelectedIndex)); } }
         public string DxfFilePath { get => _DxfFilePath; set { _DxfFilePath = value; OnPropertyChanged(nameof(DxfFilePath)); } }
+        public string DxfTempFilePath { get => _DxfTempFilePath; set { _DxfTempFilePath = value; OnPropertyChanged(nameof(DxfTempFilePath)); } }
 
         private void SelectPageType(PageEnum pageEnum)
         {
@@ -3384,7 +3430,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private void LoadDXFFile()
         {
             AddtoChuckOffsetX = AddtoChuckOffsetY = 0;
-            DXFVM.DrawThick = 0.5;
+            DXFVM.DrawThick = 0.33;
             DXFVM.LoadDxfFile();
             DxfFilePath = DXFVM.PathDXFFile;
             SelectedDXFControl = DXFVM;
@@ -3402,6 +3448,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     cell.LaserParameter = SelectedLaserSettingItem;
                 }
                 cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
+                DXFVM.SelectedDxfModel = cell;
+                DXFVM.SaveDxfFile(cell.Handle, $"{DxfTempFilePath}{cell.SegmentName}.dxf");
             }
         }
 
