@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using SimpleSuperbIN_472.ViewModel;
+using System;
 using System.Windows;
 
 namespace SimpleSuperbIN_472.View
@@ -16,6 +17,13 @@ namespace SimpleSuperbIN_472.View
             _ViewModel = statusAlertWindowViewModel;
             _ViewModel.CloseWindow += _ViewModel_CloseWindow;
             this.DataContext = _ViewModel;
+            _ViewModel.RequestClose += _ViewModel_RequestClose;
+        }
+
+        private void _ViewModel_RequestClose(bool? requestClose)
+        {
+            _ViewModel.IsOKPressed = (bool)requestClose ? true : false;
+            Close();
         }
 
         private void _ViewModel_CloseWindow()

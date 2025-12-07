@@ -13,6 +13,7 @@ using SimpleSuperbIN_DLL.Enum;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Data;
 using System.Data.SQLite;
 using System.Drawing.Printing;
@@ -97,37 +98,11 @@ namespace SimpleSuperbIN_472.ViewModel
             InitializeVisionControls();
             InitializeSerialControls();
             InitializeRemoteControls();
+            InitializeDXFControls();
+            InitializeLaserControls();
 
-            DxfTempFilePath = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\dxfTemps\\";
-            if (!Directory.Exists(DxfTempFilePath)) Directory.CreateDirectory(DxfTempFilePath);
-            DXFVM = new DxfCanvasUserControlModel();
-            DXFVM.ControlWidth = 320;
-            DXFVM.ControlHeight = 180;
-            DXFVM.AllowSelectedListSize = 1;
-            DXFVM.DrawThick = 0.5;
-            DXFVM.IsUseSupportLine = false;
-            DXFVM.PropertyChanged += DXFVM_PropertyChanged;
-
-            LaserControlVM = new LaserControlModel();
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
-
-            RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
-            RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
-
-            LaserControlList = new ObservableCollection<string>();
-            LaserControlList.Add("Disabled");
-            LaserControlList.Add("Galvo");
-            LaserControlList.Add("FixeBeam");
-            SelectedLaserControlItem = LaserControlList.Count > 0 ? LaserControlList[0] : string.Empty;
-
-            LaserSettingList = new ObservableCollection<string>()
-            {
-                "3W",
-                "6W",
-                "11W"
-            };
-            SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
 
             Mapping2D_ZoneList = new ObservableCollection<string>()
             {
@@ -272,7 +247,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     Index = RecipeManagerList.Count,
                     ChuckOffsetX = 100,//AddtoChuckOffsetX
                     ChuckOffsetY = 100,//AddtoChuckOffsetY
-                    LaserControl = LaserControlType.FixeBeam,
+                    LaserControl = LaserControlType.FixedBeam,
                     LaserSettingName = SelectedLaserSettingItem,
                     RecipeName = SelectedRecipeItem,
                     RecipeDxfPathInfos = _DXFSegmentsListItems
@@ -509,9 +484,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
             DXF_Settings_AddToChuckCommand = new RelayCommand(_ =>
             {
-                if (RecipeManagerList.Count >= 9)
+                if (RecipeManagerList.Count >= DXF_Count_Max)
                 {
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生超過最大DXF數量(9)的警告，忽略"));
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生超過最大DXF數量({DXF_Count_Max})的警告，忽略"));
                     return;
                 }
 
@@ -705,15 +680,49 @@ namespace SimpleSuperbIN_472.ViewModel
 
             FlowControlSingleTestCommand = new RelayCommand(_ =>
             {
+                var tmpLaserOffet = MotionPosition_LaserOffset.Clone();
+                var alertVM = new StatusAlertWindowViewModel(_Messenger);
+                alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                alertVM.ButtonType = 1;
+                bool _cancel = false;
                 foreach (var cell in RecipeManagerList)
                 {
+                    if (_cancel) break;
                     foreach (var segment in cell.RecipeDxfPathInfos)
                     {
+                        if (_cancel) break;
                         foreach (var vertex in segment.Vertices)
                         {
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X));
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y));
+                            if (_cancel) break;
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X + MotionPosition_LaserOffset.Position_x));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y + MotionPosition_LaserOffset.Position_y));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
+                            if (RecipeManagePageVM.IsUseLaser)
+                            {
+
+                            }
+                            else
+                            {
+                                alertVM.AlertMessage = $"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y} Done, please Trigger Laser Manually";
+                                var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                alertWindow.Owner = Application.Current.MainWindow;;
+                                alertWindow.ShowDialog();
+                                if (alertVM.IsOKPressed)
+                                {
+                                    Console.WriteLine("User pressed OK, continue to next point.");
+                                }
+                                else
+                                {
+                                    _cancel = true;
+                                    alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
+                                    alertVM.ButtonType = 0; 
+                                    var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
+                                    alertWindow2.Owner = Application.Current.MainWindow; ;
+                                    alertWindow2.ShowDialog();
+                                }
+                            }
+                            //MessageBox.Show($"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y}");
                         }
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControlSingleTestCommand", "Segment Info", $"Control:{segment.ControlParameter}, Laser:{segment.LaserParameter}, Recipe:{segment.RecipeParameter}"));
                     }
@@ -913,12 +922,12 @@ namespace SimpleSuperbIN_472.ViewModel
             }
 
             //_AcsControllerService = new AcsControllerService(_Messenger);
-            MotionDashboardVM = new MotionDashboardVM(_Messenger);
-            _AcsControllerService = MotionDashboardVM.AcsControllerService;
+            MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
+            _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
 
             EngStageGoCommand = new RelayCommand(_ =>
             {
-                if (null != SelectedMotionPosition && null != MotionDashboardVM && MotionDashboardVM.IsConnected)
+                if (null != SelectedMotionPosition && null != MotionDashboardViewModel && MotionDashboardViewModel.IsConnected)
                 {
                     var Parameters = new Dictionary<string, string>()
                         {
@@ -940,21 +949,21 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_ is EngStageSubPageEnum flag)
                 {
-                    if (null != SelectedMotionPosition && null != MotionDashboardVM && MotionDashboardVM.IsConnected)
+                    if (null != SelectedMotionPosition && null != MotionDashboardViewModel && MotionDashboardViewModel.IsConnected)
                     {
                         switch (flag)
                         {
                             case EngStageSubPageEnum.Add:
                                 {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) ({MotionDashboardVM.StagePosR}) ({MotionDashboardVM.StagePosT1})"));
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}, {MotionDashboardViewModel.StagePosZ}) ({MotionDashboardViewModel.StagePosR}) ({MotionDashboardViewModel.StagePosT1})"));
                                     var cell = new MotionPositionsModel()
                                     {
                                         Name = $"Point{MotionPositionData.Count + 1}",
-                                        Position_x = MotionDashboardVM.StagePosX,
-                                        Position_y = MotionDashboardVM.StagePosY,
-                                        Position_z = MotionDashboardVM.StagePosZ,
-                                        Position_r = MotionDashboardVM.StagePosR,
-                                        Position_t1 = MotionDashboardVM.StagePosT1,
+                                        Position_x = MotionDashboardViewModel.StagePosX,
+                                        Position_y = MotionDashboardViewModel.StagePosY,
+                                        Position_z = MotionDashboardViewModel.StagePosZ,
+                                        Position_r = MotionDashboardViewModel.StagePosR,
+                                        Position_t1 = MotionDashboardViewModel.StagePosT1,
                                         Type = 0
                                     };
                                     MotionPositionsDatas.Add(cell);
@@ -962,31 +971,54 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Set:
                                 {
-                                    switch (SelectedMotionPosition.Type)
+                                    MotionPositionsModel refPosition = MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+                                    switch (SelectedMotionPosition.Name)
                                     {
-                                        case 1://XY
+                                        case "XY_Pos_CameraOffset":
+                                        case "XY_Pos_PrecitechOffset":
                                             {
-                                                SelectedMotionPosition.Position_x = MotionDashboardVM.StagePosX;
-                                                SelectedMotionPosition.Position_y = MotionDashboardVM.StagePosY;
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", $"Set {SelectedMotionPosition.Name}", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}) > ({MotionDashboardViewModel.StagePosX - refPosition.Position_x}, {MotionDashboardViewModel.StagePosY - refPosition.Position_y})"));
+                                                SelectedMotionPosition.Position_x = MotionDashboardViewModel.StagePosX - refPosition.Position_x;
+                                                SelectedMotionPosition.Position_y = MotionDashboardViewModel.StagePosY - refPosition.Position_y;
                                                 break;
                                             }
-                                        case 2://Z
+                                        case "XY_Pos_LaserOffset":
                                             {
-                                                SelectedMotionPosition.Position_z = MotionDashboardVM.StagePosZ;
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_z}) > ({MotionDashboardVM.StagePosZ})"));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", $"Set {SelectedMotionPosition.Name}", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}) > ({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY})"));
+                                                SelectedMotionPosition.Position_x = MotionDashboardViewModel.StagePosX;
+                                                SelectedMotionPosition.Position_y = MotionDashboardViewModel.StagePosY;
                                                 break;
                                             }
-                                        case 3://R
+                                        default:
                                             {
-                                                SelectedMotionPosition.Position_r = MotionDashboardVM.StagePosR;
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_r}) > ({MotionDashboardVM.StagePosR})"));
-                                                break;
-                                            }
-                                        case 4://T1
-                                            {
-                                                SelectedMotionPosition.Position_t1 = MotionDashboardVM.StagePosT1;
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_t1}) > ({MotionDashboardVM.StagePosT1})"));
+                                                switch (SelectedMotionPosition.Type)
+                                                {
+                                                    case 1://XY
+                                                        {
+                                                            SelectedMotionPosition.Position_x = MotionDashboardViewModel.StagePosX;
+                                                            SelectedMotionPosition.Position_y = MotionDashboardViewModel.StagePosY;
+                                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}) > ({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY})"));
+                                                            break;
+                                                        }
+                                                    case 2://Z
+                                                        {
+                                                            SelectedMotionPosition.Position_z = MotionDashboardViewModel.StagePosZ;
+                                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_z}) > ({MotionDashboardViewModel.StagePosZ})"));
+                                                            break;
+                                                        }
+                                                    case 3://R
+                                                        {
+                                                            SelectedMotionPosition.Position_r = MotionDashboardViewModel.StagePosR;
+                                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_r}) > ({MotionDashboardViewModel.StagePosR})"));
+                                                            break;
+                                                        }
+                                                    case 4://T1
+                                                        {
+                                                            SelectedMotionPosition.Position_t1 = MotionDashboardViewModel.StagePosT1;
+                                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Set", $"({SelectedMotionPosition.Position_t1}) > ({MotionDashboardViewModel.StagePosT1})"));
+                                                            break;
+                                                        }
+                                                }
                                                 break;
                                             }
                                     }
@@ -1000,7 +1032,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                             {
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 break;
                                             }
@@ -1009,7 +1041,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                                 if (IsZAxisEnabled)
                                                 {
                                                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
-                                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_z})"));
+                                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosZ}) > ({SelectedMotionPosition.Position_z})"));
                                                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 }
                                                 break;
@@ -1017,14 +1049,14 @@ namespace SimpleSuperbIN_472.ViewModel
                                         case 3://R
                                             {
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_r));
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosR}) > ({SelectedMotionPosition.Position_r})"));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosR}) > ({SelectedMotionPosition.Position_r})"));
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 break;
                                             }
                                         case 4://T1
                                             {
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_t1));
-                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardVM.StagePosT1}) > ({SelectedMotionPosition.Position_t1})"));
+                                                _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosT1}) > ({SelectedMotionPosition.Position_t1})"));
                                                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 break;
                                             }
@@ -1079,7 +1111,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Renew:
                                 {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Renew", $"({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY}, {MotionDashboardVM.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Renew", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}, {MotionDashboardViewModel.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
 
                                     SelectedMotionPosition = null; 
                                     if (ReloadMotionPosition())
@@ -1098,6 +1130,62 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
             });
             //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
+
+            MotionToolLastMotion = string.Empty;
+
+            EngSubPageMotionCustomizeCommand = new RelayCommand(_ =>
+            {
+                if (_ is string cmd)
+                {
+                    MotionPositionsModel lastPosBase = new MotionPositionsModel();
+                    switch (MotionToolLastMotion)
+                    {
+                        case "Camera":
+                            {
+                                lastPosBase = MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_CameraOffset");
+                                break;
+                            }
+                        case "Precitech":
+                            {
+                                lastPosBase = MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_PrecitechOffset");
+                                break;
+                            }
+                        case "Laser": default:
+                            {
+                                break;
+                            }
+                    }
+                    MotionPositionsModel nextPosBase = new MotionPositionsModel();
+                    switch (cmd)
+                    {
+                        case "Camera":
+                            {
+                                nextPosBase = MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_CameraOffset");
+                                break;
+                            }
+                        case "Precitech":
+                            {
+                                nextPosBase = MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_PrecitechOffset");
+                                break;
+                            }
+                        case "Laser": default:
+                            {
+                                break;
+                            }
+                    }
+                    MotionToolLastMotion = cmd;
+                    nextPosBase = new MotionPositionsModel()
+                    {
+                        Position_x = nextPosBase.Position_x - lastPosBase.Position_x,
+                        Position_y = nextPosBase.Position_y - lastPosBase.Position_y,
+                    };
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosX + nextPosBase.Position_x));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosY + nextPosBase.Position_y));
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}) > ({MotionDashboardViewModel.StagePosX + nextPosBase.Position_x}, {MotionDashboardViewModel.StagePosY + nextPosBase.Position_y})"));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+
+                }
+            });
 
             Mapping2D_MapFuncCommand = new RelayCommand(_ =>
             {
@@ -1204,11 +1292,11 @@ namespace SimpleSuperbIN_472.ViewModel
                     _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                     Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
                     HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardVM.StagePosX}, {MotionDashboardVM.StagePosY})"));
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY})"));
                     if (IsWrite)
                     {
-                        Mapping2D_StartX = MotionDashboardVM.StagePosX;
-                        Mapping2D_StartY = MotionDashboardVM.StagePosY;
+                        Mapping2D_StartX = MotionDashboardViewModel.StagePosX;
+                        Mapping2D_StartY = MotionDashboardViewModel.StagePosY;
                     }
                     
                     _MappingModel.InitialRefferencePointArray(Mapping2D_StartX, Mapping2D_StartY, Mapping2D_PitchX, Mapping2D_PitchY, Mapping2D_CountX, Mapping2D_CountY);
@@ -1270,11 +1358,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
                             Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
                             HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
-                            var deltaX = MotionDashboardVM.StagePosX - x;
-                            var deltaY = MotionDashboardVM.StagePosY - y;
+                            var deltaX = MotionDashboardViewModel.StagePosX - x;
+                            var deltaY = MotionDashboardViewModel.StagePosY - y;
                             _MappingModel.Delta_X_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaX;
                             _MappingModel.Delta_Y_Array[Mapping2D_Current_Col + Mapping2D_Current_Row * Mapping2D_CountY] = deltaY;
-                            File.AppendAllText(outputFile, $"{x}\t{y}\t{MotionDashboardVM.StagePosX}\t{MotionDashboardVM.StagePosY}\t{deltaX}\t{deltaY}\r\n");
+                            File.AppendAllText(outputFile, $"{x}\t{y}\t{MotionDashboardViewModel.StagePosX}\t{MotionDashboardViewModel.StagePosY}\t{deltaX}\t{deltaY}\r\n");
                             if (IsWrite)
                             {
                                 if (Mapping2D_ZoneListSelectedIndex == 0)
@@ -1558,6 +1646,47 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
             };
             _RemoteControlPollingTimer.Start();
+        }
+
+        private void InitializeDXFControls()
+        {
+            CIniFile DXFFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\DXF.ini");
+
+            DxfTempFilePath = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\dxfTemps\\";
+            if (!Directory.Exists(DxfTempFilePath)) Directory.CreateDirectory(DxfTempFilePath);
+            DXFVM = new DxfCanvasUserControlModel();
+            DXFVM.ControlWidth = DXFFile.GetKeyValue("DXF_ViewModel", "ControlWidth", 320);
+            DXFVM.ControlHeight = DXFFile.GetKeyValue("DXF_ViewModel", "ControlHeight", 180);
+            DXFVM.AllowSelectedListSize = DXFFile.GetKeyValue("DXF_ViewModel", "AllowSelectedListSize", 1);
+            DXFVM.DrawThick = DXFFile.GetKeyValue("DXF_ViewModel", "DrawThick", 0.5);
+            DXFVM.IsUseSupportLine = DXFFile.GetKeyValue("DXF_ViewModel", "IsUseSupportLine", 0) == 1;
+            DXFVM.PropertyChanged += DXFVM_PropertyChanged;
+            RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
+            RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
+            DXF_Count_Max = DXFFile.GetKeyValue("DXF_Settings", "DXF_Count_Max", 1);
+        }
+
+        private void InitializeLaserControls()
+        {
+            CIniFile LaserControlFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\LaserControl.ini");
+
+            LaserControlVM = new LaserControlModel();
+
+            int LaserControlListCount = LaserControlFile.GetKeyValue("LaserControlList", "Count", 1);
+            LaserControlList = new ObservableCollection<string>();
+            for (int i = 0; i < LaserControlListCount; i++)
+            {
+                LaserControlList.Add($"{LaserControlFile.GetKeyValue("LaserControlList", $"Item{i}", "Disabled")}");
+            }
+            SelectedLaserControlItem = LaserControlList.Count > 0 ? LaserControlList[0] : string.Empty;
+
+            LaserControlListCount = LaserControlFile.GetKeyValue("LaserSettingList", "Count", 1);
+            LaserSettingList = new ObservableCollection<string>();
+            for (int i = 0; i < LaserControlListCount; i++)
+            {
+                LaserSettingList.Add($"{LaserControlFile.GetKeyValue("LaserSettingList", $"Item{i}", "0W")}");
+            }
+            SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
         }
 
         private void InitializeSQLite()
@@ -2178,7 +2307,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private RealSenseControlModel _RealSenseControlVM;
         private LaserControlModel _LaserControlVM;
         private LogMessageControlModel _LogMessageControlModel;
-        private MotionDashboardVM _MotionDashboardVM;
+        private MotionDashboardVM _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
 
         private RemoteControlModel _RCMModel;
@@ -2213,6 +2342,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public CancellationToken FlowControlToken => _flowControlCts.Token;
 
         private int _TabEngSelectedIndex = 0;
+        private int _DXF_Count_Max = 9;
         private double _AddtoChuckOffsetX = 0.000;
         private double _AddtoChuckOffsetY = 0.000;
         private double _lastAddtoChuckOffsetX = 0.000;
@@ -2586,6 +2716,17 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private string _MotionToolLastMotion = string.Empty;
+        public string MotionToolLastMotion
+        {
+            get => _MotionToolLastMotion;
+            set
+            {
+                _MotionToolLastMotion = value;
+                OnPropertyChanged(nameof(MotionToolLastMotion));
+            }
+        }
+
         public RelayCommand EngStageGoCommand { get; private set; }
 
         #endregion
@@ -2886,6 +3027,21 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public MotionPositionsModel MotionPosition_LaserOffset
+        {
+            get => MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+        }
+
+        public MotionPositionsModel MotionPosition_CameraOffset
+        {
+            get => MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_CameraOffset");
+        }
+
+        public MotionPositionsModel XY_Pos_PrecitechOffset
+        {
+            get => MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_PrecitechOffset");
+        }
+
         private int _SelectedMotionPositionType = 0;
         public int SelectedMotionPositionType
         {
@@ -3171,6 +3327,16 @@ namespace SimpleSuperbIN_472.ViewModel
         }
         public double LastAddtoChuckOffsetY { get => _lastAddtoChuckOffsetY; set { _lastAddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(LastAddtoChuckOffsetY)); } }
 
+        public int DXF_Count_Max
+        {
+            get => _DXF_Count_Max;
+            set
+            {
+                _DXF_Count_Max = value;
+                OnPropertyChanged(nameof(DXF_Count_Max));
+            }
+        }
+
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
         {
             get => _DXFControlList;
@@ -3228,13 +3394,13 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public MotionDashboardVM MotionDashboardVM
+        public MotionDashboardVM MotionDashboardViewModel
         {
-            get => _MotionDashboardVM;
+            get => _MotionDashboardViewModel;
             set
             {
-                _MotionDashboardVM = value;
-                OnPropertyChanged(nameof(MotionDashboardVM));
+                _MotionDashboardViewModel = value;
+                OnPropertyChanged(nameof(MotionDashboardViewModel));
             }
         }
 
@@ -3284,6 +3450,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Recipe:
                     TabMainSelectedIndex = 0;
+                    RecipeManagePageVM.RP_PositionX_Value = MotionPosition_LaserOffset.Position_x;
+                    RecipeManagePageVM.RP_PositionY_Value = MotionPosition_LaserOffset.Position_y;
                     break;
                 case PageEnum.Home:
                     TabMainSelectedIndex = 1;
@@ -3412,7 +3580,7 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (SelectedEngSubPage)
             {
                 case EngSubPageEnum.MotionController:
-                    CurrentEngSubPageViewModel = MotionDashboardVM;
+                    CurrentEngSubPageViewModel = MotionDashboardViewModel;
                     break;
                 case EngSubPageEnum.Vision:
                     CurrentEngSubPageViewModel = VisionControlVM;
@@ -3427,8 +3595,28 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public void ClearFiles(string directoryPath, string subTitle)
+        {
+            if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+                return;
+
+            var files = Directory.GetFiles(directoryPath, $"*.{subTitle}");
+            foreach (var file in files)
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception ex)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "清理DXF暫存檔失敗", file, ex.Message));
+                }
+            }
+        }
+
         private void LoadDXFFile()
         {
+            ClearFiles(DxfTempFilePath, "dxf");
             AddtoChuckOffsetX = AddtoChuckOffsetY = 0;
             DXFVM.DrawThick = 0.33;
             DXFVM.LoadDxfFile();
@@ -3437,20 +3625,26 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
             foreach(var cell in DXFSegmentsListItems)
             {
-                if (cell.Bounds.Width <= 35 && cell.Bounds.Height < 35)
+                if (cell.Bounds.Width <= 40 && cell.Bounds.Height < 40)
                 {
                     cell.ControlParameter = "Galvo";
                     cell.LaserParameter = SelectedLaserSettingItem;
                 }
                 else
                 {
-                    cell.ControlParameter = "FixBeam";
+                    cell.ControlParameter = "FixedBeam";
                     cell.LaserParameter = SelectedLaserSettingItem;
                 }
                 cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
                 DXFVM.SelectedDxfModel = cell;
                 DXFVM.SaveDxfFile(cell.Handle, $"{DxfTempFilePath}{cell.SegmentName}.dxf");
             }
+            var tmpDXFVM = new DxfCanvasUserControlModel()
+            {
+                DxfVersion = DxfAcadVersion.R14
+            };
+            tmpDXFVM.LoadDxfFiles(DxfTempFilePath);
+            tmpDXFVM.SaveDxfFile(tmpDXFVM.AllParsedModels.SelectMany(m => m.Paths).ToList(),$"{DxfTempFilePath}ProcessFile.dxf");
         }
 
         #endregion
@@ -3489,6 +3683,8 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand RemoteControlCommand { get; private set; }
 
         public RelayCommand EngStagePointCommand { get; private set; }
+
+        public RelayCommand EngSubPageMotionCustomizeCommand { get; private set; }
 
         public RelayCommand Mapping2D_MapFuncCommand { get; private set; }
         public RelayCommand Mapping2D_MapStartCommand { get; private set; }

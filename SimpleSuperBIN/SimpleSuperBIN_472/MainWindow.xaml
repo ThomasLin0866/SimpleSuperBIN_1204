@@ -407,7 +407,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=3}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -583,7 +583,7 @@
                 </TabItem>
                 <TabItem ToolTip="Engineer">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
-                        <Grid Cursor="Hand">
+                        <Grid Cursor="">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*" Cursor="Hand"/>
@@ -642,7 +642,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=6}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=1}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -1413,9 +1413,28 @@
                             </Grid>
                             <Grid Grid.Column="2" Margin="8 4">
                                 <StackPanel>
-                                    <CheckBox Content="SupprtLine" Margin="8 4" IsChecked="{Binding UseSupprtLine}"/>
-                                    <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
-                                    <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardVM}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
+                                            <CheckBox Content="SupprtLine" Margin="8 4" IsChecked="{Binding UseSupprtLine}"/>
+                                            <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal">
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToCamera" Width="100"
+                                                         Content="To Camera" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToLaser" Width="100"
+                                                         Content="To Laser" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToPrecitech" Width="100"
+                                                         Content="To Precitech" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <v_Motion:MotionDashboard DataContext="{Binding MotionDashboardViewModel}"/>
                                 </StackPanel>
                             </Grid>
                         </Grid>

@@ -9,8 +9,8 @@ namespace SimpleSuperbIN_472.Model
     public enum LaserControlType : int
     {
         Disabled,
-        Galvo,
-        FixeBeam
+        GalvoScanner,
+        FixedBeam
     }
 
     public class RecipeManager

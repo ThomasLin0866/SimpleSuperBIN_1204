@@ -146,7 +146,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="0" Content="Sample" Width="126" Height="50" Grid.Column="0"/>
-            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="1" Content="Customize" Width="126" Height="50" Grid.Column="1"/>
+            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="1" Content="Customize" Width="126" Height="50" Grid.Column="1" Visibility="Collapsed"/>
         </Grid>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowSpan="2">
             <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Width="640" Height="480" Grid.Row="1" Background="Black"/>

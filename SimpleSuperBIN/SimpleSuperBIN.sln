@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_RealSense_DLL", "..\..\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CEKSPLA", "..\..\Win_LaserControl\Win_LaserControl\CEKSPLA\CEKSPLA.csproj", "{92CED058-C78C-4DBC-8CEB-141920A6F1F8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_LaserControl_DLL", "..\..\Win_LaserControl\Win_LaserControl\Win_LaserControl_DLL\Win_LaserControl_DLL.csproj", "{B45471FD-631A-4F2C-94F1-DF7E5B16672D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -93,6 +95,10 @@ Global
 		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Debug|x64.Build.0 = Debug|x64
 		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Release|x64.ActiveCfg = Release|x64
 		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Release|x64.Build.0 = Release|x64
+		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Debug|x64.ActiveCfg = Debug|x64
+		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Debug|x64.Build.0 = Debug|x64
+		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Release|x64.ActiveCfg = Release|x64
+		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
