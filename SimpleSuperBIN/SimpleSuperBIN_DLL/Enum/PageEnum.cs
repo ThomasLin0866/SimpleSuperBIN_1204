@@ -52,7 +52,8 @@ namespace SimpleSuperbIN_DLL.Enum
         Mappting2D,
         LCIGalvo,
         System,
-        Total = 11
+        SuperbCON2,
+        Total = 12
     }
 
     public class EngSubPageToBoolConverter : IValueConverter

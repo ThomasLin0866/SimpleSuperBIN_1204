@@ -3580,7 +3580,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 case EngSubPageEnum.System:
                     TabEngSelectedIndex = 7;
                     break;
-
+                case EngSubPageEnum.SuperbCON2:
+                    TabEngSelectedIndex = 8;
+                    break;
             }
         }
 

@@ -533,7 +533,7 @@
                                     <Button Command="{Binding FlowControlAutoRunCommand}" Content="AUTO RUN" Width="126" Height="50" Grid.Column="1" HorizontalAlignment="Right"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
-                                            framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}"/>
+                                            framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}" Cursor="Hand"/>
                                     <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="126" Height="50" Grid.Column="2" HorizontalAlignment="Right"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
@@ -606,22 +606,25 @@
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
                                                  Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
-                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}" Visibility="Collapsed"
                                                  Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
-                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.LCIGalvo}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.LCIGalvo}" Visibility="Collapsed"
                                                  Content="LCI &amp; Galvo" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.DIO}"
                                                  Content="Digital IO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
-                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}" Visibility="Collapsed"
                                                  Content="2D Mapping" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
-                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.System}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.System}" Visibility="Collapsed"
                                                  Content="System" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.SuperbCON2}" Visibility="Collapsed"
+                                                 Content="SuperbCON2.0" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                 </StackPanel>
-                                <StackPanel Grid.Row="2">
+                                <StackPanel Grid.Row="2" Visibility="Collapsed">
                                     <Button Command="{Binding SetAndSaveCommand}" Content="SET &amp; SAVE" Width="150" Height="50"/>
                                     <Button Command="{Binding SaveAsCommand}" Content="SAVE AS" Width="150" Height="50"/>
                                     <Button Command="{Binding DeleteCommand}" Content="DELETE" Width="150" Height="50"/>
