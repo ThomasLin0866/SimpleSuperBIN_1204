@@ -29,8 +29,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_RemoteControl_DLL", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_RealSense_DLL", "..\..\Win_VisionControl\Win_VisionControl\Win_RealSense_DLL\Win_RealSense_DLL.csproj", "{C0701BBC-3BCB-476F-8066-2669FC08A335}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CEKSPLA", "..\..\Win_LaserControl\Win_LaserControl\CEKSPLA\CEKSPLA.csproj", "{92CED058-C78C-4DBC-8CEB-141920A6F1F8}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_LaserControl_DLL", "..\..\Win_LaserControl\Win_LaserControl\Win_LaserControl_DLL\Win_LaserControl_DLL.csproj", "{B45471FD-631A-4F2C-94F1-DF7E5B16672D}"
 EndProject
 Global
@@ -91,10 +89,6 @@ Global
 		{C0701BBC-3BCB-476F-8066-2669FC08A335}.Debug|x64.Build.0 = Debug|x64
 		{C0701BBC-3BCB-476F-8066-2669FC08A335}.Release|x64.ActiveCfg = Release|x64
 		{C0701BBC-3BCB-476F-8066-2669FC08A335}.Release|x64.Build.0 = Release|x64
-		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Debug|x64.ActiveCfg = Debug|x64
-		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Debug|x64.Build.0 = Debug|x64
-		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Release|x64.ActiveCfg = Release|x64
-		{92CED058-C78C-4DBC-8CEB-141920A6F1F8}.Release|x64.Build.0 = Release|x64
 		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Debug|x64.ActiveCfg = Debug|x64
 		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Debug|x64.Build.0 = Debug|x64
 		{B45471FD-631A-4F2C-94F1-DF7E5B16672D}.Release|x64.ActiveCfg = Release|x64

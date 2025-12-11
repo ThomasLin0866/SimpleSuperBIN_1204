@@ -34,37 +34,41 @@ namespace SimpleSuperbIN_472.Model
 
     public class WaferPathGenerator
     {
-        public static ObservableCollection<Point> GenerateCenterSnakePath(double stampSize = 10.0, double waferDiameter = 200.0)
+        public static ObservableCollection<Point> GenerateCenterSnakePath(double pitchX = 10.0, double pitchY = 10.0, double waferDiameter = 200.0)
         {
             var path = new ObservableCollection<Point>();
 
             double waferRadius = waferDiameter / 2.0;
-            double halfStamp = stampSize / 2.0;
+            double halfX = pitchX / 2.0;
+            double halfY = pitchY / 2.0;
 
             // 計算最大偏移量
-            double maxOffset = waferRadius - halfStamp;
+            double maxOffsetX = waferRadius - halfX;
+            double maxOffsetY = waferRadius - halfY;
 
             // Step 1: 先從中心展開，生成所有合法座標
             var rows = new Dictionary<double, List<Point>>();
 
-            // Y座標：從0開始，交替正負
+            // Y 座標：從 0 開始，交替正負，以 pitchY 為步距
             var yOffsets = new List<double> { 0 };
-            for (int i = 1; i <= (int)(maxOffset / stampSize); i++)
+            int ySteps = (int)(maxOffsetY / pitchY);
+            for (int i = 1; i <= ySteps; i++)
             {
-                yOffsets.Add(i * stampSize);
-                yOffsets.Add(-i * stampSize);
+                yOffsets.Add(i * pitchY);
+                yOffsets.Add(-i * pitchY);
             }
 
             foreach (var y in yOffsets)
             {
                 var rowPoints = new List<Point>();
 
-                // X座標：從0開始，交替正負
+                // X 座標：從 0 開始，交替正負，以 pitchX 為步距
                 var xOffsets = new List<double> { 0 };
-                for (int i = 1; i <= (int)(maxOffset / stampSize); i++)
+                int xSteps = (int)(maxOffsetX / pitchX);
+                for (int i = 1; i <= xSteps; i++)
                 {
-                    xOffsets.Add(i * stampSize);
-                    xOffsets.Add(-i * stampSize);
+                    xOffsets.Add(i * pitchX);
+                    xOffsets.Add(-i * pitchX);
                 }
 
                 foreach (var x in xOffsets)
@@ -72,16 +76,18 @@ namespace SimpleSuperbIN_472.Model
                     // 檢查四角是否在 Wafer 內
                     var corners = new (double cx, double cy)[]
                     {
-                    (x - halfStamp, y - halfStamp),
-                    (x + halfStamp, y - halfStamp),
-                    (x - halfStamp, y + halfStamp),
-                    (x + halfStamp, y + halfStamp)
+                        (x - halfX, y - halfY),
+                        (x + halfX, y - halfY),
+                        (x - halfX, y + halfY),
+                        (x + halfX, y + halfY)
                     };
 
                     bool inside = true;
+                    double r2 = waferRadius * waferRadius;
                     foreach (var corner in corners)
                     {
-                        if (corner.cx * corner.cx + corner.cy * corner.cy > waferRadius * waferRadius)
+                        double d2 = corner.cx * corner.cx + corner.cy * corner.cy;
+                        if (d2 > r2)
                         {
                             inside = false;
                             break;

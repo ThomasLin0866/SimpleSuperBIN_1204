@@ -111,7 +111,7 @@ namespace SimpleSuperbIN_472.FlowControl
             _currentTask = null;
             _isRunning = false;
             _tasks.Clear();
-            _cts.Dispose();
+            _cts?.Dispose();
             _cts = null;
         }
 

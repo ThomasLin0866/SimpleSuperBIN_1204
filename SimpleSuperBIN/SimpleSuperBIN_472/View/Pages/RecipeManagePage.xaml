@@ -9,7 +9,7 @@
       xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
       mc:Ignorable="d" >
     <UserControl.Resources>
-
+        
         <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
             <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
                 <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">

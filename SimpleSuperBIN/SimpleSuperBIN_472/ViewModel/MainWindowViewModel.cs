@@ -7,55 +7,39 @@ using OxyPlot.Series;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Model;
 using SimpleSuperbIN_472.View;
-using SimpleSuperbIN_472.View.Pages;
 using SimpleSuperbIN_472.ViewModel.ControlModel;
 using SimpleSuperbIN_DLL.Enum;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Data;
 using System.Data.SQLite;
-using System.Drawing.Printing;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Data;
-using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
 using System.Windows.Threading;
-using System.Xml.Linq;
-using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
-using Win_ACSController_472.ViewModel;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
-using Win_LaserControl.View;
 using Win_LaserControl.ViewModel;
 using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
 using Win_RemoteControl_DLL.Model;
 using Win_SerialControl_DLL.Enum;
-using Win_SerialControl_DLL.Event;
-using Win_SerialControl_DLL.Interface;
 using Win_SerialControl_DLL.Model;
 using Win_SerialControl_DLL.Service;
-using Win_SerialControl_DLL.ViewModel;
 using Win_SuperBBase_472.ViewModel;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
-using Win_SuperBBase_DLL.Model.Config;
 using Win_SuperBBase_DLL.Model.SQLite;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_VisionControl_DLL.Model;
@@ -212,7 +196,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 Minimum = 0,                    // Y軸最小值
                 Maximum = 4000                  // Y軸最大值
             });
-
+            
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
+            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
+            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Done", $""));
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
 
@@ -381,7 +370,7 @@ namespace SimpleSuperbIN_472.ViewModel
             LoadDXFFileCommand = new RelayCommand(_ => LoadDXFFile());
             SaveCommand = new RelayCommand(_ => DXFVM.SaveDxfFile());
             ResetViewCommand = new RelayCommand(_ => DXFVM.ResetView());
-            SpotLightCommand = new RelayCommand(_ => { DXFVM.IsUseSpotLight = true; DXFVM.SpotLightPosX = SpotLightPosX; DXFVM.SpotLightPosY = SpotLightPosY; });
+            SpotLightCommand = new RelayCommand(_ => { DXFVM.IsUseSpotLight = true; DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosX; DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosY; });
             IntersectionCommand = new RelayCommand(_ => { DXFVM.CreateIntersectionGeometries(0, 1); });
             SetACSAxesCommand = new RelayCommand(_ => DXFVM.ACSPL_LCI_SetParameters(
                 0, 100, 10000, 5000,
@@ -486,7 +475,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (RecipeManagerList.Count >= DXF_Count_Max)
                 {
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"發生超過最大DXF數量({DXF_Count_Max})的警告，忽略"));
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "DXF", $"發生超過最大DXF數量({DXF_Count_Max})的警告，忽略"));
                     return;
                 }
 
@@ -695,9 +684,9 @@ namespace SimpleSuperbIN_472.ViewModel
                         foreach (var vertex in segment.Vertices)
                         {
                             if (_cancel) break;
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X + MotionPosition_LaserOffset.Position_x));
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y + MotionPosition_LaserOffset.Position_y));
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X + MotionPosition_LaserOffset.Position_x));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y + MotionPosition_LaserOffset.Position_y));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
                             if (RecipeManagePageVM.IsUseLaser)
                             {
 
@@ -715,6 +704,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 else
                                 {
                                     _cancel = true;
+                                    _FlowControl.Stop();
+                                    Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
                                     alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
                                     alertVM.ButtonType = 0; 
                                     var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
@@ -1030,27 +1021,27 @@ namespace SimpleSuperbIN_472.ViewModel
                                     {
                                         case 1://XY
                                             {
-                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
-                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_x));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_y));
                                                 _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y})"));
-                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 break;
                                             }
                                         case 2://Z
                                             {
                                                 if (IsZAxisEnabled)
                                                 {
-                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
+                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisZ, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_z));
                                                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosZ}) > ({SelectedMotionPosition.Position_z})"));
-                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_4, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisZ, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 }
                                                 break;
                                             }
                                         case 3://R
                                             {
-                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_r));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisR, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, SelectedMotionPosition.Position_r));
                                                 _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosR}) > ({SelectedMotionPosition.Position_r})"));
-                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_3, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisR, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                                 break;
                                             }
                                         case 4://T1
@@ -1121,6 +1112,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Delete:
                                 {
+                                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Delete", $"欲刪除:{SelectedMotionPosition.Name}"));
                                     MotionPositionsDatas.Remove(SelectedMotionPosition);
                                     SelectedMotionPosition = null;
                                     break;
@@ -1179,10 +1171,10 @@ namespace SimpleSuperbIN_472.ViewModel
                         Position_x = nextPosBase.Position_x - lastPosBase.Position_x,
                         Position_y = nextPosBase.Position_y - lastPosBase.Position_y,
                     };
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosX + nextPosBase.Position_x));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosY + nextPosBase.Position_y));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosX + nextPosBase.Position_x));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionDashboardViewModel.StagePosY + nextPosBase.Position_y));
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "GO", $"({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY}) > ({MotionDashboardViewModel.StagePosX + nextPosBase.Position_x}, {MotionDashboardViewModel.StagePosY + nextPosBase.Position_y})"));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
 
                 }
             });
@@ -1287,9 +1279,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     Mapping2D_Current_Col = 0;
 
                     Mapping2D_Current_Msg = $"移動到參考點 ({Mapping2D_StartX}, {Mapping2D_StartY})";
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartX));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartY));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartX));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, Mapping2D_StartY));
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                     Mapping2D_Current_Msg = $"請確認視覺中心位於Mark中心後按下Next";
                     HaltMapping2DProcess = true; while (HaltMapping2DProcess) { await Task.Delay(100); }
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "Mapping2D_MapStartCommand", "2D Mapping Info", $"Update Start Pos:({Mapping2D_StartX}, {Mapping2D_StartY}) > ({MotionDashboardViewModel.StagePosX}, {MotionDashboardViewModel.StagePosY})"));
@@ -1315,8 +1307,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         y = _MappingModel.Ref_1D_Y_PointArray[Mapping2D_Current_Row];
                         Mapping2D_Current_Msg = $"移動到 ({Mapping2D_Current_Col}, {Mapping2D_Current_Row}) : ({x}, {y})";
-                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
-                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, y));
+                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                         if (IsWrite)
                         {
                             if (Mapping2D_ZoneListSelectedIndex == 0)
@@ -1337,8 +1329,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             x = _MappingModel.Ref_1D_X_PointArray[Mapping2D_Current_Col];
                             Mapping2D_Current_Msg = $"移動到 ({Mapping2D_Current_Col}, {Mapping2D_Current_Row}) : ({x}, {y})";
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, x));
-                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, ACS.SPiiPlusNET.Axis.ACSC_AXIS_0, ACS.SPiiPlusNET.Axis.ACSC_AXIS_2, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, x));
+                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 100, true, ""));
                             if (IsWrite)
                             {
                                 if (Mapping2D_ZoneListSelectedIndex == 0)
@@ -1660,6 +1652,7 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.AllowSelectedListSize = DXFFile.GetKeyValue("DXF_ViewModel", "AllowSelectedListSize", 1);
             DXFVM.DrawThick = DXFFile.GetKeyValue("DXF_ViewModel", "DrawThick", 0.5);
             DXFVM.IsUseSupportLine = DXFFile.GetKeyValue("DXF_ViewModel", "IsUseSupportLine", 0) == 1;
+            DXFVM.IsUseSpotLight = false;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
             RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
@@ -2021,6 +2014,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxPosition_r = reader.GetOrdinal("Position_r");
                     int idxPosition_t1 = reader.GetOrdinal("Position_t1");
                     int idxType = reader.GetOrdinal("Type");
+                    int idxDeletable = reader.GetOrdinal("deletable");
                     while (reader.Read())
                     {
                         try
@@ -2033,7 +2027,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
                                 Position_r = !reader.IsDBNull(idxPosition_r) ? reader.GetDouble(idxPosition_r) : 0,
                                 Position_t1 = !reader.IsDBNull(idxPosition_t1) ? reader.GetDouble(idxPosition_t1) : 0,
-                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
+                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0,
+                                Deletable = !reader.IsDBNull(idxDeletable) ? Convert.ToBoolean(reader.GetValue(idxDeletable)) : true
                             };
                             rtnMotionPositionsModel.Add(cell);
                         }
@@ -2170,6 +2165,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxPosition_r = reader.GetOrdinal("Position_r");
                     int idxPosition_t1 = reader.GetOrdinal("Position_t1");
                     int idxType = reader.GetOrdinal("Type");
+                    int idxDeletable = reader.GetOrdinal("deletable");
                     while (reader.Read())
                     {
                         try
@@ -2182,7 +2178,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
                                 Position_r = !reader.IsDBNull(idxPosition_r) ? reader.GetDouble(idxPosition_r) : 0,
                                 Position_t1 = !reader.IsDBNull(idxPosition_t1) ? reader.GetDouble(idxPosition_t1) : 0,
-                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0
+                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0,
+                                Deletable = !reader.IsDBNull(idxDeletable) ? Convert.ToBoolean(reader.GetValue(idxDeletable)) : true
                             };
                             rtnMotionPositionsModel.Add(cell);
                         }
@@ -2210,7 +2207,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                            Position_z = @Position_z, 
                                            Position_r = @Position_r, 
                                            Position_t1 = @Position_t1, 
-                                           Type = @Type
+                                           Type = @Type,
+                                           Deletable = @Deletable
                                        WHERE Name = @Name";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
@@ -2221,6 +2219,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
                     command.Parameters.AddWithValue("@Type", model.Type);
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    command.Parameters.AddWithValue("@Deletable", model.Deletable ? 1 : 0);
                     try
                     {
                         command.ExecuteNonQuery();
@@ -2242,7 +2241,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 connection.Open();
                 string commandText = @"INSERT INTO Motion_Positions (Name, Position_x, Position_y, Position_z, Type) 
-                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Position_r, @Position_t1, @Type)";
+                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Position_r, @Position_t1, @Type, @Deletable)";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
@@ -2252,6 +2251,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     command.Parameters.AddWithValue("@Position_r", model.Position_r);
                     command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
                     command.Parameters.AddWithValue("@Type", model.Type);
+                    command.Parameters.AddWithValue("@Deletable", model.Deletable ? 1 : 0);
                     try
                     {
                         command.ExecuteNonQuery();
@@ -2272,13 +2272,26 @@ namespace SimpleSuperbIN_472.ViewModel
             using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
             {
                 connection.Open();
-                string commandText = @"DELETE FROM Motion_Positions WHERE Name = @Name";
+                string commandText = @"DELETE FROM Motion_Positions WHERE Name = @Name
+                                                                          AND (Deletable = 1)";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
                     command.Parameters.AddWithValue("@Name", name ?? "");
                     try
                     {
-                        command.ExecuteNonQuery();
+                        int affected = command.ExecuteNonQuery();
+
+                        if (affected == 0)
+                        {
+                            // 可能：1) 該 Name 不存在；2) 該列 Deletable=0（不可刪）
+                            _Messenger?.Send(new LogMessage(
+                                LogSource.SYS,
+                                "刪除Motion_Positions資料列未執行",
+                                $"未刪除任何資料列：Name='{name}' 不存在或 Deletable=0",
+                                ""));
+                            rtn = false;
+                        }
+
                     }
                     catch (Exception ex)
                     {
@@ -2294,8 +2307,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private bool _Disposed = false;
         private readonly IMessenger _Messenger;
-        private int _SpotLightPosX = 0;
-        private int _SpotLightPosY = 0;
+        //private int _SpotLightPosX = 0;
+        //private int _SpotLightPosY = 0;
         private string _TempText = string.Empty;
         private int _TabMainSelectedIndex = 1;
         private string _DxfFilePath = "";
@@ -3047,7 +3060,7 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             get
             {
-                if (null == _SelectedMotionPosition) return -1;
+                if (null == _SelectedMotionPosition) return 0;
                 else return _SelectedMotionPosition.Type;
             }
             set
@@ -3404,6 +3417,12 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public ACS.SPiiPlusNET.Axis AxisX => MotionDashboardViewModel.AxisX;
+        public ACS.SPiiPlusNET.Axis AxisY => MotionDashboardViewModel.AxisY;
+        public ACS.SPiiPlusNET.Axis AxisZ => MotionDashboardViewModel.AxisZ;
+        public ACS.SPiiPlusNET.Axis AxisR => MotionDashboardViewModel.AxisR;
+        public ACS.SPiiPlusNET.Axis AxisT1 => MotionDashboardViewModel.AxisT1;
+
         public LaserControlModel LaserControlVM
         {
             get => _LaserControlVM;
@@ -3434,8 +3453,28 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public int SpotLightPosX { get => _SpotLightPosX; set { _SpotLightPosX = value; OnPropertyChanged(nameof(SpotLightPosX)); } }
-        public int SpotLightPosY { get => _SpotLightPosY; set { _SpotLightPosY = value; OnPropertyChanged(nameof(SpotLightPosY)); } }
+        public double SpotLightPosX
+        {
+            get
+            {
+                if (null != MotionDashboardViewModel)
+                {
+                    return MotionDashboardViewModel.StagePosX;
+                }
+                else return 0;
+            }
+        }
+        public double SpotLightPosY
+        {
+            get
+            {
+                if (null != MotionDashboardViewModel)
+                {
+                    return MotionDashboardViewModel.StagePosY;
+                }
+                else return 0;
+            }
+        }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
         public int TabMainSelectedIndex { get => _TabMainSelectedIndex; set { _TabMainSelectedIndex = value; OnPropertyChanged(nameof(TabMainSelectedIndex)); } }
         public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { _TabEngSelectedIndex = value; OnPropertyChanged(nameof(TabEngSelectedIndex)); } }
@@ -3444,6 +3483,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void SelectPageType(PageEnum pageEnum)
         {
+            //DXFVM.IsUseSpotLight = false;
             switch (pageEnum)
             {
                 case PageEnum.User:
@@ -3461,6 +3501,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Canvas:
                     TabMainSelectedIndex = 3;
+                    //DXFVM.IsUseSpotLight = true;
                     break;
                 case PageEnum.Manual:
                     TabMainSelectedIndex = 4;

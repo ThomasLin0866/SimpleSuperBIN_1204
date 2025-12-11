@@ -642,7 +642,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=1}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=0}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -654,7 +654,7 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="80"/>
                                                 </Grid.ColumnDefinitions>
                                                 <GroupBox Grid.Column="0" Header="Motion Status" Margin="2" Foreground="{StaticResource BrushWhite}">
                                                     <Grid>
@@ -687,24 +687,30 @@
                                                     </Grid>
                                                 </GroupBox>
                                                 <GroupBox Grid.Column="1" Header="Point" Margin="2" Foreground="{StaticResource BrushWhite}">
-                                                    <Grid>
+                                                    <Grid Grid.IsSharedSizeScope="True">
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="Auto"/>
                                                             <RowDefinition Height="*"/>
                                                         </Grid.RowDefinitions>
                                                         <Grid Grid.Row="0">
                                                             <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="3*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="3*" SharedSizeGroup="eng_stage_point_c0"/>
+                                                                <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c1"/>
+                                                                <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c2"/>
+                                                                <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c3"/>
+                                                                <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c4"/>
+                                                                <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c5"/>
+                                                                <ColumnDefinition Width="40" SharedSizeGroup="eng_stage_point_c6"/>
+                                                                <ColumnDefinition Width="60" SharedSizeGroup="eng_stage_point_c7"/>
                                                             </Grid.ColumnDefinitions>
-                                                            <TextBlock Text="位置名稱" Grid.Column="0" Margin="2" HorizontalAlignment="Center"/>
-                                                            <TextBlock Text="Axis X(mm)" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
-                                                            <TextBlock Text="Axis Y(mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
-                                                            <TextBlock Text="Axis Z(mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
-                                                            <TextBlock Text="Type" Grid.Column="4" Margin="2" HorizontalAlignment="Left"/>
+                                                            <TextBlock Text="位置名稱" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Axis X(mm)" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Axis Y(mm)" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Axis Z(mm)" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Axis R(deg)" Grid.Column="4" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Axis T1(Pulse)" Grid.Column="5" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Type" Grid.Column="6" Margin="2" HorizontalAlignment="Stretch"/>
+                                                            <TextBlock Text="Deletable" Grid.Column="7" Margin="2" HorizontalAlignment="Stretch"/>
                                                         </Grid>
                                                         <ListBox Grid.Row="1" Background="Transparent" 
                                                                  ItemsSource="{Binding MotionPositionsDatas}" SelectedItem="{Binding SelectedMotionPosition}">
@@ -712,40 +718,27 @@
                                                                 <DataTemplate>
                                                                     <Grid>
                                                                         <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="3*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="3*" SharedSizeGroup="eng_stage_point_c0"/>
+                                                                            <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c1"/>
+                                                                            <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c2"/>
+                                                                            <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c3"/>
+                                                                            <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c4"/>
+                                                                            <ColumnDefinition Width="*" SharedSizeGroup="eng_stage_point_c5"/>
+                                                                            <ColumnDefinition Width="40" SharedSizeGroup="eng_stage_point_c6"/>
+                                                                            <ColumnDefinition Width="60" SharedSizeGroup="eng_stage_point_c7"/>
                                                                         </Grid.ColumnDefinitions>
-                                                                        <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Type}" Grid.Column="4" Margin="2" HorizontalAlignment="Left" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_r}" Grid.Column="4" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_t1}" Grid.Column="5" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Type}" Grid.Column="6" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Deletable}" Grid.Column="7" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
                                                                     </Grid>
                                                                 </DataTemplate>
                                                             </ListBox.ItemTemplate>
                                                         </ListBox>
-                                                        <ItemsControl ItemsSource="{Binding MotionPositionData}" Grid.Row="1" Visibility="Collapsed"
-                                                                 Background="Transparent">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Grid>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="3*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Left"/>
-                                                                        <TextBlock Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Left"/>
-                                                                        <TextBlock Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Left"/>
-                                                                        <TextBlock Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Left"/>
-                                                                    </Grid>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
                                                     </Grid>
                                                 </GroupBox>
                                                 <StackPanel Grid.Column="2" Margin="2">
@@ -764,7 +757,7 @@
                                                     <RadioButton Command="{Binding EngStagePointCommand}"
                                                         CommandParameter="{x:Static pgTypes:EngStageSubPageEnum.Delete}" IsEnabled="{Binding IsEngStageSubPageDeleteEnabled}"
                                                         Content="Delete" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                                    <ComboBox SelectedIndex="{Binding SelectedMotionPositionType}" Margin="2">
+                                                    <ComboBox SelectedIndex="{Binding SelectedMotionPositionType,FallbackValue=0}" Margin="2">
                                                         <ComboBoxItem Content="Null"/>
                                                         <ComboBoxItem Content="Axis XY"/>
                                                         <ComboBoxItem Content="Axis Z"/>
