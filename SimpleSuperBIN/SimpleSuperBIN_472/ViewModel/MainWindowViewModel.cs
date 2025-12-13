@@ -1662,8 +1662,9 @@ namespace SimpleSuperbIN_472.ViewModel
         private void InitializeLaserControls()
         {
             CIniFile LaserControlFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\LaserControl.ini");
-
-            LaserControlVM = new LaserControlModel();
+            string module = LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
+            string deviceModel = LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
+            LaserControlVM = new LaserControlModel(module, deviceModel);
 
             int LaserControlListCount = LaserControlFile.GetKeyValue("LaserControlList", "Count", 1);
             LaserControlList = new ObservableCollection<string>();
