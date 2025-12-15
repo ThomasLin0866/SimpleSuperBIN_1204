@@ -77,7 +77,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             //RP_PositionY_Value = 270.0;
                             //RP_Delay_Value = 1000;
 
-                            positionArray = WaferPathGenerator.GenerateCenterSnakePath(RP_PitchX_Value, RP_Diameter_Value);
+                            positionArray = WaferPathGenerator.GenerateCenterSnakePath(RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value);
                             DXFVM.AddDXFPath(positionArray.ToList());
                             break;
                         case "UType":

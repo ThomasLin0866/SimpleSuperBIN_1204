@@ -675,6 +675,14 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 alertVM.ButtonType = 1;
                 bool _cancel = false;
+                if (LaserControlVM.IsConnected)
+                {
+                    Task.Run(async () =>
+                    {
+                        await LaserControlVM.RunAsync();
+                        Thread.Sleep(1000);
+                    });
+                }
                 foreach (var cell in RecipeManagerList)
                 {
                     if (_cancel) break;
@@ -689,7 +697,35 @@ namespace SimpleSuperbIN_472.ViewModel
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
                             if (RecipeManagePageVM.IsUseLaser)
                             {
-
+                                if (LaserControlVM.IsConnected)
+                                {
+                                    Task.Run(async () =>
+                                    {
+                                        await LaserControlVM.FireAsync();
+                                    });
+                                }
+                                else
+                                {
+                                    alertVM.AlertMessage = $"偵測到雷射未連線，是否跳到下一個座標點";
+                                    var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                    alertWindow.Owner = Application.Current.MainWindow; ;
+                                    alertWindow.ShowDialog();
+                                    if (alertVM.IsOKPressed)
+                                    {
+                                        Console.WriteLine("User pressed OK, continue to next point.");
+                                    }
+                                    else
+                                    {
+                                        _cancel = true;
+                                        _FlowControl.Stop();
+                                        Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
+                                        alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
+                                        alertVM.ButtonType = 0;
+                                        var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
+                                        alertWindow2.Owner = Application.Current.MainWindow; ;
+                                        alertWindow2.ShowDialog();
+                                    }
+                                }
                             }
                             else
                             {
@@ -1664,7 +1700,8 @@ namespace SimpleSuperbIN_472.ViewModel
             CIniFile LaserControlFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\LaserControl.ini");
             string module = LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
-            LaserControlVM = new LaserControlModel(module, deviceModel);
+            LaserControlVM = new LaserControlModel();
+            LaserControlVM.Connect();
 
             int LaserControlListCount = LaserControlFile.GetKeyValue("LaserControlList", "Count", 1);
             LaserControlList = new ObservableCollection<string>();
@@ -2320,6 +2357,9 @@ namespace SimpleSuperbIN_472.ViewModel
         private OPTLightControlModel _OPTLightControlModel;
         private RealSenseControlModel _RealSenseControlVM;
         private LaserControlModel _LaserControlVM;
+        private bool _IsLaserConnected = false;
+        public bool IsLaserConnected => _LaserControlVM.IsConnected;
+
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;

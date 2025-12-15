@@ -3,89 +3,292 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
       xmlns:local="clr-namespace:SimpleSuperbIN_472.View.Pages"
       xmlns:vmBase="clr-namespace:Win_SuperBBase_DLL.ViewModel;assembly=Win_SuperBBase_DLL"
       xmlns:fm="clr-namespace:SimpleSuperbIN_472.Framework"
       mc:Ignorable="d"
-      d:DesignHeight="400" d:DesignWidth="400"
+      d:DesignHeight="468" d:DesignWidth="1024"
       ToolTip="LaserPage">
-    <Grid Background="Transparent">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <TreeView ItemsSource="{Binding LaserParameterRootItems}" Grid.Column="0" Grid.Row="0" SelectedItemChanged="TreeView_SelectedItemChanged">
-            <TreeView.Resources>
-                <HierarchicalDataTemplate DataType="{x:Type vmBase:TreeItemViewModel}" 
-                                          ItemsSource="{Binding Children}">
-                    <StackPanel Orientation="Horizontal" Margin="2">
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </HierarchicalDataTemplate>
-            </TreeView.Resources>
-            <TreeView.ItemContainerStyle>
-                <Style TargetType="{x:Type TreeViewItem}">
-                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                    <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="LightBlue"/>
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </TreeView.ItemContainerStyle>
-        </TreeView>
-        <StackPanel Grid.Column="1" Grid.Row="0">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="功率參數檔(*.pfc)"/>
-                <TextBlock Text="...*.pfc file Path"/>
-            </StackPanel>
-            <Border>
-                <Grid>
+    <UserControl.Resources>
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="HarmonicsModulePosition"/>
-                        <TextBlock Text="Power (Watt)"/>
-                        <TextBlock Text="RepetitionRate (kHz)"/>
-                        <TextBlock Text="Divider"/>
-                        <TextBlock Text="HardwareDevice"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <ComboBox SelectedIndex="{Binding CurLaserParameter.HarmonicsModulePositionIndex}">
-                            <ComboBoxItem Content="IH"/>
-                            <ComboBoxItem Content="IIH"/>
-                            <ComboBoxItem Content="IIIH"/>
-                        </ComboBox>
-                        <TextBox Text="{Binding CurLaserParameter.Power}"/>
-                        <TextBox Text="{Binding CurLaserParameter.RepetitionRate}"/>
-                        <TextBox Text="{Binding CurLaserParameter.Divider}"/>
-                        <ComboBox SelectedIndex="{Binding CurLaserParameter.HardwareDeviceIndex}">
-                            <ComboBoxItem Content="NONE"/>
-                            <ComboBoxItem Content="POSITIVE"/>
-                            <ComboBoxItem Content="NEGATIVE"/>
-                        </ComboBox>
-                    </StackPanel>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
             </Border>
-        </StackPanel>
-        <StackPanel Grid.Column="2" Grid.Row="0">
-            <Button Command="{Binding LaserInspectCommand}"
-                                        Width="100" Height="50"
-                                        fm:ButtonImageExtension.OffImageSource="{StaticResource Inspect_off}"
-                                        fm:ButtonImageExtension.OnImageSource="{StaticResource Inspect_on}"
-                                        fm:ButtonImageExtension.DisabledImageSource="{StaticResource Inspect_off}"
-                                        Margin="4"
-                                        Style="{StaticResource ImageOnlyButtonStyle}">
-            </Button>
-            <Button Content="Stop" Style="{StaticResource GlobalButtonStyle}" Width="100" Height="50" Margin="4"/>
-        </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Row="0" Grid.Column="0" HorizontalAlignment="Left">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Laser Information" Grid.Row="0"/>
+            <Grid Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Module" Grid.Column="0"/>
+                    <TextBlock Text="{Binding Module}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Device" Grid.Column="0"/>
+                    <TextBlock Text="{Binding DeviceModel}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="ConnectionType" Grid.Column="0"/>
+                    <TextBlock Text="{Binding ConnectionStr}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="TailMode" Grid.Column="0"/>
+                    <TextBlock Text="{Binding TailModeStr}" Grid.Column="1"/>
+                </Grid>
+            </Grid>
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Command="{Binding ConnectCommand}" Content="Connect" Grid.Column="0" IsEnabled="{Binding ConnectEnabled}"/>
+                <Button Command="{Binding DisconnectCommand}" Content="Disconnect" Grid.Column="1" IsEnabled="{Binding DisconnectEnabled,FallbackValue=False}"/>
+            </Grid>
+            <Grid Grid.Row="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Command" Grid.Column="0"/>
+                    <TextBox Text="{Binding SendCmdText}" Grid.Column="1"/>
+                </Grid>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Parameter" Grid.Column="0"/>
+                    <TextBox Text="{Binding SendCmdParameterText}" Grid.Column="1" IsEnabled="{Binding NeedParameter}"/>
+                </Grid>
+                <Button Command="{Binding SendCommand}" Content="Send" Grid.Row="2"/>
+            </Grid>
+            <Grid Grid.Row="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Laser Information" Grid.Row="0"/>
+                <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="PG Config" Grid.Column="0"/>
+                        <ComboBox ItemsSource="{Binding PGConfigList}" SelectedIndex="{Binding PGConfig}" Margin="2" Grid.Column="1"/>
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="BurstMode" Grid.Column="0"/>
+                        <ComboBox ItemsSource="{Binding BurstModeList}" SelectedIndex="{Binding BurstMode}" Margin="2" Grid.Column="1"/>
+                    </Grid>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="SyncMode" Grid.Column="0"/>
+                        <ComboBox ItemsSource="{Binding SyncModeList}" SelectedIndex="{Binding SyncMode}" Margin="2" Grid.Column="1"/>
+                    </Grid>
+                    <Grid Grid.Row="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="EnergyLevel" Grid.Column="0"/>
+                        <ComboBox ItemsSource="{Binding EnergyLevelList}" SelectedIndex="{Binding EnergyLevel}" Margin="2" Grid.Column="1"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+            <StackPanel Grid.Row="6" Orientation="Horizontal" IsEnabled="{Binding CanOperate}">
+                <Button Command="{Binding RunCommand}" Content="Run"/>
+                <Button Command="{Binding StopCommand}" Content="Stop"/>
+            </StackPanel>
+            <TextBox Grid.Row="7" Text="{Binding StatusText,FallbackValue=StatusText}" Height="60" TextWrapping="Wrap"/>
+            <TextBox Grid.Row="8" Text="{Binding LastError,FallbackValue=LastError}" Height="60" TextWrapping="Wrap" Foreground="Red"/>
+        </Grid>
+        <Grid Grid.Column="1" Grid.Row="0" Grid.RowSpan="2" Grid.IsSharedSizeScope="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Laser Command Preview" Grid.Row="0" HorizontalAlignment="Center"/>
+            <Grid Grid.Row="1" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" SharedSizeGroup="laser_ctl_c0"/>
+                    <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c1"/>
+                    <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c2"/>
+                    <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c3"/>
+                    <ColumnDefinition Width="4*" SharedSizeGroup="laser_ctl_c4"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Category" Grid.Column="0" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="DisplayName" Grid.Column="1" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="CommandText" Grid.Column="2" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="ParamRange" Grid.Column="3" HorizontalAlignment="Stretch"/>
+                <TextBlock Text="Comment" Grid.Column="4" HorizontalAlignment="Stretch"/>
+            </Grid>
+            <ListBox Grid.Row="2" Margin="2" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                     ItemsSource="{Binding LaserCommandPreviewDatas}" SelectedItem="{Binding SelectedLaserCommandPreview}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" SharedSizeGroup="laser_ctl_c0"/>
+                                <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c1"/>
+                                <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c2"/>
+                                <ColumnDefinition Width="2*" SharedSizeGroup="laser_ctl_c3"/>
+                                <ColumnDefinition Width="4*" SharedSizeGroup="laser_ctl_c4"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Category}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding DisplayName}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding CommandText}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding ParamRange}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding Comment}" Grid.Column="4" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
     </Grid>
 </UserControl>
