@@ -1,5 +1,4 @@
-﻿using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using IxMilia.Dxf;
 using Microsoft.Win32;
 using OxyPlot;
@@ -18,6 +17,7 @@ using System.Data.SQLite;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,6 +29,7 @@ using Win_ACSController_472.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_IOController_DLL.Enum;
+using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
 using Win_LaserControl.ViewModel;
@@ -197,12 +198,32 @@ namespace SimpleSuperbIN_472.ViewModel
                 Minimum = 0,                    // Y軸最小值
                 Maximum = 4000                  // Y軸最大值
             });
-            
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
-            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
-            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Done", $""));
+
+            if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
+                _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+            }
+            if (MotionDashboardViewModel.MotorHomeAxisYBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
+                _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+            }
+
+            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
+
+            _CheckMachineStatusTimer = new DispatcherTimer();
+            _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
+            _CheckMachineStatusTimer.Tick += (s, e) =>
+            {
+                if (!_Disposed)
+                    CheckStatus();
+            };
+            _CheckMachineStatusTimer.Start();
+
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
 
@@ -277,12 +298,14 @@ namespace SimpleSuperbIN_472.ViewModel
                 _serialPollingTimer = null;
             }
 
+            if (_CheckMachineStatusTimer != null)
+            {
+                _CheckMachineStatusTimer.Stop();
+                _CheckMachineStatusTimer = null;
+            }
+
             if (OPTLightControlModel.IsConnected)
             {
-                //for (int i = 0; i < LighControlChannelCount; i++)
-                //{
-                //    OPTLightControlModel.TurnLight(i + 1, false);
-                //}
                 OPTLightControlModel.Disconnect();
             }
 
@@ -295,6 +318,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 RealSenseControlVM.Disconnect();
             }
+
             base.Dispose();
         }
 
@@ -771,13 +795,32 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(e.PropertyName);
         }
 
+        private void CheckStatus()
+        {
+            for (int i = 0; i < DIPorts.Count; i++)
+            {
+                switch (i)
+                {
+                    case 0: //緊急停止
+                        {
+                            if (!DIPorts[i].Value)
+                            {
+                                DOPorts[3].Value = true;
+                            }
+                            break;
+                        }
+                }
+            }
+
+        }
+
         private void InitializeIOControls()
         {
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
-            var pcie1756h = IOControlFactory.Create(IOControlVendor.Advantech, IOControlBoardType.PCIe);
-            _IOManager.Register("PCIE-1756H", pcie1756h);
+            _IOControl = IOControlFactory.Create(IOControlVendor.Advantech, IOControlBoardType.PCIe);
+            _IOManager.Register("PCIE-1756H", _IOControl);
             IOManager.Get("PCIE-1756H").IntervalTime = IntervalTime;
             bool opened = false;
 
@@ -885,7 +928,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 });
             }
 
-            pcie1756h.StatusChanged += (s, e) =>
+            _IOControl.StatusChanged += (s, e) =>
             {
                 if (e.Port.HasValue)
                 {
@@ -2362,8 +2405,6 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private bool _Disposed = false;
         private readonly IMessenger _Messenger;
-        //private int _SpotLightPosX = 0;
-        //private int _SpotLightPosY = 0;
         private string _TempText = string.Empty;
         private int _TabMainSelectedIndex = 1;
         private string _DxfFilePath = "";
@@ -2411,6 +2452,8 @@ namespace SimpleSuperbIN_472.ViewModel
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
         public CancellationToken FlowControlToken => _flowControlCts.Token;
+
+        DispatcherTimer _CheckMachineStatusTimer;
 
         private int _TabEngSelectedIndex = 0;
         private int _DXF_Count_Max = 9;
@@ -2804,6 +2847,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Digital IOControl
 
+        private IIOControl _IOControl;
         private IOManager _IOManager = new IOManager();
         private string _IOCardName = "DemoDevice,BID#0";//"PCIE-1756H,BID#0";
         private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
@@ -3607,6 +3651,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Exit:
                     this.Dispose();
+                    Application.Current.Shutdown();
                     break;
             }
         }

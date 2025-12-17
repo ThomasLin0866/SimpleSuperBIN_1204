@@ -128,11 +128,15 @@
     <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
     <Compile Include="ViewModel\DataBaseWindowViewModel.cs" />
+    <Compile Include="ViewModel\ErrorCodeAlertWindowViewModel.cs" />
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
     <Compile Include="ViewModel\RecipeManagePageModel.cs" />
     <Compile Include="ViewModel\StatusAlertWindowViewModel.cs" />
+    <Compile Include="View\ErrorCodeAlertWindow.xaml.cs">
+      <DependentUpon>ErrorCodeAlertWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="View\Pages\CameraPage.xaml.cs">
       <DependentUpon>CameraPage.xaml</DependentUpon>
     </Compile>
@@ -179,6 +183,10 @@
     <Page Include="Theme\ToggleSwitch.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\ErrorCodeAlertWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="View\Pages\CameraPage.xaml">
       <SubType>Designer</SubType>

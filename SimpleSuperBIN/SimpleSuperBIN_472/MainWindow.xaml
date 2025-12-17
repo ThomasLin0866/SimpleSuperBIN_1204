@@ -21,7 +21,7 @@
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
-        Title="MainWindow" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
+        Title="SuperbCON ver1.0.1.4" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
         Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -396,13 +396,13 @@
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_DB}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
-                <RadioButton Command="{Binding OnCloseApplicationCommand}"
-                             CommandParameter="{Binding SecondPageConnection}"
+                <RadioButton Command="{Binding SelectPageTypeCommand}"
+                             CommandParameter="{x:Static pgTypes:PageEnum.Exit}"
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Exit_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Exit_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Exit_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled}"
-                             Style="{StaticResource ImageOnlyRadioButtonStyle}">
+                             Style="{StaticResource ImageOnlyRadioButtonStyle}" Cursor="">
                 </RadioButton>
             </StackPanel>
         </Grid>
@@ -690,7 +690,7 @@
                                                     </Grid>
                                                 </GroupBox>
                                                 <GroupBox Grid.Column="1" Header="Point" Margin="2" Foreground="{StaticResource BrushWhite}">
-                                                    <Grid Grid.IsSharedSizeScope="True">
+                                                    <Grid Grid.IsSharedSizeScope="True" Cursor="">
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="Auto"/>
                                                             <RowDefinition Height="*"/>
