@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
 using IxMilia.Dxf;
 using Microsoft.Win32;
 using OxyPlot;
@@ -951,6 +952,14 @@ namespace SimpleSuperbIN_472.ViewModel
             //_AcsControllerService = new AcsControllerService(_Messenger);
             MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
             _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
+            AxisData axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
+            MotionPositionsModel T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
+            MotionPositionsModel T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
+            if (null != T1_Pos_P0 && null != T1_Pos_P1)
+            {
+                axisT1Data.TargetPosition_0 = T1_Pos_P0.Position_t1;
+                axisT1Data.TargetPosition_1 = T1_Pos_P1.Position_t1;
+            }
 
             EngStageGoCommand = new RelayCommand(_ =>
             {
@@ -1133,6 +1142,14 @@ namespace SimpleSuperbIN_472.ViewModel
                                         }
                                     }
 
+                                    axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
+                                    T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
+                                    T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
+                                    if (null != T1_Pos_P0 && null != T1_Pos_P1)
+                                    {
+                                        axisT1Data.TargetPosition_0 = T1_Pos_P0.Position_t1;
+                                        axisT1Data.TargetPosition_1 = T1_Pos_P1.Position_t1;
+                                    }
                                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Save", "MotionPositionsDatas已同步到資料庫"));
                                     break;
                                 }
@@ -3463,6 +3480,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public ACS.SPiiPlusNET.Axis AxisZ => MotionDashboardViewModel.AxisZ;
         public ACS.SPiiPlusNET.Axis AxisR => MotionDashboardViewModel.AxisR;
         public ACS.SPiiPlusNET.Axis AxisT1 => MotionDashboardViewModel.AxisT1;
+        public ACS.SPiiPlusNET.Axis AxisT2 => MotionDashboardViewModel.AxisT2;
 
         public LaserControlModel LaserControlVM
         {
