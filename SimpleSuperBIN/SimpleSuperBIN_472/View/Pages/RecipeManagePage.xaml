@@ -289,8 +289,9 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="2">
+                <Grid Grid.Row="0" Margin="2" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="100"/>
@@ -305,9 +306,9 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Wavelength" Grid.Column="0"/>
                     <ComboBox SelectedIndex="{Binding SelectedLaserSetting.LaserTriggerType,FallbackValue=0}" Grid.Column="1">
-                        <ComboBoxItem Content="1064 nm"/>
-                        <ComboBoxItem Content="532 nm"/>
                         <ComboBoxItem Content="355 nm"/>
+                        <ComboBoxItem Content="532 nm"/>
+                        <ComboBoxItem Content="1064 nm"/>
                     </ComboBox>
                 </Grid>
                 <Grid Grid.Row="2" Margin="2">
@@ -316,9 +317,9 @@
                         <ColumnDefinition Width="100"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Attenuator (%)" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.LaserPower}" Grid.Column="1"/>
+                    <TextBox Text="{Binding SelectedLaserSetting.AttnValue}" Grid.Column="1"/>
                 </Grid>
-                <Grid Grid.Row="3" Margin="2">
+                <Grid Grid.Row="3" Margin="2" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="100"/>
@@ -332,9 +333,9 @@
                         <ColumnDefinition Width="100"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Repetition Rate (Hz)" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.LaserRepetitionRate}" Grid.Column="1"/>
+                    <TextBlock Text="{Binding SelectedLaserSetting.LaserRepetitionRate}" Grid.Column="1"/>
                 </Grid>
-                <Grid Grid.Row="5" Margin="2">
+                <Grid Grid.Row="5" Margin="2" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="160"/>
                         <ColumnDefinition Width="100"/>
@@ -350,6 +351,7 @@
                     <TextBlock Text="Burst Count" Grid.Column="0"/>
                     <TextBox Text="{Binding SelectedLaserSetting.LaserBurstCount}" Grid.Column="1"/>
                 </Grid>
+                <Button Command="{Binding ApplyCommand}" CommandParameter="0" Content="Apply" Grid.Row="7" HorizontalAlignment="Right"/>
             </Grid>
         </Grid>
     </Grid>

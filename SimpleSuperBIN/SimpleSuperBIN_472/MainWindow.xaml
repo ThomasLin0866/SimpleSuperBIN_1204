@@ -21,7 +21,7 @@
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
-        Title="SuperbCON ver1.0.1.4" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
+        Title="SuperbCON ver1.0.1.6" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
         Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -407,7 +407,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=6}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -645,7 +645,7 @@
                                 </ContentControl.Resources>
                             </ContentControl>
                             <Grid Grid.Column="1" Margin="8 4">
-                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=2}" Cursor="Hand">
+                                <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabEngSelectedIndex,FallbackValue=0}" Cursor="Hand">
                                     <TabControl.Resources>
                                         <Style TargetType="{x:Type TabItem}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -1425,11 +1425,11 @@
                                             <CheckBox Content="Z Axis Enabled" IsChecked="{Binding IsZAxisEnabled}" Margin="8 4"/>
                                         </StackPanel>
                                         <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal">
-                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToCamera" Width="100"
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="Camera" Width="100"
                                                          Content="To Camera" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToLaser" Width="100"
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="Laser" Width="100"
                                                          Content="To Laser" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
-                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="ToPrecitech" Width="100"
+                                            <RadioButton Command="{Binding EngSubPageMotionCustomizeCommand}" CommandParameter="Precitech" Width="100" Visibility="Collapsed"
                                                          Content="To Precitech" GroupName="EngSubPageMotionCustomize" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                         </StackPanel>
                                     </Grid>
@@ -1819,7 +1819,48 @@
                 <TabItem ToolTip="Log">
                     <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                         <Grid>
-                            <!-- Log 內容 -->
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Log Information" Grid.Row="0" Foreground="{StaticResource BrushWhite}" HorizontalAlignment="Center"/>
+                            <Grid Grid.Row="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="75"/>
+                                            <ColumnDefinition Width="50"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="175"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="TimeStamp" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Source" Grid.Column="1" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="SimpleContent" Grid.Column="2" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Content" Grid.Column="3" Foreground="{StaticResource BrushWhite}"/>
+                                        <TextBlock Text="Detail" Grid.Column="4" Foreground="{StaticResource BrushWhite}"/>
+                                    </Grid>
+                                    <vBase:LogMessageControl x:Name="LogListPage" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
+                                </Grid>
+                            </Grid>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <RadioButton Command="{Binding SaveLogFileCommand}"
+                                             CommandParameter="Log" Grid.Column="1" HorizontalAlignment="Right"
+                                             Content="Save" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>          
+                            </Grid>
                         </Grid>
                     </Border>
                 </TabItem>

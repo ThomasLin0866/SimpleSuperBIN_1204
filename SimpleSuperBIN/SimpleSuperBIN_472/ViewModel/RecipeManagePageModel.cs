@@ -8,8 +8,10 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using Win_DXFConverter_DLL.ViewModel;
+using Win_LaserControl.ViewModel;
 using Win_SuperBBase_DLL;
 using Win_SuperBBase_DLL.Helpers;
+using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
 using Win_SuperBBase_DLL.ViewModel;
 
@@ -112,10 +114,36 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 DXFVM.UpdateDisplay();
             });
+
+            ApplyCommand = new RelayCommand(_ =>
+            {
+                int wvLength = -1;
+                if (SelectedLaserSetting.Name.Contains("355"))
+                {
+                    wvLength = 0;
+                }
+                else if (SelectedLaserSetting.Name.Contains("532"))
+                {
+                    wvLength = 1;
+                }
+                else if (SelectedLaserSetting.Name.Contains("1064"))
+                {
+                    wvLength = 2;
+                }
+                if (wvLength < 0)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "Command", $"SelectedLaserSetting name should be 355, 532 or 1064"));
+                    return;
+                }
+                double attnValue = SelectedLaserSetting.AttnValue;
+                int burstLength = SelectedLaserSetting.LaserBurstCount;
+                LCM.CurrentLaser.ApplyConfigAsync(wvLength, attnValue, burstLength);
+            });
         }
 
         #region Fields
 
+        private LaserControlModel _LCM;
         private DxfCanvasUserControlModel _DXFVM;
 
         private ObservableCollection<LaserSettingModel> _LaserSettingDatas;
@@ -196,6 +224,16 @@ namespace SimpleSuperbIN_472.ViewModel
         #endregion
 
         #region Properties
+
+        public LaserControlModel LCM
+        {
+            get => _LCM;
+            set
+            {
+                _LCM = value;
+                OnPropertyChanged(nameof(LCM));
+            }
+        }
 
         public DxfCanvasUserControlModel DXFVM
         {
@@ -440,6 +478,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand TabMainSelectedIndexCommand { get; private set; }
         public RelayCommand SampleRecipeSnakeMotionCommand { get; private set; }
         public RelayCommand UpdatePathCommand { get; private set; }
+        public RelayCommand ApplyCommand { get; private set; }
 
         #endregion
     }
