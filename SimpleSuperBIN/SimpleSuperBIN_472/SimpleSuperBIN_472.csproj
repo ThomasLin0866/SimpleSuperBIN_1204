@@ -114,7 +114,6 @@
     </ApplicationDefinition>
     <Compile Include="Enum\LaserControlEnum.cs" />
     <Compile Include="Event\IOMessage.cs" />
-    <Compile Include="Event\LogMessage.cs" />
     <Compile Include="FlowControl\FlowControl.cs" />
     <Compile Include="Framework\AlertTowerControl.cs" />
     <Compile Include="Framework\ButtonTemplateExtension.cs" />

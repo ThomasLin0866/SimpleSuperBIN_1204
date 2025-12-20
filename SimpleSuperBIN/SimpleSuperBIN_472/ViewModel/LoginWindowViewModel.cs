@@ -4,6 +4,7 @@ using SimpleSuperbIN_DLL.Enum;
 using SimpleSuperbIN_472.Event;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
+using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
@@ -60,7 +61,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 return _LoginCommand ?? (_LoginCommand = new RelayCommand(o =>
                 {
                     Author = AuthEnum.Engineer;
-                    _messenger?.Send(new LogMessage("Login", "LoginCommand", $"登入成功，當前層級為{Author.ToString()}"));
+                    _messenger?.Send(new LogMessage("Login", LogLevel.Info, "LoginCommand", $"登入成功，當前層級為{Author.ToString()}"));
                     _messenger?.Send(new LoginWindowMessage(Author, "Close", "LoginCommand"));
                 }, o => true));
             }
@@ -74,7 +75,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 return _LogoutCommand ?? (_LogoutCommand = new RelayCommand(o =>
                 {
                     Author = AuthEnum.Operator;
-                    _messenger?.Send(new LogMessage("Login", "LogoutCommand", $"登出成功，當前層級為{Author.ToString()}"));
+                    _messenger?.Send(new LogMessage("Login", LogLevel.Info, "LogoutCommand", $"登出成功，當前層級為{Author.ToString()}"));
                     _messenger?.Send(new LoginWindowMessage(Author, "Close", "LogoutCommand"));
                 }, o => true));
             }
@@ -88,7 +89,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 return _EditCommand ?? (_EditCommand = new RelayCommand(o =>
                 {
                     Author = AuthEnum.Admin;
-                    _messenger?.Send(new LogMessage("Login", "EditCommand", $"權限資料已修改{Author.ToString()}"));
+                    _messenger?.Send(new LogMessage("Login", LogLevel.Info, "EditCommand", $"權限資料已修改{Author.ToString()}"));
                 }, o => true));
             }
         }
@@ -100,7 +101,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 return _CancelCommand ?? (_CancelCommand = new RelayCommand(o =>
                 {
-                    _messenger?.Send(new LogMessage("Login", "_CancelCommand", $"登入取消，當前層級為{Author.ToString()}"));
+                    _messenger?.Send(new LogMessage("Login", LogLevel.Info, "_CancelCommand", $"登入取消，當前層級為{Author.ToString()}"));
                     _messenger?.Send(new LoginWindowMessage(Author, "Close", "CancelCommand"));
                 }, o => true));
             }

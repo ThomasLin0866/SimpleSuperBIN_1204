@@ -87,6 +87,80 @@
             <Setter Property="Margin" Value="4"/>
         </Style>
 
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                   Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                   Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                    Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                    Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                    Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+
         <ControlTemplate x:Key="MainCheckBoxTemplate" TargetType="{x:Type CheckBox}">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border x:Name="BorderBox"
@@ -140,13 +214,47 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Command="{Binding CloseWindowCommand}" Grid.Column="0" Width="36" Height="36"
+            <Button Command="{Binding CloseWindowCommand}" Grid.Column="0"
                     framework:ButtonImageExtension.OffImageSource="{StaticResource CloseIconDrawingImageForDisabled}"
                     framework:ButtonImageExtension.OnImageSource="{StaticResource CloseIconDrawingImageForPressed}"
                     framework:ButtonImageExtension.DisabledImageSource="{StaticResource CloseIconDrawingImageForDisabled}"/>
         </Grid>
-        <Grid Grid.Row="1" Margin="2">
-            
+        <Grid Grid.Row="1" Margin="2" Grid.IsSharedSizeScope="True">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c0"/>
+                    <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c1"/>
+                    <ColumnDefinition Width="2*" SharedSizeGroup="error_pg_c2"/>
+                    <ColumnDefinition Width="4*" SharedSizeGroup="error_pg_c3"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="CODE" Grid.Column="0" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
+                <TextBlock Text="LEVEL" Grid.Column="1" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
+                <TextBlock Text="SOURCE" Grid.Column="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
+                <TextBlock Text="DESCRIPTION" Grid.Column="3" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
+            </Grid>
+            <ListBox Grid.Row="1" Margin="2" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                     ItemsSource="{Binding ErrorCodeDatas}" SelectedItem="{Binding SelectedErrorCodePreview}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c0"/>
+                                <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c1"/>
+                                <ColumnDefinition Width="2*" SharedSizeGroup="error_pg_c2"/>
+                                <ColumnDefinition Width="4*" SharedSizeGroup="error_pg_c3"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Code}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding Level}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding Source}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding Description}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Grid>
         <Grid Grid.Row="2" Margin="2">
             <Grid.ColumnDefinitions>
@@ -155,7 +263,20 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid Grid.Column="0" HorizontalAlignment="Left">
-                <CheckBox Content="BUZZER OFF" IsChecked="{Binding IsBuzzer}" Foreground="{StaticResource BrushWhite}"/>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" HorizontalAlignment="Left">
+                    <CheckBox Content="BUZZER OFF" IsChecked="{Binding IsBuzzer}" Foreground="{StaticResource BrushWhite}"/>
+                </Grid>
+                <Grid Grid.Column="1" HorizontalAlignment="Left">
+                    <CheckBox Content="門檢 ByPass" IsChecked="{Binding IsDoorCheckByPass}" Foreground="{StaticResource BrushWhite}"/>
+                </Grid>
+                <Grid Grid.Column="2" HorizontalAlignment="Left">
+                    <CheckBox Content="警告 ByPass" IsChecked="{Binding IsErrorCheckByPass}" Foreground="{StaticResource BrushWhite}"/>
+                </Grid>
             </Grid>
             <Grid Grid.Column="2" HorizontalAlignment="Right">
                 <Grid.ColumnDefinitions>

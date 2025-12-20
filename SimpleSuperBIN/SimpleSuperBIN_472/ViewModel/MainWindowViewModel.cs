@@ -71,12 +71,12 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<LightControlTaskCommandMessage>(this, HandleLightControlTaskCommandMessage);
             messenger.Register<RemoteControlTaskCommandMessage>(this, HandleRemoteControlTaskCommandMessage);
             messenger.Register<RealSenseUserControlMessage>(this, HandleRealSenseUserControlMessage);
+            messenger.Register<LogMessage>(this, HandleLogMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
             _FlowControl = new TaskFlowControl(messenger);
-            Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
 
             InitializeSQLite();
             InitializeCommands();
@@ -87,6 +87,8 @@ namespace SimpleSuperbIN_472.ViewModel
             InitializeRemoteControls();
             InitializeDXFControls();
             InitializeLaserControls();
+
+            Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
 
             RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
@@ -216,41 +218,25 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
             }
             DateTime tEnd = DateTime.Now;
-
-            //double posX = 0.0;
-            //var axisX = MotionDashboardViewModel.AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
-            //if (null != axisX)
-            //    posX = Math.Round(MotionDashboardViewModel.AcsControllerService.GetAxisFeedbackPosition(axisX.AxisNo), 4);
-            //double posY = 0.0;
-            //var axisY = MotionDashboardViewModel.AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
-            //if (null != axisY)
-            //    posY = Math.Round(MotionDashboardViewModel.AcsControllerService.GetAxisFeedbackPosition(axisY.AxisNo), 4);
             if ((tEnd - tStart).TotalSeconds > 1)
             {
-                //var alertVM = new StatusAlertWindowViewModel(_Messenger);
-                //alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
-                //alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
-                //alertVM.ButtonType = 1;
-                //alertVM.AlertMessage = $"是否移動到(0, 0) ?";
-                //var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
-                //alertWindow.Owner = Application.Current.MainWindow; ;
-                //alertWindow.ShowDialog();
-                //if (alertVM.IsOKPressed)
-                {
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-                }
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
             }
 
             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
 
+            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
+            ErrorCodeAlertWindowVM.Left = 24;// ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+            ErrorCodeAlertWindowVM.Top = 24;// ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+            ErrorCodeAlertWindowVM.ButtonType = 1;
             _CheckMachineStatusTimer = new DispatcherTimer();
             _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
-            _CheckMachineStatusTimer.Tick += (s, e) =>
+            _CheckMachineStatusTimer.Tick += async (s, e) =>
             {
                 if (!_Disposed)
-                    CheckStatus();
+                    await CheckStatus();
             };
             _CheckMachineStatusTimer.Start();
 
@@ -719,8 +705,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
             FlowControlStopCommand = new RelayCommand(_ =>
             {
+                _FlowControlAbort = true;
                 _FlowControl.Stop();
-                Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
+                Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
             });
 
             FlowControlSingleTestCommand = new RelayCommand(_ =>
@@ -730,7 +717,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 alertVM.ButtonType = 1;
-                bool _cancel = false;
+                _FlowControlAbort = false;
                 if (LaserControlVM.IsConnected)
                 {
                     Task.Run(async () =>
@@ -741,13 +728,13 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 foreach (var cell in RecipeManagerList)
                 {
-                    if (_cancel) break;
+                    if (_FlowControlAbort) break;
                     foreach (var segment in cell.RecipeDxfPathInfos)
                     {
-                        if (_cancel) break;
+                        if (_FlowControlAbort) break;
                         foreach (var vertex in segment.Vertices)
                         {
-                            if (_cancel) break;
+                            if (_FlowControlAbort) break;
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X + MotionPosition_LaserOffset.Position_x));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y + MotionPosition_LaserOffset.Position_y));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
@@ -765,7 +752,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     }
                                     else
                                     {
-                                        _cancel = true;
+                                        _FlowControlAbort = true;
                                         _FlowControl.Stop();
                                         Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
                                         alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
@@ -778,6 +765,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 else
                                 {
                                     alertVM.AlertMessage = $"偵測到雷射未連線，是否跳到下一個座標點";
+                                    alertVM.ButtonType = 1;
                                     var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
@@ -787,7 +775,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     }
                                     else
                                     {
-                                        _cancel = true;
+                                        _FlowControlAbort = true;
                                         _FlowControl.Stop();
                                         Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
                                         alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
@@ -801,6 +789,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             else
                             {
                                 alertVM.AlertMessage = $"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y} Done, please Trigger Laser Manually";
+                                alertVM.ButtonType = 1;
                                 var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
                                 alertWindow.Owner = Application.Current.MainWindow;;
                                 alertWindow.ShowDialog();
@@ -810,7 +799,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                                 else
                                 {
-                                    _cancel = true;
+                                    _FlowControlAbort = true;
                                     _FlowControl.Stop();
                                     Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
                                     alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
@@ -834,7 +823,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 alertVM.ButtonType = 1;
-                bool _cancel = false;
+                _FlowControlAbort = false;
                 if (LaserControlVM.IsConnected)
                 {
                     Task.Run(async () =>
@@ -849,17 +838,17 @@ namespace SimpleSuperbIN_472.ViewModel
                     var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
                     alertWindow.Owner = Application.Current.MainWindow; ;
                     alertWindow.ShowDialog();
-                    _cancel = true;
+                    _FlowControlAbort = true;
                 }
                 foreach (var cell in RecipeManagerList)
                 {
-                    if (_cancel) break;
+                    if (_FlowControlAbort) break;
                     foreach (var segment in cell.RecipeDxfPathInfos)
                     {
-                        if (_cancel) break;
+                        if (_FlowControlAbort) break;
                         foreach (var vertex in segment.Vertices)
                         {
-                            if (_cancel) break;
+                            if (_FlowControlAbort) break;
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.X + MotionPosition_LaserOffset.Position_x));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, vertex.Y + MotionPosition_LaserOffset.Position_y));
                             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
@@ -879,7 +868,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
-                                    _cancel = true;
+                                    _FlowControlAbort = true;
                                 }
                             }
                             //MessageBox.Show($"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y}");
@@ -903,8 +892,12 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(e.PropertyName);
         }
 
-        private void CheckStatus()
+        private async Task CheckStatus()
         {
+            bool IsErrorCodeAlertWindowOpen = false;
+            IsErrorCodeAlertWindowOpen = Application.Current.Windows.OfType<ErrorCodeAlertWindow>().Any(w => w.IsActive);
+            bool needToShowErrorCodeWindow = false;
+            if (ErrorCodeAlertWindowVM.IsErrorCheckByPass) return;
             for (int i = 0; i < DIPorts.Count; i++)
             {
                 switch (i)
@@ -914,12 +907,153 @@ namespace SimpleSuperbIN_472.ViewModel
                             if (!DIPorts[i].Value)
                             {
                                 DOPorts[3].Value = true;
+                                needToShowErrorCodeWindow = true;
+                                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 10601);
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "緊急停止"));
+
+                                if (IsLaserConnected)
+                                {
+                                    await Task.Run(async () =>
+                                    {
+                                        await LaserControlVM.StopAsync();
+                                        Thread.Sleep(1000);
+                                    });
+                                }
+
+                                if (!_FlowControlAbort)
+                                {
+                                    _FlowControlAbort = true;
+                                }
+                            }
+                            else if (_FlowControlAbort)
+                            {
                             }
                             break;
                         }
+                    case 1: //門檢
+                        {
+                            if (!DIPorts[i].Value && !ErrorCodeAlertWindowVM.IsDoorCheckByPass)
+                            {
+                                DOPorts[0].Value = true;
+                                needToShowErrorCodeWindow = true;
+                                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 15610);
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "門檢"));
+                                if (IsLaserConnected)
+                                {
+                                    await Task.Run(async () =>
+                                    {
+                                        await LaserControlVM.StopAsync();
+                                        Thread.Sleep(1000);
+                                    });
+                                }
+                                if (!_FlowControlAbort)
+                                {
+                                    _FlowControlAbort = true;
+                                    //_FlowControl.Stop();
+                                }
+                            }
+                        }
+                        break;
+                }
+            }
+            if (null != _AcsControllerService)
+            {
+                foreach (var axis in MotionDashboardViewModel.AxisDatas)
+                {
+                    //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                    string targetAxis = "";
+                    int basicCode = 0;
+                    switch (axis.MotionAxis)
+                    {
+                        case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
+                        case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
+                        case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
+                        case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
+                        case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
+                        case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
+                        default: break;
+                    }
+
+                    MotionSettingModel msm = null;
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
+                    if (null != msm) 
+                    { 
+                        msm.Value = axis.RightLimit;
+                        if (msm.Value) 
+                        {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
+                            if (null != errorData)
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                            else
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
+                        }
+                    }
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
+                    if (null != msm)
+                    {
+                        msm.Value = axis.LeftLimit;
+                        if (msm.Value)
+                        {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
+                            if (null != errorData)
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                            else
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
+                        }
+                    }
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
+                    if (null != msm)
+                    {
+                        msm.Value = axis.SoftwareRightLimit;
+                        if (msm.Value)
+                        {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
+                            if (null != errorData)
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                            else
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
+                        }
+                    }
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
+                    if (null != msm)
+                    {
+                        msm.Value = axis.SoftwareLeftLimit;
+                        if (msm.Value)
+                        {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
+                            if (null != errorData)
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                            else
+                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
+                        }
+                    }
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
+                    if (null != msm) msm.Value = axis.IsAccelerating;
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
+                    if (null != msm) msm.Value = axis.IsEnable;
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
+                    if (null != msm) msm.Value = axis.IsInPosition;
+                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
+                    if (null != msm) msm.Value = axis.IsMoving;
                 }
             }
 
+            if (!IsErrorCodeAlertWindowOpen && needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+            {
+                //errorCodeVM.Add
+                var errorCodeAlertWindow = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
+                errorCodeAlertWindow.Owner = Application.Current.MainWindow; ;
+                if (!IsErrorCodeAlertWindowOpen)
+                {
+                    errorCodeAlertWindow.ShowDialog();
+                }
+            }
         }
 
         private void InitializeIOControls()
@@ -2534,6 +2668,16 @@ namespace SimpleSuperbIN_472.ViewModel
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
+        private ErrorCodeAlertWindowViewModel _ErrorCodeAlertWindowVM;
+        public ErrorCodeAlertWindowViewModel ErrorCodeAlertWindowVM
+        {
+            get => _ErrorCodeAlertWindowVM;
+            set 
+            {                 
+                _ErrorCodeAlertWindowVM = value;
+                OnPropertyChanged(nameof(ErrorCodeAlertWindowVM));
+            }
+        }
 
         private RemoteControlModel _RCMModel;
 
@@ -2562,6 +2706,7 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private bool _FlowControlAbort = false;
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
         public CancellationToken FlowControlToken => _flowControlCts.Token;
@@ -3730,6 +3875,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Errors:
                     TabMainSelectedIndex = 7;
+                    var errorCodeAlertWindow = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
+                    errorCodeAlertWindow.Owner = Application.Current.MainWindow; ;
+                    errorCodeAlertWindow.ShowDialog();
                     break;
                 case PageEnum.Status:
                     TabMainSelectedIndex = 8;
@@ -4032,6 +4180,64 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case RealSenseUserControlEnum.PressDown:
                     break;
+            }
+        }
+
+        private void HandleLogMessage(object recipient, LogMessage message)
+        {
+            string[] sp;
+            switch (message.LogEntry.ClassName)
+            {
+                case "ErrorCodeAlertWindowViewModel":
+                    {
+                        switch (message.LogEntry.Content)
+                        {
+                            case "SetIO":
+                                {
+                                    sp = message.LogEntry.Detail.Split(':');
+                                    if (sp.Length == 2)
+                                    {
+                                        var dio = DOPorts.FirstOrDefault(d => d.Name == "三色燈BZ");
+                                        if (null != dio)
+                                        {
+                                            dio.Value = sp[1] == "True";
+                                        }
+                                    }
+                                }
+                                break;
+                            case "SetAxes":
+                                {
+                                    if (message.LogEntry.Detail == "HOME")
+                                    {
+                                        DateTime tStart = DateTime.Now;
+                                        if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
+                                        {
+                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
+                                            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
+                                        }
+                                        if (MotionDashboardViewModel.MotorHomeAxisYBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
+                                        {
+                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
+                                            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
+                                        }
+                                        DateTime tEnd = DateTime.Now;
+                                        if ((tEnd - tStart).TotalSeconds > 1)
+                                        {
+                                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+                                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+                                        }
+                                        _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
+                                    }
+                                    else if (message.LogEntry.Detail == "Enable Axes")
+                                    {
+                                        MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
+                                    }
+                                }
+                                break;
+                        }
+                        break;
+                    }
             }
         }
 
