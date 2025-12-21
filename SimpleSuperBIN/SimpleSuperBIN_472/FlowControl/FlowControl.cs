@@ -71,6 +71,8 @@ namespace SimpleSuperbIN_472.FlowControl
                             break;
                         case DeviceTaskType.LighControl:
                             break;
+                        case DeviceTaskType.Laser:
+                            break;
                         // 其他類型...
                         case DeviceTaskType.RemoteControl:
                             if (task is RemoteControlRecipeTask rcTask1)

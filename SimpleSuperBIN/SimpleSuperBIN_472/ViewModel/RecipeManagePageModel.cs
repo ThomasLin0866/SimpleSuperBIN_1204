@@ -1,15 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using SimpleSuperbIN_472.Model;
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_LaserControl.ViewModel;
-using Win_SuperBBase_DLL;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;

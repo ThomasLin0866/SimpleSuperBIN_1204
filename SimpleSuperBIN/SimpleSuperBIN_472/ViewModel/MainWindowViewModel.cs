@@ -34,6 +34,7 @@ using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
 using Win_LaserControl.ViewModel;
+using Win_LaserControl_DLL.Model;
 using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
 using Win_RemoteControl_DLL.Model;
@@ -72,6 +73,7 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<RemoteControlTaskCommandMessage>(this, HandleRemoteControlTaskCommandMessage);
             messenger.Register<RealSenseUserControlMessage>(this, HandleRealSenseUserControlMessage);
             messenger.Register<LogMessage>(this, HandleLogMessage);
+            messenger.Register<StatusAlertMessage>(this, HandleStatusAlertMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -743,6 +745,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 if (LaserControlVM.IsConnected)
                                 {
                                     alertVM.AlertMessage = $"請手動擊發雷射(發送Trigger)後按下OK跳到下一個座標點，或者取消加工";
+                                    alertVM.ButtonType = 2;
                                     var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
@@ -826,11 +829,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControlAbort = false;
                 if (LaserControlVM.IsConnected)
                 {
-                    Task.Run(async () =>
-                    {
-                        await LaserControlVM.RunAsync();
-                        Thread.Sleep(1000);
-                    });
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Laser Run", RecipeManagePageVM.RP_Delay_Value));
                 }
                 else
                 {
@@ -856,11 +855,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 if (LaserControlVM.IsConnected)
                                 {
-                                    Task.Run(async () =>
-                                    {
-                                        await LaserControlVM.FireAsync();
-                                        Thread.Sleep(1000);
-                                    });
+                                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "Auto Fire", RecipeManagePageVM.RP_Delay_Value));
                                 }
                                 else
                                 {
@@ -4238,6 +4233,22 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                         break;
                     }
+            }
+        }
+
+        private void HandleStatusAlertMessage(object recipient, StatusAlertMessage message)
+        {
+            switch (message.Command)
+            {
+                case LaserTaskCommand.Fire:
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    break;
+                case LaserTaskCommand.Run:
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "HandleStatusAlertMessage Run", RecipeManagePageVM.RP_Delay_Value));
+                    break;
+                case LaserTaskCommand.Stop:
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Stop, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
+                    break;
             }
         }
 

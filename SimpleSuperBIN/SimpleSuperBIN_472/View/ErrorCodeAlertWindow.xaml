@@ -224,17 +224,17 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="2">
+            <Grid Grid.Row="0" Margin="2" HorizontalAlignment="Stretch">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c0"/>
                     <ColumnDefinition Width="*" SharedSizeGroup="error_pg_c1"/>
                     <ColumnDefinition Width="2*" SharedSizeGroup="error_pg_c2"/>
                     <ColumnDefinition Width="4*" SharedSizeGroup="error_pg_c3"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="CODE" Grid.Column="0" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
-                <TextBlock Text="LEVEL" Grid.Column="1" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
-                <TextBlock Text="SOURCE" Grid.Column="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
-                <TextBlock Text="DESCRIPTION" Grid.Column="3" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}"/>
+                <TextBlock Text="CODE" Grid.Column="0" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" MinWidth="100"/>
+                <TextBlock Text="LEVEL" Grid.Column="1" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" MinWidth="100"/>
+                <TextBlock Text="SOURCE" Grid.Column="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" MinWidth="200"/>
+                <TextBlock Text="DESCRIPTION" Grid.Column="3" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" MinWidth="400"/>
             </Grid>
             <ListBox Grid.Row="1" Margin="2" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Visible"
                      ItemsSource="{Binding ErrorCodeDatas}" SelectedItem="{Binding SelectedErrorCodePreview}">
@@ -247,10 +247,10 @@
                                 <ColumnDefinition Width="2*" SharedSizeGroup="error_pg_c2"/>
                                 <ColumnDefinition Width="4*" SharedSizeGroup="error_pg_c3"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Code}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                            <TextBlock Text="{Binding Level}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                            <TextBlock Text="{Binding Source}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                            <TextBlock Text="{Binding Description}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                            <TextBlock Text="{Binding Code}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent" MinWidth="100"/>
+                            <TextBlock Text="{Binding Level}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent" MinWidth="100"/>
+                            <TextBlock Text="{Binding Source}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent" MinWidth="200"/>
+                            <TextBlock Text="{Binding Description}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent" MinWidth="400"/>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

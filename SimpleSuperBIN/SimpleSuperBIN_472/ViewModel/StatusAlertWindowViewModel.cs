@@ -1,10 +1,20 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
+using Win_LaserControl_DLL.Model;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
+    public class StatusAlertMessage
+    {
+        public LaserTaskCommand Command { get; }
+        public StatusAlertMessage(LaserTaskCommand command)
+        {
+            Command = command;
+        }
+    }
+
     public class StatusAlertWindowViewModel : NotifyObjectBase
     {
         public override string ModelName { get; set; } = "StatusAlertWindowViewModel";
@@ -28,6 +38,21 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 RequestClose?.Invoke(false);
             });
+
+            LaserTriggerCommand = new RelayCommand(_ =>
+            {
+                _Messenger?.Send(new StatusAlertMessage(LaserTaskCommand.Fire));
+            });
+
+            LaserStopCommand = new RelayCommand(_ =>
+            {
+                _Messenger?.Send(new StatusAlertMessage(LaserTaskCommand.Stop));
+            });
+
+            LaserRunCommand = new RelayCommand(_ =>
+            {
+                _Messenger?.Send(new StatusAlertMessage(LaserTaskCommand.Run));
+            });
         }
 
         #region Fields
@@ -41,6 +66,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private int _ButtonType = 0;
         private bool _UseCancelButton = false;
         private bool _UseOKButton = true;
+        private bool _UseLaserControl = false;
 
         #endregion
 
@@ -58,10 +84,17 @@ namespace SimpleSuperbIN_472.ViewModel
                     case 0: default: // OK
                         UseOKButton = true;
                         UseCancelButton = false;
+                        UseLaserControl = false;
                         break;
                     case 1: // OK Cancel
                         UseOKButton = true;
                         UseCancelButton = true;
+                        UseLaserControl = false;
+                        break;
+                    case 2: // Laser Stop
+                        UseOKButton = true;
+                        UseCancelButton = true;
+                        UseLaserControl = true;
                         break;
                 }
             }
@@ -82,6 +115,15 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _UseOKButton = value;
                 OnPropertyChanged(nameof(UseOKButton));
+            }
+        }
+        public bool UseLaserControl
+        {
+            get => _UseLaserControl;
+            set
+            {
+                _UseLaserControl = value;
+                OnPropertyChanged(nameof(UseLaserControl));
             }
         }
 
@@ -132,6 +174,10 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand CloseWindowCommand { get; private set; }
         public RelayCommand OKCommand { get; private set; }
         public RelayCommand CancelCommand { get; private set; }
+
+        public RelayCommand LaserTriggerCommand { get; private set; }
+        public RelayCommand LaserStopCommand { get; private set; }
+        public RelayCommand LaserRunCommand { get; private set; }
 
         #endregion
     }
