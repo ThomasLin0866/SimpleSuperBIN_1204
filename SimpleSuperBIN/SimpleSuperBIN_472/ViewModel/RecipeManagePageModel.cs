@@ -88,10 +88,10 @@ namespace SimpleSuperbIN_472.ViewModel
                             //RP_Delay_Value = 1000;
 
                             positionArray = new ObservableCollection<Point>();
-                            positionArray.Add(new Point(RP_PositionX_Value, RP_PositionY_Value));
-                            positionArray.Add(new Point(RP_PositionX_Value + RP_PitchX_Value, RP_PositionY_Value));
-                            positionArray.Add(new Point(RP_PositionX_Value + RP_PitchX_Value, RP_PositionY_Value + RP_PitchY_Value));
-                            positionArray.Add(new Point(RP_PositionX_Value, RP_PositionY_Value + RP_PitchY_Value));
+                            positionArray.Add(new Point(0, 0));
+                            positionArray.Add(new Point(0 + RP_PitchX_Value, 0));
+                            positionArray.Add(new Point(0 + RP_PitchX_Value, 0 + RP_PitchY_Value));
+                            positionArray.Add(new Point(0, 0 + RP_PitchY_Value));
                             DXFVM.AddDXFPath(positionArray.ToList());
                             break;
                         default:

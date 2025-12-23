@@ -720,6 +720,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 alertVM.ButtonType = 1;
                 _FlowControlAbort = false;
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionPosition_LaserOffset.Position_x));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionPosition_LaserOffset.Position_y));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, RecipeManagePageVM.RP_Delay_Value, true, ""));
+
                 if (LaserControlVM.IsConnected)
                 {
                     Task.Run(async () =>
@@ -3869,7 +3873,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     TabMainSelectedIndex = 6;
                     break;
                 case PageEnum.Errors:
-                    TabMainSelectedIndex = 7;
+                    //TabMainSelectedIndex = 7;
                     var errorCodeAlertWindow = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
                     errorCodeAlertWindow.Owner = Application.Current.MainWindow; ;
                     errorCodeAlertWindow.ShowDialog();

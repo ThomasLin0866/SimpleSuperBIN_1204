@@ -246,6 +246,7 @@
             <StackPanel Grid.Row="6" Orientation="Horizontal" IsEnabled="{Binding CanOperate}">
                 <Button Command="{Binding RunCommand}" Content="Run"/>
                 <Button Command="{Binding StopCommand}" Content="Stop"/>
+                <Button Command="{Binding TrigCommand}" Content="Trig"/>
             </StackPanel>
             <TextBox Grid.Row="7" Text="{Binding StatusText,FallbackValue=StatusText}" Height="60" TextWrapping="Wrap"/>
             <TextBox Grid.Row="8" Text="{Binding LastError,FallbackValue=LastError}" Height="60" TextWrapping="Wrap" Foreground="Red"/>

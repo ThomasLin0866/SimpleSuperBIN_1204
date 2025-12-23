@@ -437,10 +437,10 @@
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
-                                        <TextBlock Text="當前加工進度 → Processing Progress in %" FontSize="12"/>
-                                        <TextBlock Text="總加工圖元數 已完成圖元數 完成百分比" FontSize="12"/>
-                                        <TextBlock Text="剩餘加工時間 → Remaining Processing Time" FontSize="12"/>
-                                        <TextBlock Text="當前工件編號 / 工單編號 → Workpiece ID / Job ID" FontSize="12"/>
+                                        <TextBlock Text="當前加工進度 → Processing Progress in %" FontSize="12" Visibility="Collapsed"/>
+                                        <TextBlock Text="總加工圖元數 已完成圖元數 完成百分比" FontSize="12" Visibility="Collapsed"/>
+                                        <TextBlock Text="剩餘加工時間 → Remaining Processing Time" FontSize="12" Visibility="Collapsed"/>
+                                        <TextBlock Text="當前工件編號 / 工單編號 → Workpiece ID / Job ID" FontSize="12" Visibility="Collapsed"/>
                                         <TextBlock Text="---" FontSize="12"/>
                                         <TextBlock Text="即時加工參數 (Real-time Processing Parameters)" FontSize="12"/>
                                         <TextBlock Text="主軸/雷射功率 → Spindle/Laser Power" FontSize="12"/>
@@ -450,8 +450,8 @@
                                         <TextBlock Text="安全與告警資訊 (Safety &amp; Alarm Information)" FontSize="12"/>
                                         <TextBlock Text="即時告警/錯誤訊息 → Real-time Alarms / Error Messages" FontSize="12"/>
                                         <TextBlock Text="防護門狀態 → Safety Door Status" FontSize="12"/>
-                                        <TextBlock Text="氣體/冷卻系統壓力與流量 → Gas/Cooling System Pressure &amp; Flow" FontSize="12"/>
-                                        <TextBlock Text="溫度監控 → Temperature Monitoring" FontSize="12"/>
+                                        <TextBlock Text="氣體/冷卻系統壓力與流量 → Gas/Cooling System Pressure &amp; Flow" FontSize="12" Visibility="Collapsed"/>
+                                        <TextBlock Text="溫度監控 → Temperature Monitoring" FontSize="12" Visibility="Collapsed"/>
                                     </StackPanel>
                                 </GroupBox>
                             </Grid>
