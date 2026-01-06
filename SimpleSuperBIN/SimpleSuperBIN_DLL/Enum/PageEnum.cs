@@ -53,7 +53,8 @@ namespace SimpleSuperbIN_DLL.Enum
         LCIGalvo,
         System,
         SuperbCON2,
-        Total = 12
+        BeamView,
+        Total = 13
     }
 
     public class EngSubPageToBoolConverter : IValueConverter

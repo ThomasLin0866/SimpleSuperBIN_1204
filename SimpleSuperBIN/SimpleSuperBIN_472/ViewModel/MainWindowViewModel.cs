@@ -7,7 +7,6 @@ using OxyPlot.Series;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Model;
 using SimpleSuperbIN_472.View;
-using SimpleSuperbIN_472.View.Pages;
 using SimpleSuperbIN_472.ViewModel.ControlModel;
 using SimpleSuperbIN_DLL.Enum;
 using System;
@@ -18,15 +17,16 @@ using System.Data.SQLite;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
+using Win_BeamView_DLL.ViewModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_IOController_DLL.Enum;
@@ -2022,6 +2022,13 @@ namespace SimpleSuperbIN_472.ViewModel
                 LaserSettingList.Add($"{LaserControlFile.GetKeyValue("LaserSettingList", $"Item{i}", "0W")}");
             }
             SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
+
+            CIniFile BeamViewFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\BeamView.ini");
+            int type = int.Parse(BeamViewFile.GetKeyValue("BeamView", "Type", "0"));
+            UseBeamView = BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
+            BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
+            BeamViewControlVM.RefreshProfileCommand.Execute(null);
+            OnPropertyChanged(nameof(BeamViewImageSource));
         }
 
         private void InitializeSQLite()
@@ -2664,6 +2671,8 @@ namespace SimpleSuperbIN_472.ViewModel
         private bool _IsLaserConnected = false;
         public bool IsLaserConnected => _LaserControlVM.IsConnected;
 
+        private BeamViewUserControlModel _BeamViewControlVM;
+
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
@@ -3248,6 +3257,17 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private bool _UseBeamView = false;
+        public bool UseBeamView
+        {
+            get => _UseBeamView;
+            set
+            {
+                _UseBeamView = value;
+                OnPropertyChanged(nameof(UseBeamView));
+            }
+        }
+
         public RealSenseControlModel RealSenseControlVM
         {
             get => _RealSenseControlVM;
@@ -3793,6 +3813,22 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public BeamViewUserControlModel BeamViewControlVM
+        {
+            get => _BeamViewControlVM;
+            set
+            {
+                _BeamViewControlVM = value;
+                OnPropertyChanged(nameof(BeamViewControlVM));
+                OnPropertyChanged(nameof(BeamViewImageSource));
+            }
+        }
+
+        public WriteableBitmap BeamViewImageSource
+        {
+            get => _BeamViewControlVM.BeamViewImageSource;
+        }
+
         public LogMessageControlModel LogMessageControlModel
         {
             get => _LogMessageControlModel;
@@ -3947,6 +3983,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 case EngSubPageEnum.SuperbCON2:
                     TabEngSelectedIndex = 8;
                     break;
+                case EngSubPageEnum.BeamView:
+                    TabEngSelectedIndex = 9;
+                    break;
             }
         }
 
@@ -3994,6 +4033,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case EngSubPageEnum.Laser:
                     CurrentEngSubPageViewModel = LaserControlVM;
+                    break;
+                case EngSubPageEnum.BeamView:
+                    CurrentEngSubPageViewModel = BeamViewControlVM;
                     break;
                 // 其他子頁面...
                 default:

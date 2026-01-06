@@ -17,8 +17,9 @@
         xmlns:vm_Vision="clr-namespace:Win_VisionControl_DLL.ViewModel;assembly=Win_VisionControl_DLL"
         xmlns:v_Vision="clr-namespace:Win_VisionControl_DLL.View;assembly=Win_VisionControl_DLL"
         xmlns:v_RealSense="clr-namespace:Win_RealSense_DLL.View;assembly=Win_RealSense_DLL"
-        xmlns:vm_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
+        xmlns:v_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+        xmlns:v_BeamView="clr-namespace:Win_BeamView_DLL.View.UserControls;assembly=Win_BeamView_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
         Title="SuperbCON ver1.0.1.7" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
@@ -407,7 +408,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=2}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -434,6 +435,15 @@
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
                                 <v_RealSense:RealSenseControl Visibility="{Binding UseEagleView,Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2" IsEnabled="{Binding IsRealsenseConnected}"/>
+                                <Grid x:Name="BeamViewport" Grid.Row="0" Visibility="{Binding UseBeamView,Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Viewbox Stretch="Uniform" Margin="2">
+                                        <Grid>
+                                            <Canvas x:Name="XProfileCanvas" HorizontalAlignment="Left" VerticalAlignment="Bottom" Height="80" Width="{Binding ElementName=BeamImage, Path=ActualWidth}" Background="Transparent" Panel.ZIndex="5"/>
+                                            <Canvas x:Name="YProfileCanvas" VerticalAlignment="Stretch" HorizontalAlignment="Left" Width="80" Height="{Binding ElementName=BeamImage, Path=ActualHeight}" Background="Transparent" Panel.ZIndex="5"/>
+                                            <Image x:Name="BeamImage" Source="{Binding BeamViewImageSource}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2" Stretch="Uniform"/>
+                                        </Grid>
+                                    </Viewbox>
+                                </Grid>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
@@ -602,6 +612,9 @@
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Vision}"
                                                  Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.BeamView}"
+                                                 Content="BeamView" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
                                                  Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
@@ -1402,6 +1415,20 @@
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
                                                 <TextBlock Text="System"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="SuperbCON2.0">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <TextBlock Text="System"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="BeamView">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                            <Grid>
+                                                <v_BeamView:BeamViewUserControl DataContext="{Binding BeamViewControlVM}"/>
                                             </Grid>
                                         </Border>
                                     </TabItem>
