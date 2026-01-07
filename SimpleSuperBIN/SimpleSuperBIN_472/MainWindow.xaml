@@ -444,7 +444,7 @@
                                         </Grid>
                                     </Viewbox>
                                 </Grid>
-                                <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18">
+                                <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18" Visibility="Collapsed">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
                                         <TextBlock Text="當前加工進度 → Processing Progress in %" FontSize="12" Visibility="Collapsed"/>
@@ -471,10 +471,10 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200" Grid.Row="0" Margin="2">
+                                <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200" Grid.Row="0" Margin="2" Visibility="Collapsed">
 
                                 </Border>
-                                <ScrollViewer Grid.Row="1" Margin="2" HorizontalScrollBarVisibility="Visible">
+                                <ScrollViewer Grid.Row="0" Margin="2" HorizontalScrollBarVisibility="Visible">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -532,41 +532,34 @@
                                         </ListBox>
                                     </Grid>
                                 </ScrollViewer>
-                                <Grid Grid.Row="2" Margin="2">
+                                <Grid Grid.Row="1" Margin="2">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox Content="Vision View" Grid.Column="0" IsChecked="{Binding Home_IsVisionView,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left"/>
-                                    <Button Command="{Binding FlowControlAutoRunCommand}" Content="AUTO RUN" Width="126" Height="50" Grid.Column="1" HorizontalAlignment="Right"
+                                    <Button Command="{Binding FlowControlAutoRunCommand}" Content="AUTO RUN" Width="126" Height="50" Grid.Column="0" HorizontalAlignment="Center"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}" Cursor="Hand"/>
-                                    <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="126" Height="50" Grid.Column="2" HorizontalAlignment="Right"
+                                    <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="126" Height="50" Grid.Column="1" HorizontalAlignment="Center"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
-                                    <Button Command="{Binding FlowControlSingleTestCommand}" Grid.Column="3" HorizontalAlignment="Right"
+                                    <Button Command="{Binding FlowControlSingleTestCommand}" Grid.Column="2" HorizontalAlignment="Center"
                                             Content="SINGLE TEST"
                                             framework:ButtonImageExtension.OnImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.OffImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePauseIconDrawingImageForDisabled}"
                                             Width="126" Height="50"/>
                                 </Grid>
-                                <StackPanel Orientation="Horizontal">
-                                </StackPanel>
-                                <StackPanel Width="600" Height="Auto" Visibility="Collapsed">
-                                    <theme:IconGalleryUserControl/>
-                                </StackPanel>
                             </Grid>
                             <Grid Grid.Column="2">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Grid>
+                                <Grid Grid.Row="0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
@@ -586,6 +579,11 @@
                                         <TextBlock Text="Detail" Grid.Column="4" Foreground="{StaticResource BrushWhite}"/>
                                     </Grid>
                                     <vBase:LogMessageControl x:Name="LogList" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
+                                </Grid>
+                                <Grid Grid.Row="1">
+                                    <Viewbox Stretch="Uniform">
+                                        <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Background="Black"/>
+                                    </Viewbox>
                                 </Grid>
                             </Grid>
                         </Grid>

@@ -64,6 +64,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     ObservableCollection<Point> positionArray;
                     DXFVM.AllParsedModels.Clear();
+                    DXFVM.SelectpathsToDraw.Clear();
+                    DXFVM.SelectedPathList.Clear();
                     switch (sampleRecipeIndex)
                     {
                         case "SType":
@@ -100,7 +102,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     OnPropertyChanged(nameof(RP_PositionX_Value));
                     OnPropertyChanged(nameof(RP_PositionY_Value));
                     OnPropertyChanged(nameof(RP_Delay_Value));
-                    DXFVM.UpdateDisplay(true);
+                    DXFVM.UpdateDisplay(true, true);
                     DXFVM.ResetView();
                     OnPropertyChanged(nameof(DXFVM));
                 }
@@ -108,7 +110,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             UpdatePathCommand = new RelayCommand(_ =>
             {
-                DXFVM.UpdateDisplay();
+                DXFVM.UpdateDisplay(false, true);
             });
 
             ApplyCommand = new RelayCommand(_ =>

@@ -250,7 +250,7 @@ namespace SimpleSuperbIN_472.ViewModel
             if (e.PropertyName == "DXFVM")
             {
                 DXFVM.AllParsedModels = RecipeManagePageVM.DXFVM.AllParsedModels;
-                DXFVM.UpdateDisplay();
+                DXFVM.UpdateDisplay(false, true);
                 SelectedDXFControl = DXFVM;
                 DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
                 foreach (var cell in DXFSegmentsListItems)
@@ -1995,6 +1995,8 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.DrawThick = DXFFile.GetKeyValue("DXF_ViewModel", "DrawThick", 0.5);
             DXFVM.IsUseSupportLine = DXFFile.GetKeyValue("DXF_ViewModel", "IsUseSupportLine", 0) == 1;
             DXFVM.IsUseSpotLight = false;
+            DXFVM.CurrentMouseMode = MouseModeEnum.Zoom;
+            DXFVM.AllowSelectedListSize = 1;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
             DXF_Count_Max = DXFFile.GetKeyValue("DXF_Settings", "DXF_Count_Max", 1);
         }
@@ -3490,7 +3492,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     _SelectedDXFSegment = value;
                     OnPropertyChanged(nameof(SelectedDXFSegment));
-                    DXFVM.UpdateDisplay();
+                    DXFVM.UpdateDisplay(false, true);
                     if (null != _SelectedDXFSegment)
                     {
                         DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
