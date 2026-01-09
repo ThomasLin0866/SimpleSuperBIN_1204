@@ -115,6 +115,7 @@
     <Compile Include="Enum\LaserControlEnum.cs" />
     <Compile Include="Event\IOMessage.cs" />
     <Compile Include="FlowControl\FlowControl.cs" />
+    <Compile Include="FlowControl\RecipeTaskFactory.cs" />
     <Compile Include="Framework\AlertTowerControl.cs" />
     <Compile Include="Framework\ButtonTemplateExtension.cs" />
     <Compile Include="Framework\FlatButtonExtension.cs" />
@@ -279,6 +280,10 @@
     <ProjectReference Include="..\..\..\Win_SerialControl\Win_SerialControl\Win_BeamView_DLL\Win_BeamView_DLL.csproj">
       <Project>{b2180f73-506a-4cd3-bb66-4cdbcd664903}</Project>
       <Name>Win_BeamView_DLL</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Win_SerialControl\Win_SerialControl\Win_EnergyMax_DLL\Win_EnergyMax_DLL.csproj">
+      <Project>{a66d4c1c-c5da-4aab-a9e2-783142440697}</Project>
+      <Name>Win_EnergyMax_DLL</Name>
     </ProjectReference>
     <ProjectReference Include="..\..\..\Win_SerialControl\Win_SerialControl\Win_SerialControl_DLL\Win_SerialControl_DLL.csproj">
       <Project>{63c43336-8602-4098-93ba-bd36dc21c0a1}</Project>

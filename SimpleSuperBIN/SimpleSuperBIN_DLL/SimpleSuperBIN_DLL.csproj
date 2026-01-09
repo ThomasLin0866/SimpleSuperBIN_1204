@@ -48,10 +48,14 @@
     <Compile Include="Enum\ConnectionEnum.cs" />
     <Compile Include="Enum\Device_Init_Enum.cs" />
     <Compile Include="Enum\PageEnum.cs" />
+    <Compile Include="Factory\Recipies\RecipeXmlParser.cs" />
     <Compile Include="Interface\IACSCOM.cs" />
     <Compile Include="Interface\IConnectionSelection.cs" />
     <Compile Include="Interface\IPageSelection.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Factory\Recipies\ExampleRCP.xml" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

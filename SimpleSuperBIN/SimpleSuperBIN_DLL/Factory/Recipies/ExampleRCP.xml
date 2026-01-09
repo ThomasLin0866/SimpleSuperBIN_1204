@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Recipe name="ExampleRCP" version="1.0">
+	<Params>
+		<Param name="x1" value="100"/>
+		<Param name="y1" value="50"/>
+		<Param name="captureTimeoutMs" value="3000"/>
+	</Params>
+	<Step type="Laser" section="RunStop" mode="Run"/>
+
+	<Step type="Laser" section="Energy" mode="Level" valueStr="OFF"/>
+	<Step type="Laser" section="PGConfig" mode="532nm"/>
+	<Step type="Laser" section="Attenuator" mode="532nm" value="0"/>
+	
+	<Step type="Motion.MoveTo" axis="T1" position="${t1}" waitUntilStop="true"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="10"/>
+	<Step type="Laser" section="Burst" mode="Mode" valueStr="Continuous"/>
+	<Step type="Laser" section="Energy" mode="Level" valueStr="Maximum"/>
+
+	<Step type="EnergyMax" section="Reset"/>
+	<Step type="EnergyMax" section="Start"/>
+	<Step type="EnergyMax" section="Read"/>
+	
+	<Step type="BeamView" section="ClearSamples"/>
+	<Step type="BeamView" section="Start"/>
+	<Step type="BeamView" section="Stop"/>
+	<Step type="BeamView" section="CaptureAndExport" timeoutMs="${captureTimeoutMs}"/>
+
+	<Step type="Laser" section="Energy" mode="Level" valueStr="OFF"/>
+	<Step type="Laser" section="PGConfig" mode="532nm"/>
+	<Step type="Laser" section="Attenuator" mode="532nm" value="0"/>
+	
+</Recipe>

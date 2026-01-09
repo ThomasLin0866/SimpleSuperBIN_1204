@@ -27,6 +27,7 @@ using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_BeamView_DLL.ViewModel;
+using Win_BeamView_DLL.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_IOController_DLL.Enum;
@@ -833,7 +834,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControlAbort = false;
                 if (LaserControlVM.IsConnected)
                 {
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Laser Run", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Run", "", 0, "Laser Run", RecipeManagePageVM.RP_Delay_Value));
                 }
                 else
                 {
@@ -859,7 +860,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 if (LaserControlVM.IsConnected)
                                 {
-                                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "Auto Fire", RecipeManagePageVM.RP_Delay_Value));
+                                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "Fire", "", 0, "Auto Fire", RecipeManagePageVM.RP_Delay_Value));
                                 }
                                 else
                                 {
@@ -4289,13 +4290,22 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (message.Command)
             {
                 case LaserTaskCommand.Fire:
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    if (LaserControlVM.LaserAttenuator < 0 || LaserControlVM.LaserAttenuator > 100)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "LaserTaskCommand Fire", "Attenuator", $"Attenuator is not between [0 - 100]"));
+                        return;
+                    }
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "Level", "OFF", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.PGConfig, "532nm", "", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Attenuator, "532nm", "", LaserControlVM.LaserAttenuator, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Burst, "Mode", "Continuous", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "Level", "Maximum", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
                     break;
                 case LaserTaskCommand.Run:
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "HandleStatusAlertMessage Run", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Run", "", 0, "HandleStatusAlertMessage Run", RecipeManagePageVM.RP_Delay_Value));
                     break;
                 case LaserTaskCommand.Stop:
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Stop, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Stop, "Stop", "", 0, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
                     break;
             }
         }

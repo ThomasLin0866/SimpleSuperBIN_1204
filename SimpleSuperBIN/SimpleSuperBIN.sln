@@ -33,6 +33,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_ACSController_472", "..
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_BeamView_DLL", "..\..\Win_SerialControl\Win_SerialControl\Win_BeamView_DLL\Win_BeamView_DLL.csproj", "{B2180F73-506A-4CD3-BB66-4CDBCD664903}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_EnergyMax_DLL", "..\..\Win_SerialControl\Win_SerialControl\Win_EnergyMax_DLL\Win_EnergyMax_DLL.csproj", "{A66D4C1C-C5DA-4AAB-A9E2-783142440697}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -99,6 +101,10 @@ Global
 		{B2180F73-506A-4CD3-BB66-4CDBCD664903}.Debug|x64.Build.0 = Debug|x64
 		{B2180F73-506A-4CD3-BB66-4CDBCD664903}.Release|x64.ActiveCfg = Release|x64
 		{B2180F73-506A-4CD3-BB66-4CDBCD664903}.Release|x64.Build.0 = Release|x64
+		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Debug|x64.ActiveCfg = Debug|x64
+		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Debug|x64.Build.0 = Debug|x64
+		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Release|x64.ActiveCfg = Release|x64
+		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
