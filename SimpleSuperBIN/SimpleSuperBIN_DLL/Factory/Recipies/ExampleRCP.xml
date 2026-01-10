@@ -13,12 +13,35 @@
 	
 	<Step type="Motion.MoveTo" axis="T1" position="${t1}" waitUntilStop="true"/>
 
-	<Step type="Laser" section="Attenuator" mode="532nm" value="10"/>
 	<Step type="Laser" section="Burst" mode="Mode" valueStr="Continuous"/>
 	<Step type="Laser" section="Energy" mode="Level" valueStr="Maximum"/>
+	
+	<!-- Attenuator 量測迴 -->
+	<Step type="Laser" section="Attenuator" mode="532nm" value="10"/>
+	<Step type="EnergyMax" section="Read"/>
 
-	<Step type="EnergyMax" section="Reset"/>
-	<Step type="EnergyMax" section="Start"/>
+	<Step type="Laser" section="Attenuator" mode="532nm" value="20"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="30"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="40"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="50"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="60"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="70"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="80"/>
+	<Step type="EnergyMax" section="Read"/>
+
+	<Step type="Laser" section="Attenuator" mode="532nm" value="90"/>
 	<Step type="EnergyMax" section="Read"/>
 	
 	<Step type="BeamView" section="ClearSamples"/>
@@ -27,7 +50,6 @@
 	<Step type="BeamView" section="CaptureAndExport" timeoutMs="${captureTimeoutMs}"/>
 
 	<Step type="Laser" section="Energy" mode="Level" valueStr="OFF"/>
-	<Step type="Laser" section="PGConfig" mode="532nm"/>
 	<Step type="Laser" section="Attenuator" mode="532nm" value="0"/>
 	
 </Recipe>

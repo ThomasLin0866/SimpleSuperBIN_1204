@@ -2,14 +2,13 @@
 using SimpleSuperBIN_DLL.Factory.Recipies;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_BeamView_DLL.Interface;
 using Win_BeamView_DLL.Model;
 using Win_EnergyMax_DLL.Interface;
+using Win_EnergyMax_DLL.Model;
 using Win_LaserControl_DLL.Core;
-using Win_LaserControl_DLL.Core.Commands;
 using Win_LaserControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
 
@@ -72,6 +71,18 @@ namespace SimpleSuperbIN_472.FlowControl
                             break;
                         }
 
+                    // ---- EnergyMax ----
+                    case "EnergyMax":
+                        {
+                            sectionStr = RecipeParamHelper.GetValueOrNull(s.Attrs, "section");
+                            var sectionEnergyMax = ParsetEnergyMaxCommand(sectionStr);
+                            var commandStr = RecipeParamHelper.GetValueOrNull(s.Attrs, "command");
+                            var commandEnergyMax = commandStr?.ToUpperInvariant();
+                            yield return new EnergyMaxTask(
+                                _energyMax, sectionEnergyMax, commandEnergyMax, 1000);
+                            break;
+                        }
+
                     // ---- BeamView ----
                     case "BeamView":
                         sectionStr = RecipeParamHelper.GetValueOrNull(s.Attrs, "section");
@@ -110,6 +121,21 @@ namespace SimpleSuperbIN_472.FlowControl
                     return LaserTaskCommand.Burst;
                 default:
                     return LaserTaskCommand.Unknown;
+            }
+        }
+
+        private static EnergyMaxTaskCommand ParsetEnergyMaxCommand(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command))
+                return EnergyMaxTaskCommand.Unknown;
+            switch (command.ToUpperInvariant())
+            {
+                case "READ":
+                    return EnergyMaxTaskCommand.Read;
+                case "RESET":
+                    return EnergyMaxTaskCommand.Reset;
+                default:
+                    return EnergyMaxTaskCommand.Unknown;
             }
         }
 
