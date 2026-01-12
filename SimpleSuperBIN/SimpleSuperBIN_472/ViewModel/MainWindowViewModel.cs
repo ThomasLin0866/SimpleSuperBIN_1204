@@ -2043,13 +2043,67 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand DeleteParameterCommand { get; private set; }
         public RelayCommand TransferParameterCommand { get; private set; }
             */
-            TransferParameterCommand = new RelayCommand(param =>
+
+            SaveParameterCommand = new RelayCommand(param =>
             {
                 string flag = param as string;
                 switch (flag)
                 {
                     case "Laser.Setting":
-                        LaserCurrentAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSettingItem.LaserEnergy), 2);
+                        // 1. 取得DB現有Name清單
+                        List<string> dbNames = new List<string>();
+                        using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+                        {
+                            connection.Open();
+                            string sql = "SELECT Name FROM Laser_Setting";
+                            using (var command = new SQLiteCommand(sql, connection))
+                            using (var reader = command.ExecuteReader())
+                            {
+                                while (reader.Read())
+                                {
+                                    dbNames.Add(reader.GetString(0));
+                                }
+                            }
+                        }
+
+                        // 2. 取得Memory現有Name清單
+                        var memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
+
+                        // 3. Insert or Update
+                        foreach (var model in LaserSettingDatas)
+                        {
+                            if (dbNames.Contains(model.Name))
+                            {
+                                UpdateLaserSetting(model); // 已存在則更新
+                            }
+                            else
+                            {
+                                InsertLaserSetting(model); // 不存在則新增
+                            }
+                        }
+
+                        // 4. Delete
+                        foreach (var dbName in dbNames)
+                        {
+                            if (!memoryNames.Contains(dbName))
+                            {
+                                DeleteDBSetting("Laser_Setting", dbName); // DB有但Memory沒有，則刪除
+                            }
+                        }
+
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "LaserSettingDatas已同步到資料庫"));
+                        break;
+                }
+            });
+
+            ApplyParameterCommand = new RelayCommand(param =>
+            {
+                string flag = param as string;
+                switch (flag)
+                {
+                    case "Laser.Setting":
+                        SelectedLaserSettingItem.AttnValue = LaserCurrentAttenuator;
+                        SelectedLaserSettingItem.LaserEnergy = LaserCurrentEnergy;
                         return;
                 }
             });
@@ -2711,6 +2765,119 @@ namespace SimpleSuperbIN_472.ViewModel
                     catch (Exception ex)
                     {
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "刪除Motion_Positions資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool UpdateLaserSetting(LaserSettingModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"UPDATE Laser_Setting 
+                                       SET LaserPower = @LaserPower, 
+                                           LaserEnergy = @LaserEnergy, 
+                                           LaserRepetitionRate = @LaserRepetitionRate, 
+                                           LaserPulseDuration = @LaserPulseDuration, 
+                                           LaserTriggerType = @LaserTriggerType, 
+                                           LaserBurstType = @LaserBurstType,
+                                           LaserBurstCount = @LaserBurstCount,
+                                           PfcFile = @PfcFile,
+                                           AttnValue = @AttnValue
+                                       WHERE Name = @Name";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@LaserPower", model.LaserPower);
+                    command.Parameters.AddWithValue("@LaserEnergy", model.LaserEnergy);
+                    command.Parameters.AddWithValue("@LaserRepetitionRate", model.LaserRepetitionRate);
+                    command.Parameters.AddWithValue("@LaserPulseDuration", model.LaserPulseDuration);
+                    command.Parameters.AddWithValue("@LaserTriggerType", model.LaserTriggerType);
+                    command.Parameters.AddWithValue("@LaserBurstType", model.LaserBurstType);
+                    command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
+                    command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
+                    command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新Laser_Setting資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool InsertLaserSetting(LaserSettingModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"INSERT INTO Laser_Setting (Name, LaserPower, LaserEnergy, LaserRepetitionRate, LaserPulseDuration, LaserTriggerType, LaserBurstType, LaserBurstCount, PfcFile, AttnValue) 
+                                                   VALUES (@Name, @LaserPower, @LaserEnergy, @LaserRepetitionRate, @LaserPulseDuration, @LaserBurstCount, @PfcFile, @AttnValue)";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    command.Parameters.AddWithValue("@LaserPower", model.LaserPower);
+                    command.Parameters.AddWithValue("@LaserEnergy", model.LaserEnergy);
+                    command.Parameters.AddWithValue("@LaserRepetitionRate", model.LaserRepetitionRate);
+                    command.Parameters.AddWithValue("@LaserPulseDuration", model.LaserPulseDuration);
+                    command.Parameters.AddWithValue("@LaserTriggerType", model.LaserTriggerType);
+                    command.Parameters.AddWithValue("@LaserBurstType", model.LaserBurstType);
+                    command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
+                    command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
+                    command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入Laser_Setting資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool DeleteDBSetting(string sqlDBName, string name)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = $"DELETE FROM {sqlDBName} WHERE Name = @Name";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Name", name ?? "");
+                    try
+                    {
+                        int affected = command.ExecuteNonQuery();
+
+                        if (affected == 0)
+                        {
+                            // 可能：1) 該 Name 不存在；2) 該列 Deletable=0（不可刪）
+                            _Messenger?.Send(new LogMessage(
+                                LogSource.SYS,
+                                $"刪除{sqlDBName}資料列未執行",
+                                $"未刪除任何資料列：Name='{name}' 不存在或 Deletable=0",
+                                ""));
+                            rtn = false;
+                        }
+
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, $"刪除{sqlDBName}資料列錯誤", ex.Message, ""));
                         rtn = false;
                     }
                 }
@@ -3638,15 +3805,21 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private double _LaserCurrentAttenuator = 0.0;
-        public double LaserCurrentAttenuator
+        private double _LaserCurrentEnergy = 0.0;
+        public double LaserCurrentEnergy
         {
-            get => _LaserCurrentAttenuator;
+            get => _LaserCurrentEnergy;
             set
             {
-                _LaserCurrentAttenuator = value;
+                _LaserCurrentEnergy = value;
+                OnPropertyChanged(nameof(LaserCurrentEnergy));
                 OnPropertyChanged(nameof(LaserCurrentAttenuator));
             }
+        }
+
+        public double LaserCurrentAttenuator
+        {
+            get => Math.Round(TransferLaserEnergyToAttenuator(LaserCurrentEnergy), 2);
         }
 
         private ObservableCollection<string> _RecipeList = new ObservableCollection<string>();
@@ -4413,7 +4586,8 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand SaveParameterCommand { get; private set; }
         public RelayCommand SaveParameterAsCommand { get; private set; }
         public RelayCommand DeleteParameterCommand { get; private set; }
-        public RelayCommand TransferParameterCommand { get; private set; }
+        public RelayCommand ApplyParameterCommand { get; private set; }
+        public RelayCommand LaserMeasurementAutoCommand { get; private set; }
 
         #endregion
 
