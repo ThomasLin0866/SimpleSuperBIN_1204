@@ -80,6 +80,10 @@ namespace SimpleSuperbIN_472.FlowControl
                                 rcTask1.TaskCompleted += OnTaskCompleted;
                             }
                             break;
+                        case DeviceTaskType.BeamView:
+                            break;
+                        case DeviceTaskType.EnergyMax:
+                            break;
                     }
 
                     TaskStarted?.Invoke(task);

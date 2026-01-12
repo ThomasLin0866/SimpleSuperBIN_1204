@@ -54,7 +54,8 @@ namespace SimpleSuperbIN_DLL.Enum
         System,
         SuperbCON2,
         BeamView,
-        Total = 13
+        EnergyMax,
+        Total = 14
     }
 
     public class EngSubPageToBoolConverter : IValueConverter

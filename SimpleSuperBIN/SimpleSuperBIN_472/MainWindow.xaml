@@ -20,6 +20,7 @@
         xmlns:v_Laser="clr-namespace:Win_LaserControl.ViewModel;assembly=Win_LaserControl"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:v_BeamView="clr-namespace:Win_BeamView_DLL.View.UserControls;assembly=Win_BeamView_DLL"
+        xmlns:v_EnergyMax="clr-namespace:Win_EnergyMax_DLL.View.UserControls;assembly=Win_EnergyMax_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
         Title="SuperbCON ver1.0.1.7" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
@@ -614,6 +615,9 @@
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.BeamView}"
                                                  Content="BeamView" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                                 CommandParameter="{x:Static pgTypes:EngSubPageEnum.EnergyMax}"
+                                                 Content="EnergyMax" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
                                                  Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
@@ -833,8 +837,28 @@
                                     <TabItem ToolTip="Laser">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
                                             <Grid>
-                                                <pages:LaserPage DataContext="{Binding LaserControlVM}"/>
-                                                <Grid Visibility="Collapsed">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Grid.Column="0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="120"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Button Command="{Binding ChangePreViewCommand}" CommandParameter="Laser.Control" Grid.Column="0" HorizontalAlignment="Center" Content="Control"/>
+                                                        <Button Command="{Binding ChangePreViewCommand}" CommandParameter="Laser.Measurement" Grid.Column="2" HorizontalAlignment="Center" Content="Measurement"/>
+                                                    </Grid>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <pages:LaserPage DataContext="{Binding LaserControlVM}"/>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter}}">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="400"/>
                                                         <ColumnDefinition Width="*"/>
@@ -874,6 +898,7 @@
                                                                         <RowDefinition Height="Auto"/>
                                                                         <RowDefinition Height="Auto"/>
                                                                         <RowDefinition Height="Auto"/>
+                                                                        <RowDefinition Height="Auto"/>
                                                                     </Grid.RowDefinitions>
                                                                     <Grid Grid.Row="0" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -888,10 +913,18 @@
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
+                                                                        <TextBlock Text="Energy (mJ) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                        <TextBox Text="{Binding LaserEnergy,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                    </Grid>
+                                                                    <Grid Grid.Row="2" Margin="4">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*"/>
+                                                                            <ColumnDefinition Width="60"/>
+                                                                        </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Repetition Rate (kHz) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                         <TextBox Text="{Binding LaserRepetitionRate,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
-                                                                    <Grid Grid.Row="2" Margin="4">
+                                                                    <Grid Grid.Row="3" Margin="4">
                                                                         <Grid.ColumnDefinitions>
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
@@ -899,7 +932,7 @@
                                                                         <TextBlock Text="Power Duration : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                         <TextBox Text="{Binding LaserPowerDuration,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
-                                                                    <Grid Grid.Row="3" Margin="4">
+                                                                    <Grid Grid.Row="4" Margin="4">
                                                                         <Grid.ColumnDefinitions>
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
@@ -907,7 +940,7 @@
                                                                         <TextBlock Text="Laser Trigger Type : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
                                                                         <ComboBox ItemsSource="{Binding LaserTriggerTypeList}" SelectedItem="{Binding SelectedLaserTriggerTypeItem}" Grid.Column="1" Margin="4"/>
                                                                     </Grid>
-                                                                    <Grid Grid.Row="4" Margin="4">
+                                                                    <Grid Grid.Row="5" Margin="4">
                                                                         <Grid.ColumnDefinitions>
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
@@ -1424,9 +1457,16 @@
                                         </Border>
                                     </TabItem>
                                     <TabItem ToolTip="BeamView">
-                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5" Cursor="Hand">
                                             <Grid>
                                                 <v_BeamView:BeamViewUserControl DataContext="{Binding BeamViewControlVM}"/>
+                                            </Grid>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem ToolTip="EnergyMax">
+                                        <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5" Cursor="Hand">
+                                            <Grid>
+                                                <v_EnergyMax:EnergyMaxUserControl DataContext="{Binding EnergyMaxControlVM}"/>
                                             </Grid>
                                         </Border>
                                     </TabItem>

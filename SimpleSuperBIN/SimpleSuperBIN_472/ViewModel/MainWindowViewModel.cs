@@ -30,6 +30,7 @@ using Win_BeamView_DLL.ViewModel;
 using Win_BeamView_DLL.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
+using Win_EnergyMax_DLL.ViewModel.ControlModel;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
@@ -109,7 +110,7 @@ namespace SimpleSuperbIN_472.ViewModel
             Mapping2D_ZoneListSelectedIndex = 0;
 
             RecipeList = new ObservableCollection<string>();
-            string recipesDir = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes";
+            string recipesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","Recipes");
             if (System.IO.Directory.Exists(recipesDir))
             {
                 var files = System.IO.Directory.GetFiles(recipesDir, "*.rcp");
@@ -126,7 +127,7 @@ namespace SimpleSuperbIN_472.ViewModel
             SelectedRecipeItem = RecipeList.Count > 0 ? RecipeList[0] : string.Empty;
 
             PFCFileList.Clear();
-            string supportDir = $"{AppDomain.CurrentDomain.BaseDirectory}supports";
+            string supportDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports");
             if (System.IO.Directory.Exists(supportDir))
             {
                 var files = System.IO.Directory.GetFiles(supportDir, "*.pfc");
@@ -475,7 +476,7 @@ namespace SimpleSuperbIN_472.ViewModel
             });
             VisionSaveCommand = new RelayCommand(_ =>
             {
-                VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");    
+                VisionControlVM.SaveImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png"));    
             });
 
             LightControlCommand = new RelayCommand(_ =>
@@ -675,8 +676,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         if (SpPageEnabled_SuperbCON)
                         {
-                            _RCMModel.RecipeUnload($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
-                            _RCMModel.RecipeLoad($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Recipes\\PowerMeter.rcp", ref errorMsg);
+                            _RCMModel.RecipeUnload(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","Recipes\\PowerMeter.rcp"), ref errorMsg);
+                            _RCMModel.RecipeLoad(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","Recipes\\PowerMeter.rcp"), ref errorMsg);
 
                             _RCMModel.SetVar("repetition_startkHz", SelectedPWMeasurement.StartPW.ToString(), ref errorMsg);
                             _RCMModel.SetVar("interval", SelectedPWMeasurement.IncrementalPW.ToString(), ref errorMsg);
@@ -880,8 +881,24 @@ namespace SimpleSuperbIN_472.ViewModel
 
             SaveLogFileCommand = new RelayCommand(_ =>
             {
-                Directory.CreateDirectory($"{AppDomain.CurrentDomain.BaseDirectory}Logs");
-                LogMessageControlModel.SaveLogToFile($"{AppDomain.CurrentDomain.BaseDirectory}Logs");
+                Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs"));
+                LogMessageControlModel.SaveLogToFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs"));
+            });
+
+            ChangePreViewCommand = new RelayCommand(param =>
+            {
+                string flag = param as string;
+                switch (flag)
+                {
+                    case "Laser.Control":
+                        ViewLaserControl = true;
+                        ViewLaserMeasurement = false;
+                        break;
+                    case "Laser.Measurement":
+                        ViewLaserControl = false;
+                        ViewLaserMeasurement = true;
+                        return;
+                }
             });
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "註冊Commands事件", "DONE"));
@@ -1101,7 +1118,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
             }
 
-            //CIniFile DIOFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\IOCard.ini");
+            //CIniFile DIOFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","IOCard.ini");
             DIPorts = new ObservableCollection<DioSettingModel>();
             DOPorts = new ObservableCollection<DioSettingModel>();
             DIOFlags = new ObservableCollection<DioSettingModel>();
@@ -1201,7 +1218,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeMotionControls()
         {
-            //CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
+            //CIniFile MotionStatusFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","MotionData.ini");
 
             var MotionSettingStatusDatas = MotionSettingDatas.Where(_ => _.Type == "STATUS").ToList();
             MotionStatus = new ObservableCollection<MotionSettingModel>();
@@ -1637,10 +1654,10 @@ namespace SimpleSuperbIN_472.ViewModel
                     _MappingModel.InitialRefferencePointArray(Mapping2D_StartX, Mapping2D_StartY, Mapping2D_PitchX, Mapping2D_PitchY, Mapping2D_CountX, Mapping2D_CountY);
                     Mapping2D_Current_Msg = $"初始化座標陣列 {Mapping2D_CountX}x{Mapping2D_CountY} 完成";
 
-                    string outputFile = $"{AppDomain.CurrentDomain.BaseDirectory}Logs\\Mapping2D_{DateTime.Now:yyyyMMdd}.csv";
+                    string outputFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs", $"Mapping2D_{DateTime.Now:yyyyMMdd}.csv");
                     if (!IsWrite)
                     {
-                        outputFile = $"{AppDomain.CurrentDomain.BaseDirectory}Logs\\Mapping2D_Check{DateTime.Now:yyyyMMdd}.csv";
+                        outputFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs",$"Mapping2D_Check{DateTime.Now:yyyyMMdd}.csv");
                     }
                     if (File.Exists(outputFile)) File.Delete(outputFile);
                     File.WriteAllText(outputFile, "RefX,RefY,StageX,StageY,DeltaX,DeltaY\r\n");
@@ -1760,7 +1777,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeVisionControls()
         {
-            CIniFile VisionFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\Vision.ini");
+            CIniFile VisionFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","Vision.ini"));
 
             string mode = VisionFile.GetKeyValue("CAMERA01", "Type", "OPT");
             VisionControlVM = new VisionUserControlModel(_Messenger, mode);
@@ -1803,7 +1820,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeSerialControls()
         {
-            CIniFile PressureMeterFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\PressureMeter.ini");
+            CIniFile PressureMeterFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","PressureMeter.ini"));
 
             IsNeedReconnect = PressureMeterFile.GetKeyValue("PressureMeter", "reconnect", "1") == "1";
 
@@ -1985,9 +2002,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeDXFControls()
         {
-            CIniFile DXFFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\DXF.ini");
+            CIniFile DXFFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","DXF.ini"));
 
-            DxfTempFilePath = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\dxfTemps\\";
+            DxfTempFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","dxfTemps");
             if (!Directory.Exists(DxfTempFilePath)) Directory.CreateDirectory(DxfTempFilePath);
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = DXFFile.GetKeyValue("DXF_ViewModel", "ControlWidth", 320);
@@ -2004,7 +2021,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeLaserControls()
         {
-            CIniFile LaserControlFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\LaserControl.ini");
+            CIniFile LaserControlFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","LaserControl.ini"));
             string module = LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
             LaserControlVM = new LaserControlModel();
@@ -2026,12 +2043,15 @@ namespace SimpleSuperbIN_472.ViewModel
             }
             SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
 
-            CIniFile BeamViewFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\BeamView.ini");
+            CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","BeamView.ini"));
             int type = int.Parse(BeamViewFile.GetKeyValue("BeamView", "Type", "0"));
             UseBeamView = BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
             BeamViewControlVM.RefreshProfileCommand.Execute(null);
             OnPropertyChanged(nameof(BeamViewImageSource));
+
+            CIniFile EnergyMaxFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","EnergyMax.ini"));
+            EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
         }
 
         private void InitializeSQLite()
@@ -2183,6 +2203,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     int idxName = reader.GetOrdinal("Name");
                     int idxLaserPower = reader.GetOrdinal("LaserPower");
+                    int idxLaserEnergy = reader.GetOrdinal("LaserEnergy");
                     int idxLaserRepetitionRate = reader.GetOrdinal("LaserRepetitionRate");
                     int idxLaserPulseDuration = reader.GetOrdinal("LaserPulseDuration");
                     int idxLaserTriggerType = reader.GetOrdinal("LaserTriggerType");
@@ -2198,6 +2219,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
                                 LaserPower = !reader.IsDBNull(idxLaserPower) ? reader.GetDouble(idxLaserPower) : 0,
+                                LaserEnergy = !reader.IsDBNull(idxLaserEnergy) ? reader.GetDouble(idxLaserEnergy) : 0,
                                 LaserRepetitionRate = !reader.IsDBNull(idxLaserRepetitionRate) ? reader.GetDouble(idxLaserRepetitionRate) : 0,
                                 LaserPulseDuration = !reader.IsDBNull(idxLaserPulseDuration) ? reader.GetDouble(idxLaserPulseDuration) : 0,
                                 LaserTriggerType = !reader.IsDBNull(idxLaserTriggerType) ? reader.GetInt32(idxLaserTriggerType) : 0,
@@ -2675,6 +2697,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool IsLaserConnected => _LaserControlVM.IsConnected;
 
         private BeamViewUserControlModel _BeamViewControlVM;
+        private EnergyMaxUserControlModel _EnergyMaxControlVM;
 
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardVM _MotionDashboardViewModel;
@@ -3271,6 +3294,30 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private bool _ViewLaserControl = false;
+        public bool ViewLaserControl
+        {
+            get => _ViewLaserControl;
+            set
+            {
+                _ViewLaserControl = value;
+                OnPropertyChanged(nameof(ViewLaserControl));
+                OnPropertyChanged(nameof(ViewLaserMeasurement));
+            }
+        }
+
+        private bool _ViewLaserMeasurement = true;
+        public bool ViewLaserMeasurement
+        {
+            get => _ViewLaserMeasurement;
+            set
+            {
+                _ViewLaserMeasurement = value;
+                OnPropertyChanged(nameof(ViewLaserControl));
+                OnPropertyChanged(nameof(ViewLaserMeasurement));
+            }
+        }
+
         public RealSenseControlModel RealSenseControlVM
         {
             get => _RealSenseControlVM;
@@ -3372,7 +3419,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region SQLite
 
-        private string _PathDat = $"{AppDomain.CurrentDomain.BaseDirectory}Files\\superbcon.dat";
+        private string _PathDat = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","superbcon.dat");
         
         private ObservableCollection<AccountModel> _AccountDatas = new ObservableCollection<AccountModel>();
         private ObservableCollection<AuthorityByUserLevelModel> _AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>();
@@ -3619,7 +3666,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void LoadLaserSettingPFC(string fileName)
         {
-            LoadPFCFile($"{AppDomain.CurrentDomain.BaseDirectory}supports\\{fileName}");
+            LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", fileName));
         }
 
         public void LoadPFCFile()
@@ -3627,7 +3674,7 @@ namespace SimpleSuperbIN_472.ViewModel
             OpenFileDialog openFileDialog = new OpenFileDialog
             {
                 Filter = "PFC Files (*.pfc)|*.pfc|All files (*.*)|*.*",
-                InitialDirectory = $"{AppDomain.CurrentDomain.BaseDirectory}supports"
+                InitialDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports")
             };
 
             if (openFileDialog.ShowDialog() == true)
@@ -3832,6 +3879,16 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _BeamViewControlVM.BeamViewImageSource;
         }
 
+        public EnergyMaxUserControlModel EnergyMaxControlVM
+        {
+            get => _EnergyMaxControlVM;
+            set
+            {
+                _EnergyMaxControlVM = value;
+                OnPropertyChanged(nameof(EnergyMaxControlVM));
+            }
+        }
+
         public LogMessageControlModel LogMessageControlModel
         {
             get => _LogMessageControlModel;
@@ -3988,6 +4045,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case EngSubPageEnum.BeamView:
                     TabEngSelectedIndex = 9;
+                    break;
+                case EngSubPageEnum.EnergyMax:
+                    TabEngSelectedIndex = 10;
                     break;
             }
         }
@@ -4170,7 +4230,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                     break;
                 case VisionTaskCommand.SaveImage:
-                    VisionControlVM.SaveImage($"{AppDomain.CurrentDomain.BaseDirectory}Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png");
+                    VisionControlVM.SaveImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"Image-{DateTime.Now.ToString("yyyy-MM-dd hhmmss")}.png"));
                     break;
             }
         }
@@ -4318,6 +4378,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand FlowControlSingleTestCommand { get; private set; }
         public RelayCommand FlowControlStopCommand { get; private set; }
         public RelayCommand SaveLogFileCommand { get; private set; }
+        public RelayCommand ChangePreViewCommand { get; private set; }
 
         #endregion
 
