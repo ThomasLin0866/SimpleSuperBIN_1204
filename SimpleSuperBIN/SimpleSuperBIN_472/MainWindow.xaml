@@ -855,7 +855,7 @@
                                                         <Button Command="{Binding ChangePreViewCommand}" CommandParameter="Laser.Measurement" Grid.Column="2" HorizontalAlignment="Center" Content="Measurement"/>
                                                     </Grid>
                                                 </Grid>
-                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
                                                     <pages:LaserPage DataContext="{Binding LaserControlVM}"/>
                                                 </Grid>
                                                 <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter}}">
@@ -889,7 +889,7 @@
                                                                         <ColumnDefinition Width="*" MinWidth="100"/>
                                                                     </Grid.ColumnDefinitions>
                                                                     <TextBlock Text="Laser Setting :" Grid.Column="0" Margin="2" HorizontalAlignment="Right"/>
-                                                                    <ComboBox ItemsSource="{Binding LaserSettingList}" SelectedItem="{Binding SelectedLaserSettingItem}" Grid.Column="1" Margin="2"/>
+                                                                    <ComboBox ItemsSource="{Binding LaserSettingDatas}" SelectedItem="{Binding SelectedLaserSettingItem}" DisplayMemberPath="Name" Grid.Column="1" Margin="2"/>
                                                                 </Grid>
                                                                 <Grid Grid.Column="0" Grid.Row="1" Background="{StaticResource BrushBlue-3}" Margin="2">
                                                                     <Grid.RowDefinitions>
@@ -906,7 +906,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Power (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserPower,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBox Text="{Binding SelectedLaserSettingItem.LaserPower,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="1" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -914,7 +914,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Energy (mJ) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserEnergy,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBox Text="{Binding SelectedLaserSettingItem.LaserEnergy,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="2" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -922,7 +922,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Repetition Rate (kHz) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserRepetitionRate,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBox Text="{Binding SelectedLaserSettingItem.LaserRepetitionRate,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="3" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -930,7 +930,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Power Duration : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserPowerDuration,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBox Text="{Binding SelectedLaserSettingItem.LaserPowerDuration,FallbackValue=1.0}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="4" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -938,7 +938,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Laser Trigger Type : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <ComboBox ItemsSource="{Binding LaserTriggerTypeList}" SelectedItem="{Binding SelectedLaserTriggerTypeItem}" Grid.Column="1" Margin="4"/>
+                                                                        <TextBlock Text="{Binding SelectedLaserSettingItem.LaserTriggerTypeItem,FallbackValue=1}" HorizontalAlignment="Center"  Grid.Column="1" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="5" Margin="4">
                                                                         <Grid.ColumnDefinitions>
@@ -946,7 +946,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Burst Control : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <ComboBox ItemsSource="{Binding LaserBurstControlList}" SelectedItem="{Binding SelectedLaserBurstControlItem}" Grid.Column="1" Margin="4"/>
+                                                                        <TextBlock Text="{Binding SelectedLaserSettingItem.LaserBurstType,FallbackValue=POSITIVE}" Grid.Column="1" Margin="4"/>
                                                                     </Grid>
                                                                 </Grid>
                                                                 <Grid Grid.Column="0" Grid.Row="2" Margin="2">
@@ -959,28 +959,26 @@
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
-                                                                        <TextBlock Text="Current Power (Watt) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserCurrentPowerWatt,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBlock Text="Current Energy (mJ) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                        <TextBox Text="{Binding LaserCurrentEnergy,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="1" Margin="4">
                                                                         <Grid.ColumnDefinitions>
                                                                             <ColumnDefinition Width="*"/>
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
-                                                                        <TextBlock Text="Current Power (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserCurrentPowerPercentage,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBlock Text="Current Attenuator (%) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
+                                                                        <TextBlock Text="{Binding LaserCurrentAttenuator,FallbackValue=1}" Grid.Column="1" HorizontalAlignment="Center" Margin="4"/>
                                                                     </Grid>
                                                                 </Grid>
                                                                 <Grid Grid.Column="1" Grid.Row="1" Margin="2">
                                                                     <StackPanel>
-                                                                        <Button Command="{Binding SetToChuckCommand}" Content="SAVE" Width="120"/>
-                                                                        <Button Command="{Binding SaveDefaultCommand}" Content="SAVE AS" Width="120"/>
-                                                                        <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120"/>
+                                                                        <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.Setting" Content="SAVE" Width="120"/>
                                                                     </StackPanel>
                                                                 </Grid>
                                                                 <Grid Grid.Column="1" Grid.Row="2" Margin="2">
                                                                     <StackPanel>
-                                                                        <Button Command="{Binding INSPECTCommand}" Content="INSPECT" Width="120"/>
+                                                                        <Button Command="{Binding TransferParameterCommand}" CommandParameter="Laser.Setting" Content="Transfer" Width="120"/>
                                                                     </StackPanel>
                                                                 </Grid>
                                                             </Grid>
@@ -1073,9 +1071,9 @@
                                                                 </Grid>
                                                                 <Grid Grid.Column="1" Grid.Row="1" Margin="2">
                                                                     <StackPanel>
-                                                                        <Button Command="{Binding SetToChuckCommand}" Content="SAVE" Width="120"/>
-                                                                        <Button Command="{Binding SaveDefaultCommand}" Content="SAVE AS" Width="120"/>
-                                                                        <Button Command="{Binding AddToChuckCommand}" Content="DELETE" Width="120"/>
+                                                                        <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.Measurement" Content="SAVE" Width="120"/>
+                                                                        <Button Command="{Binding SaveParameterAsCommand}" CommandParameter="Laser.Measurement" Content="SAVE AS" Width="120"/>
+                                                                        <Button Command="{Binding DeleteParameterCommand}" CommandParameter="Laser.Measurement" Content="DELETE" Width="120"/>
                                                                     </StackPanel>
                                                                 </Grid>
                                                             </Grid>

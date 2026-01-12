@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using Win_SuperBBase_DLL.Model;
+using Win_SuperBBase_DLL.Model.SQLite;
 
 namespace SimpleSuperbIN_472.Model
 {
@@ -24,7 +25,7 @@ namespace SimpleSuperbIN_472.Model
 
         public LaserControlType LaserControl { get; set; } = LaserControlType.Disabled;
 
-        public string LaserSettingName { get; set; } = string.Empty;
+        public LaserSettingModel LaserSettingName { get; set; } = new LaserSettingModel();
 
         public string RecipeName { get; set; } = string.Empty;
 

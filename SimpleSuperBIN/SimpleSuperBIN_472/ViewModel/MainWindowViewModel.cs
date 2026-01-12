@@ -26,7 +26,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
-using Win_BeamView_DLL.ViewModel;
 using Win_BeamView_DLL.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
@@ -153,7 +152,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var xAxis = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Bottom,
-                Title = "Repetition Rate (kHz)",
+                Title = "Attenuator (%)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
@@ -161,7 +160,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var yAxis = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Left,
-                Title = "Average Power (W)",
+                Title = "Energy (mJ)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
@@ -189,7 +188,7 @@ namespace SimpleSuperbIN_472.ViewModel
             PFCPlotModel.Series.Add(PFCSeries);
             if (PFCFileList.Count > 0)
             {
-                SelectedPFCFileItem = PFCFileList[0];
+                SelectedPFCFileItem = PFCFileList.FirstOrDefault(x=> x.Contains("532"));
                 UpdateAllCharts();
             }
 
@@ -260,12 +259,12 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (cell.Bounds.Width <= 35 && cell.Bounds.Height < 35)
                     {
                         cell.ControlParameter = "Galvo";
-                        cell.LaserParameter = SelectedLaserSettingItem;
+                        cell.LaserParameter = SelectedLaserSettingItem.Name;
                     }
                     else
                     {
                         cell.ControlParameter = "FixBeam";
-                        cell.LaserParameter = SelectedLaserSettingItem;
+                        cell.LaserParameter = SelectedLaserSettingItem.Name;
                     }
                     cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
                 }
@@ -647,7 +646,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
                                 foreach (var cell in cellRecipe.RecipeDxfPathInfos)
                                 {
-                                    cell.LaserParameter = SelectedLaserSettingItem;
+                                    cell.LaserParameter = SelectedLaserSettingItem.Name;
                                 }
                             }
                         }
@@ -655,7 +654,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             foreach (var cell in DXFSegmentsListItems)
                             {
-                                cell.LaserParameter = SelectedLaserSettingItem;
+                                cell.LaserParameter = SelectedLaserSettingItem.Name;
                             }
                         }
                     }
@@ -2027,22 +2026,6 @@ namespace SimpleSuperbIN_472.ViewModel
             LaserControlVM = new LaserControlModel();
             LaserControlVM.Connect();
 
-            int LaserControlListCount = LaserControlFile.GetKeyValue("LaserControlList", "Count", 1);
-            LaserControlList = new ObservableCollection<string>();
-            for (int i = 0; i < LaserControlListCount; i++)
-            {
-                LaserControlList.Add($"{LaserControlFile.GetKeyValue("LaserControlList", $"Item{i}", "Disabled")}");
-            }
-            SelectedLaserControlItem = LaserControlList.Count > 0 ? LaserControlList[0] : string.Empty;
-
-            LaserControlListCount = LaserControlFile.GetKeyValue("LaserSettingList", "Count", 1);
-            LaserSettingList = new ObservableCollection<string>();
-            for (int i = 0; i < LaserControlListCount; i++)
-            {
-                LaserSettingList.Add($"{LaserControlFile.GetKeyValue("LaserSettingList", $"Item{i}", "0W")}");
-            }
-            SelectedLaserSettingItem = LaserSettingList.Count > 0 ? LaserSettingList[0] : string.Empty;
-
             CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","BeamView.ini"));
             int type = int.Parse(BeamViewFile.GetKeyValue("BeamView", "Type", "0"));
             UseBeamView = BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
@@ -2052,6 +2035,61 @@ namespace SimpleSuperbIN_472.ViewModel
 
             CIniFile EnergyMaxFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","EnergyMax.ini"));
             EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
+
+            /*
+             
+        public RelayCommand SaveParameterCommand { get; private set; }
+        public RelayCommand SaveParameterAsCommand { get; private set; }
+        public RelayCommand DeleteParameterCommand { get; private set; }
+        public RelayCommand TransferParameterCommand { get; private set; }
+            */
+            TransferParameterCommand = new RelayCommand(param =>
+            {
+                string flag = param as string;
+                switch (flag)
+                {
+                    case "Laser.Setting":
+                        LaserCurrentAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSettingItem.LaserEnergy), 2);
+                        return;
+                }
+            });
+        }
+
+        private double TransferLaserEnergyToAttenuator(double energy)
+        {
+            if (energy <= 0) return 0.0;
+            // 只剩一點時直接回傳該點 Attenuator
+            if (PFCDataSeries.Count == 1)
+                return PFCDataSeries[0].X;
+
+            // 依 Energy 升冪排序（如有需要）
+            var points = PFCDataSeries.OrderBy(p => p.Y).ToList();
+
+            // 若 energy 小於最小 energy，回傳最小 Attenuator
+            if (energy <= points[0].Y)
+                return points[0].X;
+
+            // 若 energy 大於最大 energy，回傳最大 Attenuator
+            if (energy >= points[points.Count - 1].Y)
+                return points[points.Count - 1].X;
+
+            for (int i = 0; i < PFCDataSeries.Count - 1; i++)
+            {
+                var p1 = PFCDataSeries[i];
+                var p2 = PFCDataSeries[i + 1];
+                if ((energy >= p1.Y && energy <= p2.Y) || (energy >= p2.Y && energy <= p1.Y))
+                {
+                    double denominator = p2.Y - p1.Y;
+                    if (Math.Abs(denominator) < 1e-8)
+                    {
+                        // 分母為0，回傳p1.X或p2.X皆可
+                        return p1.X;
+                    }
+                    double att = p1.X + (p2.X - p1.X) * (energy - p1.Y) / denominator;
+                    return att;
+                }
+            }
+            return 0.0;
         }
 
         private void InitializeSQLite()
@@ -2237,6 +2275,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 LaserSettingDatas = new ObservableCollection<LaserSettingModel>(rtnLaserSettingModel);
+                SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")) ?? (LaserSettingDatas.Count > 0 ? LaserSettingDatas[0] : null);
 
                 // PWMeasurementDatas
                 var rtnPWMeasurementModel = new List<PWMeasurementModel>();
@@ -2276,7 +2315,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 PWMeasurementDatas = new ObservableCollection<PWMeasurementModel>(rtnPWMeasurementModel);
-                SelectedPWMeasurement = PWMeasurementDatas[0];
+                SelectedPWMeasurement = PWMeasurementDatas.FirstOrDefault(x => x.Name.Contains("532")) ?? (PWMeasurementDatas.Count > 0 ? PWMeasurementDatas[0] : null);
 
                 // DioSettingDatas
                 var rtnDioSettingModel = new List<DioSettingModel>();
@@ -3437,6 +3476,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public ObservableCollection<AuthorityByUserLevelModel> AuthorityByUserLevelDatas { get => _AuthorityByUserLevelDatas; set { _AuthorityByUserLevelDatas = value; OnPropertyChanged(nameof(AuthorityByUserLevelDatas)); } }
         public ObservableCollection<LCIGalvoControlModel> LCIGalvoControlDatas { get => _LCIGalvoControlDatas; set { _LCIGalvoControlDatas = value; OnPropertyChanged(nameof(LCIGalvoControlDatas)); } }
         public ObservableCollection<LaserSettingModel> LaserSettingDatas { get => _LaserSettingDatas; set { _LaserSettingDatas = value; OnPropertyChanged(nameof(LaserSettingDatas)); } }
+        
         public ObservableCollection<PWMeasurementModel> PWMeasurementDatas { get => _PWMeasurementDatas; set { _PWMeasurementDatas = value; OnPropertyChanged(nameof(PWMeasurementDatas)); } }
         public ObservableCollection<DioSettingModel> DioSettingDatas { get => _DioSettingDatas; set { _DioSettingDatas = value; OnPropertyChanged(nameof(DioSettingDatas)); } }
         public ObservableCollection<ErrorListModel> ErrorListDatas { get => _ErrorListDatas; set { _ErrorListDatas = value; OnPropertyChanged(nameof(ErrorListDatas)); } }
@@ -3545,8 +3585,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
                         SelectedDXFSegmentName = _SelectedDXFSegment.SegmentName;
-                        SelectedLaserControlItem = LaserControlList.Contains(_SelectedDXFSegment.ControlParameter) ? _SelectedDXFSegment.ControlParameter : LaserControlList[0];
-                        SelectedLaserSettingItem = LaserSettingList.Contains(_SelectedDXFSegment.LaserParameter) ? _SelectedDXFSegment.LaserParameter : LaserSettingList[0];
+                        SelectedLaserControlItem = LaserSettingDatas.FirstOrDefault(x => x.Name == _SelectedDXFSegment.ControlParameter).Name ?? LaserSettingDatas.FirstOrDefault().Name;
+                        SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name == _SelectedDXFSegment.LaserParameter) ?? LaserSettingDatas.FirstOrDefault();
                         SelectedDXFSegmentOffsetX = _SelectedDXFSegment.Offset.X;
                         SelectedDXFSegmentOffsetY = _SelectedDXFSegment.Offset.Y;
                     }
@@ -3565,17 +3605,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private double _SelectedDXFSegmentOffsetY = 0;
         public double SelectedDXFSegmentOffsetX { get => _SelectedDXFSegmentOffsetX; set { _SelectedDXFSegmentOffsetX = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetX)); } }
         public double SelectedDXFSegmentOffsetY { get => _SelectedDXFSegmentOffsetY; set { _SelectedDXFSegmentOffsetY = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetY)); } }
-
-        private ObservableCollection<string> _LaserControlList = new ObservableCollection<string>();
-        public ObservableCollection<string> LaserControlList
-        {
-            get => _LaserControlList;
-            set
-            {
-                _LaserControlList = value;
-                OnPropertyChanged(nameof(LaserControlList));
-            }
-        }
+        
         private string _SelectedLaserControlItem;
         public string SelectedLaserControlItem
         {
@@ -3597,25 +3627,25 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private ObservableCollection<string> _LaserSettingList = new ObservableCollection<string>();
-        public ObservableCollection<string> LaserSettingList
-        {
-            get => _LaserSettingList;
-            set
-            {
-                _LaserSettingList = value;
-                OnPropertyChanged(nameof(LaserSettingList));
-            }
-        }
-
-        private string _SelectedLaserSettingItem;
-        public string SelectedLaserSettingItem
+        private LaserSettingModel _SelectedLaserSettingItem;
+        public LaserSettingModel SelectedLaserSettingItem
         {
             get => _SelectedLaserSettingItem;
             set
             {
                 _SelectedLaserSettingItem = value;
                 OnPropertyChanged(nameof(SelectedLaserSettingItem));
+            }
+        }
+
+        private double _LaserCurrentAttenuator = 0.0;
+        public double LaserCurrentAttenuator
+        {
+            get => _LaserCurrentAttenuator;
+            set
+            {
+                _LaserCurrentAttenuator = value;
+                OnPropertyChanged(nameof(LaserCurrentAttenuator));
             }
         }
 
@@ -4140,12 +4170,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (cell.Bounds.Width <= 40 && cell.Bounds.Height < 40)
                 {
                     cell.ControlParameter = "Galvo";
-                    cell.LaserParameter = SelectedLaserSettingItem;
+                    cell.LaserParameter = SelectedLaserSettingItem.Name;
                 }
                 else
                 {
                     cell.ControlParameter = "FixedBeam";
-                    cell.LaserParameter = SelectedLaserSettingItem;
+                    cell.LaserParameter = SelectedLaserSettingItem.Name;
                 }
                 cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
                 DXFVM.SelectedDxfModel = cell;
@@ -4379,6 +4409,11 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand FlowControlStopCommand { get; private set; }
         public RelayCommand SaveLogFileCommand { get; private set; }
         public RelayCommand ChangePreViewCommand { get; private set; }
+
+        public RelayCommand SaveParameterCommand { get; private set; }
+        public RelayCommand SaveParameterAsCommand { get; private set; }
+        public RelayCommand DeleteParameterCommand { get; private set; }
+        public RelayCommand TransferParameterCommand { get; private set; }
 
         #endregion
 
