@@ -3,6 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Forms;
+using Win_EnergyMax_DLL.Model;
+using Win_LaserControl_DLL.Model;
 using Win_RemoteControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
 using Win_SuperBBase_DLL.Model;
@@ -36,8 +39,9 @@ namespace SimpleSuperbIN_472.FlowControl
         private IDeviceTask _currentTask;
         public IDeviceTask CurrentTask => _currentTask;
 
-        public void AddTask(IDeviceTask task) 
+        public void AddTask(IDeviceTask task)
         {
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl AddTask", $"{task.Description}, {task.TaskType.ToString()}"));
             _tasks.Enqueue(task);
         } 
 
@@ -55,7 +59,7 @@ namespace SimpleSuperbIN_472.FlowControl
                     continue;
                 }
                 await Task.Delay(10, _cts.Token);
-
+                Console.WriteLine($"_tasks.Count : {_tasks.Count}");
                 var task = _tasks.Dequeue();
                 //_Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"{task.TaskType.ToString()}", $"{task.Description}"));
                 _currentTask = task;
@@ -72,6 +76,11 @@ namespace SimpleSuperbIN_472.FlowControl
                         case DeviceTaskType.LighControl:
                             break;
                         case DeviceTaskType.Laser:
+                            if (task is LaserTask lcTask)
+                            {
+                                if (lcTask.Action == LaserTaskCommand.Attenuator)
+                                    lcTask.TaskCompleted += OnTaskCompleted;
+                            }
                             break;
                         // 其他類型...
                         case DeviceTaskType.RemoteControl:
@@ -83,6 +92,10 @@ namespace SimpleSuperbIN_472.FlowControl
                         case DeviceTaskType.BeamView:
                             break;
                         case DeviceTaskType.EnergyMax:
+                            if (task is EnergyMaxTask emTask)
+                            {
+                                emTask.TaskCompleted += OnTaskCompleted;
+                            }
                             break;
                     }
 
@@ -186,6 +199,17 @@ namespace SimpleSuperbIN_472.FlowControl
             {
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new RemoteControlTaskCommandMessage("RemoteControl", rcSender.Action, msgData));
+            }
+            if (sender is EnergyMaxTask emSender)
+            {
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                _Messenger?.Send(new EnergyMaxTaskCommandMessage("EnergyMax", emSender.Action, msgData));
+            }
+            if (sender is LaserTask lcSender)
+            {
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                msgData.Add("Value", lcSender.Value.ToString());
+                _Messenger?.Send(new LaserTaskCommandMessage("LaserControl", lcSender.Action, msgData));
             }
         }
     }

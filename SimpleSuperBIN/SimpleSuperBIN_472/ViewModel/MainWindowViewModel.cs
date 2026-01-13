@@ -26,9 +26,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
+using Win_BeamView_DLL.Model;
 using Win_BeamView_DLL.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
+using Win_EnergyMax_DLL.Model;
 using Win_EnergyMax_DLL.ViewModel.ControlModel;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Interface;
@@ -43,6 +45,7 @@ using Win_SerialControl_DLL.Enum;
 using Win_SerialControl_DLL.Model;
 using Win_SerialControl_DLL.Service;
 using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.DeviceTask;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
@@ -75,6 +78,8 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<RealSenseUserControlMessage>(this, HandleRealSenseUserControlMessage);
             messenger.Register<LogMessage>(this, HandleLogMessage);
             messenger.Register<StatusAlertMessage>(this, HandleStatusAlertMessage);
+            messenger.Register<EnergyMaxTaskCommandMessage>(this, HandleEnergyMaxTaskCommandMessage);
+            messenger.Register<LaserTaskCommandMessage>(this, HandleLaserTaskCommandMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -209,6 +214,16 @@ namespace SimpleSuperbIN_472.ViewModel
                 Maximum = 4000                  // Y軸最大值
             });
 
+            StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
+            StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+            StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+            StatusAlertWindowVM.ButtonType = 1;
+
+            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
+            ErrorCodeAlertWindowVM.Left = 24;// ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+            ErrorCodeAlertWindowVM.Top = 24;// ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+            ErrorCodeAlertWindowVM.ButtonType = 1;
+
             DateTime tStart = DateTime.Now;
             if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
             {
@@ -230,10 +245,6 @@ namespace SimpleSuperbIN_472.ViewModel
             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
 
-            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
-            ErrorCodeAlertWindowVM.Left = 24;// ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
-            ErrorCodeAlertWindowVM.Top = 24;// ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
-            ErrorCodeAlertWindowVM.ButtonType = 1;
             _CheckMachineStatusTimer = new DispatcherTimer();
             _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
             _CheckMachineStatusTimer.Tick += async (s, e) =>
@@ -716,10 +727,9 @@ namespace SimpleSuperbIN_472.ViewModel
             FlowControlSingleTestCommand = new RelayCommand(_ =>
             {
                 var tmpLaserOffet = MotionPosition_LaserOffset.Clone();
-                var alertVM = new StatusAlertWindowViewModel(_Messenger);
-                alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
-                alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
-                alertVM.ButtonType = 1;
+                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                StatusAlertWindowVM.ButtonType = 1;
                 _FlowControlAbort = false;
                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionPosition_LaserOffset.Position_x));
                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionPosition_LaserOffset.Position_y));
@@ -749,12 +759,12 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 if (LaserControlVM.IsConnected)
                                 {
-                                    alertVM.AlertMessage = $"請手動擊發雷射(發送Trigger)後按下OK跳到下一個座標點，或者取消加工";
-                                    alertVM.ButtonType = 2;
-                                    var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                    StatusAlertWindowVM.AlertMessage = $"請手動擊發雷射(發送Trigger)後按下OK跳到下一個座標點，或者取消加工";
+                                    StatusAlertWindowVM.ButtonType = 2;
+                                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
-                                    if (alertVM.IsOKPressed)
+                                    if (StatusAlertWindowVM.IsOKPressed)
                                     {
                                         Console.WriteLine("User pressed OK, continue to next point.");
                                     }
@@ -763,21 +773,21 @@ namespace SimpleSuperbIN_472.ViewModel
                                         _FlowControlAbort = true;
                                         _FlowControl.Stop();
                                         Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
-                                        alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
-                                        alertVM.ButtonType = 0;
-                                        var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
+                                        StatusAlertWindowVM.AlertMessage = "User pressed Cancel, stopping the test.";
+                                        StatusAlertWindowVM.ButtonType = 0;
+                                        var alertWindow2 = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                         alertWindow2.Owner = Application.Current.MainWindow; ;
                                         alertWindow2.ShowDialog();
                                     }
                                 }
                                 else
                                 {
-                                    alertVM.AlertMessage = $"偵測到雷射未連線，是否跳到下一個座標點";
-                                    alertVM.ButtonType = 1;
-                                    var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                    StatusAlertWindowVM.AlertMessage = $"偵測到雷射未連線，是否跳到下一個座標點";
+                                    StatusAlertWindowVM.ButtonType = 1;
+                                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
-                                    if (alertVM.IsOKPressed)
+                                    if (StatusAlertWindowVM.IsOKPressed)
                                     {
                                         Console.WriteLine("User pressed OK, continue to next point.");
                                     }
@@ -786,9 +796,9 @@ namespace SimpleSuperbIN_472.ViewModel
                                         _FlowControlAbort = true;
                                         _FlowControl.Stop();
                                         Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
-                                        alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
-                                        alertVM.ButtonType = 0;
-                                        var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
+                                        StatusAlertWindowVM.AlertMessage = "User pressed Cancel, stopping the test.";
+                                        StatusAlertWindowVM.ButtonType = 0;
+                                        var alertWindow2 = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                         alertWindow2.Owner = Application.Current.MainWindow; ;
                                         alertWindow2.ShowDialog();
                                     }
@@ -796,12 +806,12 @@ namespace SimpleSuperbIN_472.ViewModel
                             }
                             else
                             {
-                                alertVM.AlertMessage = $"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y} Done, please Trigger Laser Manually";
-                                alertVM.ButtonType = 1;
-                                var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                StatusAlertWindowVM.AlertMessage = $"Move to X:{vertex.X + MotionPosition_LaserOffset.Position_x}, Y:{vertex.Y + MotionPosition_LaserOffset.Position_y} Done, please Trigger Laser Manually";
+                                StatusAlertWindowVM.ButtonType = 1;
+                                var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                 alertWindow.Owner = Application.Current.MainWindow;;
                                 alertWindow.ShowDialog();
-                                if (alertVM.IsOKPressed)
+                                if (StatusAlertWindowVM.IsOKPressed)
                                 {
                                     Console.WriteLine("User pressed OK, continue to next point.");
                                 }
@@ -810,9 +820,9 @@ namespace SimpleSuperbIN_472.ViewModel
                                     _FlowControlAbort = true;
                                     _FlowControl.Stop();
                                     Task.Run(() => _FlowControl.StartAsync(FlowControlToken));
-                                    alertVM.AlertMessage = "User pressed Cancel, stopping the test.";
-                                    alertVM.ButtonType = 0; 
-                                    var alertWindow2 = new StatusAlertWindow(_Messenger, alertVM);
+                                    StatusAlertWindowVM.AlertMessage = "User pressed Cancel, stopping the test.";
+                                    StatusAlertWindowVM.ButtonType = 0; 
+                                    var alertWindow2 = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                     alertWindow2.Owner = Application.Current.MainWindow; ;
                                     alertWindow2.ShowDialog();
                                 }
@@ -827,10 +837,9 @@ namespace SimpleSuperbIN_472.ViewModel
             FlowControlAutoRunCommand = new RelayCommand(_ =>
             {
                 var tmpLaserOffet = MotionPosition_LaserOffset.Clone();
-                var alertVM = new StatusAlertWindowViewModel(_Messenger);
-                alertVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
-                alertVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
-                alertVM.ButtonType = 1;
+                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                StatusAlertWindowVM.ButtonType = 1;
                 _FlowControlAbort = false;
                 if (LaserControlVM.IsConnected)
                 {
@@ -838,8 +847,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 else
                 {
-                    alertVM.AlertMessage = $"偵測到雷射未連線，取消加工流程";
-                    var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                    StatusAlertWindowVM.AlertMessage = $"偵測到雷射未連線，取消加工流程";
+                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                     alertWindow.Owner = Application.Current.MainWindow; ;
                     alertWindow.ShowDialog();
                     _FlowControlAbort = true;
@@ -864,8 +873,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                                 else
                                 {
-                                    alertVM.AlertMessage = $"偵測到雷射未連線，取消加工流程";
-                                    var alertWindow = new StatusAlertWindow(_Messenger, alertVM);
+                                    StatusAlertWindowVM.AlertMessage = $"偵測到雷射未連線，取消加工流程";
+                                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                                     alertWindow.Owner = Application.Current.MainWindow; ;
                                     alertWindow.ShowDialog();
                                     _FlowControlAbort = true;
@@ -2020,20 +2029,20 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeLaserControls()
         {
-            CIniFile LaserControlFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","LaserControl.ini"));
+            CIniFile LaserControlFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "LaserControl.ini"));
             string module = LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
             LaserControlVM = new LaserControlModel();
             LaserControlVM.Connect();
 
-            CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","BeamView.ini"));
+            CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "BeamView.ini"));
             int type = int.Parse(BeamViewFile.GetKeyValue("BeamView", "Type", "0"));
             UseBeamView = BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
             BeamViewControlVM.RefreshProfileCommand.Execute(null);
             OnPropertyChanged(nameof(BeamViewImageSource));
 
-            CIniFile EnergyMaxFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","EnergyMax.ini"));
+            CIniFile EnergyMaxFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "EnergyMax.ini"));
             EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
 
             /*
@@ -2093,6 +2102,42 @@ namespace SimpleSuperbIN_472.ViewModel
 
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "LaserSettingDatas已同步到資料庫"));
                         break;
+                    case "Laser.Measurement":
+                        {
+                            break;
+                        }
+                    case "Laser.MeasurementData":
+                        {
+                            break;
+                        }
+                }
+            });
+
+            SaveParameterAsCommand = new RelayCommand(param =>
+            {
+                string flag = param as string;
+                switch (flag)
+                {
+                    case "Laser.Setting":
+                        var newItem = new LaserSettingModel
+                        {
+                            Name = SelectedLaserSettingItem.Name + "_Copy",
+                            WaveLength = SelectedLaserSettingItem.WaveLength,
+                            AttnValue = SelectedLaserSettingItem.AttnValue,
+                            LaserEnergy = SelectedLaserSettingItem.LaserEnergy
+                        };
+                        LaserSettingDatas.Add(newItem);
+                        SelectedLaserSettingItem = newItem;
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterAsCommand", "Save As", $"已複製設定檔: {newItem.Name}"));
+                        break;
+                    case "Laser.Measurement":
+                        {
+                            break;
+                        }
+                    case "Laser.MeasurementData":
+                        {
+                            break;
+                        }
                 }
             });
 
@@ -2106,6 +2151,90 @@ namespace SimpleSuperbIN_472.ViewModel
                         SelectedLaserSettingItem.LaserEnergy = LaserCurrentEnergy;
                         return;
                 }
+            });
+
+            LaserMeasurementAutoCommand = new RelayCommand(_ =>
+            {
+                _Messenger?.Send(new LogMessage(LogSource.UI, "執行功率量測", "Start", "進行功率量測"));
+                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                StatusAlertWindowVM.ButtonType = 1;
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "ACS", "確認ACS連線狀態"));
+                if (!MotionDashboardViewModel.IsConnected)
+                {
+                    StatusAlertWindowVM.AlertMessage = $"ACS並未連線，請確認ACS驅動是否正常，或按下OK繼續執行功率量測";
+                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                    alertWindow.Owner = Application.Current.MainWindow; ;
+                    alertWindow.ShowDialog();
+                    if (!StatusAlertWindowVM.IsOKPressed)
+                    {
+                        return;
+                    }
+                }
+                MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", "確認Laser, EnergyMax, BeamView連線狀態"));
+                if (!LaserControlVM.IsConnected)
+                {
+                    StatusAlertWindowVM.AlertMessage = $"Laser並未連線，請確認Laser是否正常，或按下OK繼續執行功率量測";
+                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                    alertWindow.Owner = Application.Current.MainWindow; ;
+                    alertWindow.ShowDialog();
+                    if (!StatusAlertWindowVM.IsOKPressed)
+                    {
+                        return;
+                    }
+                }
+                if (!BeamViewControlVM.IsConnected)
+                {
+                    StatusAlertWindowVM.AlertMessage = $"BeamView並未連線，請確認BeamView是否正常，或按下OK繼續執行功率量測";
+                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                    alertWindow.Owner = Application.Current.MainWindow; ;
+                    alertWindow.ShowDialog();
+                    if (!StatusAlertWindowVM.IsOKPressed)
+                    {
+                        return;
+                    }
+                }
+                if (!EnergyMaxControlVM.IsConnected)
+                {
+                    StatusAlertWindowVM.AlertMessage = $"EnergyMax並未連線，請確認EnergyMax是否正常，或按下OK繼續執行功率量測";
+                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                    alertWindow.Owner = Application.Current.MainWindow; ;
+                    alertWindow.ShowDialog();
+                    if (!StatusAlertWindowVM.IsOKPressed)
+                    {
+                        return;
+                    }
+                }
+                
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", "雷射Energy OFF"));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, "Measurement Energy OFF", RecipeManagePageVM.RP_Delay_Value));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.PGConfig, "SetPGConfig", SelectedLaserSettingItem.WaveLength, 0, "Measurement change wavelength", RecipeManagePageVM.RP_Delay_Value));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Attenuator, "SetAttnValue", SelectedLaserSettingItem.WaveLength, SelectedLaserSettingItem.AttnValue, "Measurement set AttnValue to 0", RecipeManagePageVM.RP_Delay_Value));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, "Measurement Change trigger mode to Continuous", RecipeManagePageVM.RP_Delay_Value));
+
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Motion", "T軸移動"));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1").Position_t1));
+
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", "雷射Energy Maximum"));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", RecipeManagePageVM.RP_Delay_Value));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Run", "", 0, "Measurement Laser Run", RecipeManagePageVM.RP_Delay_Value));
+                PFCDataSeries.Clear();
+                for (double curAttenValue = SelectedPWMeasurement.StartPW; curAttenValue < SelectedPWMeasurement.EndPW; curAttenValue += SelectedPWMeasurement.IncrementalPW)
+                {
+                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", $"更新 {SelectedLaserSettingItem.WaveLength} AttenValue : {curAttenValue} %"));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Attenuator, "SetAttnValue", SelectedLaserSettingItem.WaveLength, curAttenValue, $"Measurement set AttnValue to {curAttenValue}", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, SelectedLaserSettingItem.WaveLength, "", SelectedPWMeasurement.EmittedTime, $"Measurement wait for emittedTime {SelectedPWMeasurement.EmittedTime}", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, SelectedLaserSettingItem.WaveLength, "", SelectedPWMeasurement.MeasurementTime, $"Measurement wait for measurement {SelectedPWMeasurement.MeasurementTime}", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new EnergyMaxTask(EnergyMaxControlVM.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", RecipeManagePageVM.RP_Delay_Value));
+                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "EnergyMax", $"量測 {curAttenValue} % : {EnergyMaxControlVM.EnergyMaxValue} {EnergyMaxControlVM.EnergyMaxUnit}"));
+                }
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", $"量測完成, 擷取BeamView Profile"));
+
+                _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(3), BeamViewTaskCommand.CaptureAndExport, "CaptureAndExport", RecipeManagePageVM.RP_Delay_Value));
+                //_Messenger?.Send(new LogMessage(LogSource.SYS, "執行功率量測", "Laser", $"量測完成, 擷取BeamView Profile 完成"));
+                _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(3), BeamViewTaskCommand.Wait, "Wait", RecipeManagePageVM.RP_Delay_Value));
+                
             });
         }
 
@@ -2303,6 +2432,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxLaserBurstCount = reader.GetOrdinal("LaserBurstCount");
                     int idxPfcFile = reader.GetOrdinal("PfcFile");
                     int idxAttnValue = reader.GetOrdinal("AttnValue");
+                    int idxWaveLength = reader.GetOrdinal("WaveLength");
                     while (reader.Read())
                     {
                         try
@@ -2318,7 +2448,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 LaserBurstType = !reader.IsDBNull(idxLaserBurstType) ? reader.GetString(idxLaserBurstType) : "",
                                 LaserBurstCount = !reader.IsDBNull(idxLaserBurstCount) ? reader.GetInt32(idxLaserBurstCount) : 0,
                                 PfcFile = !reader.IsDBNull(idxPfcFile) ? reader.GetString(idxPfcFile) : "",
-                                AttnValue = !reader.IsDBNull(idxAttnValue) ? reader.GetDouble(idxAttnValue) : 0
+                                AttnValue = !reader.IsDBNull(idxAttnValue) ? reader.GetDouble(idxAttnValue) : 0,
+                                WaveLength = !reader.IsDBNull(idxName) ? reader.GetString(idxWaveLength) : ""
                             };
                             rtnLaserSettingModel.Add(cell);
                         }
@@ -2787,7 +2918,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                            LaserBurstType = @LaserBurstType,
                                            LaserBurstCount = @LaserBurstCount,
                                            PfcFile = @PfcFile,
-                                           AttnValue = @AttnValue
+                                           AttnValue = @AttnValue,
+                                           WaveLength = @WaveLength
                                        WHERE Name = @Name";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
@@ -2800,6 +2932,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
                     command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
                     command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
+                    command.Parameters.AddWithValue("@WaveLength", model.WaveLength);
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
                     try
                     {
@@ -2821,8 +2954,8 @@ namespace SimpleSuperbIN_472.ViewModel
             using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
             {
                 connection.Open();
-                string commandText = @"INSERT INTO Laser_Setting (Name, LaserPower, LaserEnergy, LaserRepetitionRate, LaserPulseDuration, LaserTriggerType, LaserBurstType, LaserBurstCount, PfcFile, AttnValue) 
-                                                   VALUES (@Name, @LaserPower, @LaserEnergy, @LaserRepetitionRate, @LaserPulseDuration, @LaserBurstCount, @PfcFile, @AttnValue)";
+                string commandText = @"INSERT INTO Laser_Setting (Name, LaserPower, LaserEnergy, LaserRepetitionRate, LaserPulseDuration, LaserTriggerType, LaserBurstType, LaserBurstCount, PfcFile, AttnValue, WaveLength) 
+                                                   VALUES (@Name, @LaserPower, @LaserEnergy, @LaserRepetitionRate, @LaserPulseDuration, @LaserBurstCount, @PfcFile, @AttnValue, @WaveLength)";
                 using (var command = new SQLiteCommand(commandText, connection))
                 {
                     command.Parameters.AddWithValue("@Name", model.Name ?? "");
@@ -2835,6 +2968,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
                     command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
                     command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
+                    command.Parameters.AddWithValue("@WaveLength", model.WaveLength);
                     try
                     {
                         command.ExecuteNonQuery();
@@ -2918,6 +3052,16 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(ErrorCodeAlertWindowVM));
             }
         }
+        private StatusAlertWindowViewModel _StatusAlertWindowVM;
+        public StatusAlertWindowViewModel StatusAlertWindowVM
+        {
+            get => _StatusAlertWindowVM;
+            set
+            {
+                _StatusAlertWindowVM = value;
+                OnPropertyChanged(nameof(StatusAlertWindowVM));
+            }
+        }
 
         private RemoteControlModel _RCMModel;
 
@@ -2950,6 +3094,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
         public CancellationToken FlowControlToken => _flowControlCts.Token;
+        public IEnumerable<IDeviceTask> PendingTasks => _FlowControl.PendingTasks;
 
         DispatcherTimer _CheckMachineStatusTimer;
 
@@ -3927,6 +4072,17 @@ namespace SimpleSuperbIN_472.ViewModel
             
         }
 
+        private double _CurrentAttenValue = 0.0;
+        public double CurrentAttenValue
+        {
+            get => _CurrentAttenValue;
+            set
+            {
+                _CurrentAttenValue = value;
+                OnPropertyChanged(nameof(CurrentAttenValue));
+            }
+        }
+
         private ObservableCollection<DataPoint> _PFCDataSeries = new ObservableCollection<DataPoint>();
         public ObservableCollection<DataPoint> PFCDataSeries
         {
@@ -4569,6 +4725,34 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case LaserTaskCommand.Stop:
                     _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Stop, "Stop", "", 0, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
+                    break;
+            }
+        }
+
+        private void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case EnergyMaxTaskCommand.CallbackForUpdateValue:
+                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue", isSuccess ? "OK" : "Fail"));
+                    PFCDataSeries.Add(new DataPoint(CurrentAttenValue, EnergyMaxControlVM.EnergyMaxValue));
+                    UpdateAllCharts();
+                    break;
+            }
+        }
+
+        private void HandleLaserTaskCommandMessage(object recipient, LaserTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case LaserTaskCommand.Attenuator:
+                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Laser Attenuator Set", "Attenuator", isSuccess ? "OK" : "Fail"));
+                    if (isSuccess)
+                    {
+                        CurrentAttenValue = message.Parameters.ContainsKey("Value") ? double.Parse(message.Parameters["Value"]) : 0;
+                    }
                     break;
             }
         }
