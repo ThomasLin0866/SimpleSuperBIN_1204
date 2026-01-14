@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -32,9 +33,13 @@ namespace SimpleSuperbIN_472.FlowControl
 
         private readonly Queue<IDeviceTask> _tasks = new Queue<IDeviceTask>();
         private bool _isRunning = false;
+        public bool IsRunning => _isRunning;
         private CancellationTokenSource _cts;
         private bool _isPaused = false;
         public bool IsPaused => _isPaused;
+
+        private bool _IsBusy = false;
+        public bool IsBusy => _IsBusy;
 
         private IDeviceTask _currentTask;
         public IDeviceTask CurrentTask => _currentTask;
@@ -48,6 +53,7 @@ namespace SimpleSuperbIN_472.FlowControl
         public async Task StartAsync(CancellationToken? externalToken = null)
         {
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl StartAsync", $"FlowControl StartAsync"));
+            _isPaused = false;
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
 
@@ -60,6 +66,7 @@ namespace SimpleSuperbIN_472.FlowControl
                 }
                 await Task.Delay(10, _cts.Token);
                 Console.WriteLine($"_tasks.Count : {_tasks.Count}");
+                _IsBusy = true;
                 var task = _tasks.Dequeue();
                 //_Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"{task.TaskType.ToString()}", $"{task.Description}"));
                 _currentTask = task;
@@ -126,6 +133,7 @@ namespace SimpleSuperbIN_472.FlowControl
                     await Task.Delay(100, _cts.Token);
                     //await Task.Delay(100); // 等待 Resume
                 }
+                _IsBusy = false;
             }
             _currentTask = null;
             _isRunning = false;
