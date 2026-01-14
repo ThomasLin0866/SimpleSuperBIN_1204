@@ -2259,7 +2259,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             var saveFileDialog = new Microsoft.Win32.SaveFileDialog
                             {
                                 Filter = "Text Files (*.pfc)|*.pfc|All Files (*.*)|*.*",
-                                FileName = $"PFC_Measurement_{DateTime.Now:yyyyMMdd_HHmmss}.txt",
+                                FileName = $"PFC_Measurement_{DateTime.Now:yyyyMMdd_HHmmss}.pfc",
                                 InitialDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports")
                             };
                             if (saveFileDialog.ShowDialog() == true)
@@ -2270,6 +2270,22 @@ namespace SimpleSuperbIN_472.ViewModel
                                     sb.AppendLine($"{cell.X}\t{cell.Y}");
                                 }
                                 File.WriteAllText(saveFileDialog.FileName, sb.ToString(), Encoding.UTF8);
+                                PFCFileList.Clear();
+                                string supportDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports");
+                                if (System.IO.Directory.Exists(supportDir))
+                                {
+                                    var files = System.IO.Directory.GetFiles(supportDir, "*.pfc");
+                                    foreach (var file in files)
+                                    {
+                                        string fileName = System.IO.Path.GetFileName(file);
+                                        PFCFileList.Add(fileName);
+                                    }
+                                    if (PFCFileList.Count > 0)
+                                    {
+                                        SelectedPFCFileItem = PFCFileList.FirstOrDefault(x => x.Contains(saveFileDialog.SafeFileName));
+                                        UpdateAllCharts();
+                                    }
+                                }
                             }
                             break;
                         }
@@ -4257,7 +4273,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void LoadLaserSettingPFC(string fileName)
         {
-            LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", fileName));
+            if (!string.IsNullOrWhiteSpace(fileName))
+                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", fileName));
         }
 
         public void LoadPFCFile()
