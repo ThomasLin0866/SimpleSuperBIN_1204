@@ -23,7 +23,7 @@ namespace SimpleSuperbIN_472.ViewModel
             _Messenger = messenger;
             LaserSettingDatas = laserSettingModels;
             if (LaserSettingsNames.Count > 0)
-                SelectedLaserSettingName = LaserSettingsNames[0];
+                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -76,6 +76,8 @@ namespace SimpleSuperbIN_472.ViewModel
                             //RP_PositionX_Value = 70.0;
                             //RP_PositionY_Value = 270.0;
                             //RP_Delay_Value = 1000;
+                            if (LaserSettingsNames.Count > 0)
+                                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
                             positionArray = WaferPathGenerator.GenerateCenterSnakePath(RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value);
                             DXFVM.AddDXFPath(positionArray.ToList());
@@ -88,6 +90,8 @@ namespace SimpleSuperbIN_472.ViewModel
                             //RP_PositionX_Value = 70.0;
                             //RP_PositionY_Value = 270.0;
                             //RP_Delay_Value = 1000;
+                            if (LaserSettingsNames.Count > 0)
+                                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
                             positionArray = new ObservableCollection<Point>();
                             positionArray.Add(new Point(0, 0));

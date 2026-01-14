@@ -554,6 +554,24 @@
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePauseIconDrawingImageForDisabled}"
                                             Width="126" Height="50"/>
                                 </Grid>
+                                <Grid Grid.Row="2" Margin="2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Progress" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                        <TextBlock Text="{Binding TaskProgress}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="2" Margin="2"/>
+                                    </Grid>
+                                </Grid>
                             </Grid>
                             <Grid Grid.Column="2">
                                 <Grid.RowDefinitions>
@@ -1123,7 +1141,7 @@
                                                     <Grid Grid.Column="1" Grid.Row="1" Margin="2" HorizontalAlignment="Right">
                                                         <WrapPanel>
                                                             <Button Command="{Binding LaserMeasurementAutoCommand}" Content="Measurement Execute" Margin="2"/>
-                                                            <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.MeasurementData" Content="SAVE" Margin="2"/>
+                                                            <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.MeasurementData" Content="SAVE" Margin="2" Visibility="Collapsed"/>
                                                             <Button Command="{Binding SaveParameterAsCommand}" CommandParameter="Laser.MeasurementData" Content="SAVE AS" Margin="2"/>
                                                         </WrapPanel>
                                                     </Grid>

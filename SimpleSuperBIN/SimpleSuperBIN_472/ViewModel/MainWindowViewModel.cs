@@ -80,6 +80,8 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<StatusAlertMessage>(this, HandleStatusAlertMessage);
             messenger.Register<EnergyMaxTaskCommandMessage>(this, HandleEnergyMaxTaskCommandMessage);
             messenger.Register<LaserTaskCommandMessage>(this, HandleLaserTaskCommandMessage);
+            messenger.Register<ACSTaskCommandMessage>(this, HandleACSTaskCommandMessage);
+            messenger.Register<TaskFlowControlMessage>(this, HandleTaskFlowControlMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -88,7 +90,10 @@ namespace SimpleSuperbIN_472.ViewModel
             Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
             DispatcherTimer busySyncTimer = new DispatcherTimer();
             busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
-            busySyncTimer.Tick += (s, e) => { IsBusy = _FlowControl.IsBusy; };
+            busySyncTimer.Tick += (s, e) => 
+            { 
+                IsBusy = _FlowControl.IsBusy;
+            };
             busySyncTimer.Start();
 
             InitializeSQLite();
@@ -722,9 +727,12 @@ namespace SimpleSuperbIN_472.ViewModel
 
             FlowControlStopCommand = new RelayCommand(_ =>
             {
+                if (!_FlowControlRunningAbort) _FlowControlRunningAbort = true;
                 _FlowControlAbort = true;
                 _FlowControl.Stop();
-                Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
+                //await Task.Delay(1000);
+                //await _FlowControl.StartAsync(FlowControlToken);
+                Task.Run(() => { Task.Delay(1000); _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
             });
 
             FlowControlSingleTestCommand = new RelayCommand(_ =>
@@ -893,6 +901,7 @@ namespace SimpleSuperbIN_472.ViewModel
             FlowControlAutoRunCommand = new RelayCommand(_ =>
             {
                 _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
+                _FlowControlRunningAbort = false;
                 StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 StatusAlertWindowVM.ButtonType = 1;
@@ -922,6 +931,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
+                DXFVM.IsUseSpotLight = true;
 
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "FlowControl", "添加相關任務"));
 
@@ -933,20 +943,30 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "Run", "", 0, "Measurement Laser Run", delayValue));
 
                 AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, delayValue);
+                
                 foreach (var cell in RecipeManagerList)
                 {
+                    if (_FlowControlAbort || _FlowControlRunningAbort) break;
                     foreach (var segment in cell.RecipeDxfPathInfos)
                     {
+                        if (_FlowControlAbort || _FlowControlRunningAbort) break;
                         foreach (var vertex in segment.Vertices)
                         {
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, delayValue);
-                            //_FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, "Soft Trigger", delayValue));
+                            //var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+                            if (_FlowControlAbort || _FlowControlRunningAbort) break;
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0);
                             _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, "Soft Trigger", 0));
+                            //stopwatch.Stop();
+                            //_RefProcessTimeMs = stopwatch.Elapsed.TotalMilliseconds;
+                            //_Messenger?.Send(new LogMessage(LogSource.SYS, "計時", "foreach segment.Vertices", $"花費時間: {_RefProcessTimeMs} ms"));
                         }
                     }
                 }
 
-                AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
+                if (!_FlowControlAbort && !_FlowControlRunningAbort)
+                    AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
+                _FlowControlRunningAbort = false;
             }, _ => !_IsBusy);
 
             SaveLogFileCommand = new RelayCommand(_ =>
@@ -1139,6 +1159,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (!IsErrorCodeAlertWindowOpen)
                 {
                     errorCodeAlertWindow.ShowDialog();
+                }
+                if (_FlowControlAbort)
+                {
+                    FlowControlStopCommand.Execute(null);
                 }
             }
         }
@@ -2082,7 +2106,7 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.AllowSelectedListSize = DXFFile.GetKeyValue("DXF_ViewModel", "AllowSelectedListSize", 1);
             DXFVM.DrawThick = DXFFile.GetKeyValue("DXF_ViewModel", "DrawThick", 0.5);
             DXFVM.IsUseSupportLine = DXFFile.GetKeyValue("DXF_ViewModel", "IsUseSupportLine", 0) == 1;
-            DXFVM.IsUseSpotLight = false;
+            DXFVM.IsUseSpotLight = true;// false;
             DXFVM.CurrentMouseMode = MouseModeEnum.Zoom;
             DXFVM.AllowSelectedListSize = 1;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
@@ -2110,11 +2134,12 @@ namespace SimpleSuperbIN_472.ViewModel
             SaveParameterCommand = new RelayCommand(param =>
             {
                 string flag = param as string;
+                List<string> dbNames = new List<string>();
+                List<string> memoryNames = new List<string>();
                 switch (flag)
                 {
                     case "Laser.Setting":
                         // 1. 取得DB現有Name清單
-                        List<string> dbNames = new List<string>();
                         using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
                         {
                             connection.Open();
@@ -2130,7 +2155,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
 
                         // 2. 取得Memory現有Name清單
-                        var memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
+                        memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
 
                         // 3. Insert or Update
                         foreach (var model in LaserSettingDatas)
@@ -2158,6 +2183,47 @@ namespace SimpleSuperbIN_472.ViewModel
                         break;
                     case "Laser.Measurement":
                         {
+                            // 1. 取得DB現有Name清單
+                            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+                            {
+                                connection.Open();
+                                string sql = "SELECT Name FROM PWMeasurement";
+                                using (var command = new SQLiteCommand(sql, connection))
+                                using (var reader = command.ExecuteReader())
+                                {
+                                    while (reader.Read())
+                                    {
+                                        dbNames.Add(reader.GetString(0));
+                                    }
+                                }
+                            }
+
+                            // 2. 取得Memory現有Name清單
+                            memoryNames = PWMeasurementDatas.Select(x => x.Name).ToList();
+
+                            // 3. Insert or Update
+                            foreach (var model in PWMeasurementDatas)
+                            {
+                                if (dbNames.Contains(model.Name))
+                                {
+                                    UpdatePWMeasurement(model); // 已存在則更新
+                                }
+                                else
+                                {
+                                    InsertPWMeasurement(model); // 不存在則新增
+                                }
+                            }
+
+                            // 4. Delete
+                            foreach (var dbName in dbNames)
+                            {
+                                if (!memoryNames.Contains(dbName))
+                                {
+                                    DeleteDBSetting("PWMeasurement", dbName); // DB有但Memory沒有，則刪除
+                                }
+                            }
+
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "PWMeasurementDatas已同步到資料庫"));
                             break;
                         }
                     case "Laser.MeasurementData":
@@ -2190,6 +2256,21 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                     case "Laser.MeasurementData":
                         {
+                            var saveFileDialog = new Microsoft.Win32.SaveFileDialog
+                            {
+                                Filter = "Text Files (*.pfc)|*.pfc|All Files (*.*)|*.*",
+                                FileName = $"PFC_Measurement_{DateTime.Now:yyyyMMdd_HHmmss}.txt",
+                                InitialDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports")
+                            };
+                            if (saveFileDialog.ShowDialog() == true)
+                            {
+                                var sb = new StringBuilder();
+                                foreach (var cell in PFCSeries.Points)
+                                {
+                                    sb.AppendLine($"{cell.X}\t{cell.Y}");
+                                }
+                                File.WriteAllText(saveFileDialog.FileName, sb.ToString(), Encoding.UTF8);
+                            }
                             break;
                         }
                 }
@@ -2262,6 +2343,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(3), BeamViewTaskCommand.Wait, "Wait", delayValue));
 
                 AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
             }, _ => !_IsBusy);
         }
 
@@ -3040,6 +3122,77 @@ namespace SimpleSuperbIN_472.ViewModel
             return rtn;
         }
 
+        public bool UpdatePWMeasurement(PWMeasurementModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"UPDATE PWMeasurement 
+                                       SET StartPW = @StartPW, 
+                                           EndPW = @EndPW, 
+                                           IncrementalPW = @IncrementalPW, 
+                                           EmittedTime = @EmittedTime, 
+                                           MeasurementTime = @MeasurementTime, 
+                                           PWLimits = @PWLimits,
+                                           CoolingTime = @CoolingTime
+                                       WHERE Name = @Name";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@StartPW", model.StartPW);
+                    command.Parameters.AddWithValue("@EndPW", model.EndPW);
+                    command.Parameters.AddWithValue("@IncrementalPW", model.IncrementalPW);
+                    command.Parameters.AddWithValue("@EmittedTime", model.EmittedTime);
+                    command.Parameters.AddWithValue("@MeasurementTime", model.MeasurementTime);
+                    command.Parameters.AddWithValue("@PWLimits", model.PWLimits);
+                    command.Parameters.AddWithValue("@CoolingTime", model.CoolingTime);
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新PWMeasurement資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
+        public bool InsertPWMeasurement(PWMeasurementModel model)
+        {
+            bool rtn = true;
+            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            {
+                connection.Open();
+                string commandText = @"INSERT INTO PWMeasurement (Name, StartPW, EndPW, IncrementalPW, EmittedTime, MeasurementTime, PWLimits, CoolingTime) 
+                                                   VALUES (@Name, @StartPW, @EndPW, @IncrementalPW, @EmittedTime, @MeasurementTime, @PWLimits, @CoolingTime)";
+                using (var command = new SQLiteCommand(commandText, connection))
+                {
+                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
+                    command.Parameters.AddWithValue("@StartPW", model.StartPW);
+                    command.Parameters.AddWithValue("@EndPW", model.EndPW);
+                    command.Parameters.AddWithValue("@IncrementalPW", model.IncrementalPW);
+                    command.Parameters.AddWithValue("@EmittedTime", model.EmittedTime);
+                    command.Parameters.AddWithValue("@MeasurementTime", model.MeasurementTime);
+                    command.Parameters.AddWithValue("@PWLimits", model.PWLimits);
+                    command.Parameters.AddWithValue("@CoolingTime", model.CoolingTime);
+                    try
+                    {
+                        command.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入PWMeasurement資料列錯誤", ex.Message, ""));
+                        rtn = false;
+                    }
+                }
+            }
+            return rtn;
+        }
+
         public bool DeleteDBSetting(string sqlDBName, string name)
         {
             bool rtn = true;
@@ -3148,6 +3301,7 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         private bool _FlowControlAbort = false;
+        private bool _FlowControlRunningAbort = false;
         private TaskFlowControl _FlowControl;
         private CancellationTokenSource _flowControlCts = new CancellationTokenSource();
         public CancellationToken FlowControlToken => _flowControlCts.Token;
@@ -3160,6 +3314,28 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _IsBusy = value;
                 OnPropertyChanged(nameof(IsBusy));
+            }
+        }
+
+        private double _TaskProgress = 0;
+        public double TaskProgress
+        {
+            get => _TaskProgress;
+            set
+            {
+                _TaskProgress = value;
+                OnPropertyChanged(nameof(TaskProgress));
+            }
+        }
+        private double _RefProcessTimeMs = 0.0;
+        private double _ExtraTimeSec = 0.0;
+        public double ExtraTimeSec
+        {
+            get => ExtraTimeSec;
+            set
+            {
+                _ExtraTimeSec = value;
+                OnPropertyChanged(nameof(ExtraTimeSec));
             }
         }
 
@@ -4432,6 +4608,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     SelectPageTypeCommand.Execute(PageEnum.Home);
                     break;
                 case PageEnum.Exit:
+                    SaveLogFileCommand.Execute(null);
                     this.Dispose();
                     Application.Current.Shutdown();
                     break;
@@ -4820,6 +4997,43 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         CurrentAttenValue = message.Parameters.ContainsKey("Value") ? double.Parse(message.Parameters["Value"]) : 0;
                     }
+                    break;
+            }
+        }
+
+        private void HandleACSTaskCommandMessage(object recipient, ACSTaskCommandMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case MotionTaskCommand.MoveTo_Position:
+                    var motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
+                    var axis = message.Parameters.ContainsKey("Axis") ? (ACS.SPiiPlusNET.Axis)System.Enum.Parse(typeof(ACS.SPiiPlusNET.Axis), message.Parameters["Axis"]) : ACS.SPiiPlusNET.Axis.ACSC_NONE;
+                    var position = message.Parameters.ContainsKey("Position") ? double.Parse(message.Parameters["Position"]) : 0;
+                    if (axis == MotionDashboardViewModel.AxisX)
+                    {
+                        //_Messenger?.Send(new LogMessage(LogSource.SYS, $"ACS AxisX Move To {position}", "Move", isSuccess ? "OK" : "Fail"));
+                        DXFVM.SpotLightPosX = position - motion_XY_LaserOffset.Position_x;
+                    }
+                    else if (axis == MotionDashboardViewModel.AxisY)
+                    {
+                        //_Messenger?.Send(new LogMessage(LogSource.SYS, $"ACS AxisY Move To {position}", "Move", isSuccess ? "OK" : "Fail"));
+                        DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (position - motion_XY_LaserOffset.Position_y);
+                    }
+                    break;
+            }
+        }
+
+        private void HandleTaskFlowControlMessage(object recipient, TaskFlowControlMessage message)
+        {
+            switch (message.Instruction)
+            {
+                case FlowControlTaskCommand.UpgradeProcess:
+                    var finishedTaskCount = message.Parameters.ContainsKey("FinishedTaskCount") ? int.Parse(message.Parameters["FinishedTaskCount"]) : 0;
+                    var queueTaskCount = message.Parameters.ContainsKey("QueueTaskCount") ? int.Parse(message.Parameters["QueueTaskCount"]) : 0;
+                    if (queueTaskCount <= 0) queueTaskCount = 1;
+                    TaskProgress = Math.Round(100.0 * finishedTaskCount / queueTaskCount, 1);
+                    //ExtraTimeSec = _RefProcessTimeMs;
                     break;
             }
         }

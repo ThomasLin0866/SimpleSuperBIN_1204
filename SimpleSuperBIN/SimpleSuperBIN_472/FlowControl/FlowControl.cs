@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Win_ACSController_472.Model;
 using Win_EnergyMax_DLL.Model;
 using Win_LaserControl_DLL.Model;
 using Win_RemoteControl_DLL.Model;
@@ -13,6 +14,15 @@ using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472.FlowControl
 {
+    public enum FlowControlTaskCommand
+    {
+        Start,
+        Stop,
+        Reset,
+        UpgradeProcess,
+        Unknown = 3
+    }
+
     public class TaskFlowControl
     {
         public TaskFlowControl()
@@ -44,10 +54,14 @@ namespace SimpleSuperbIN_472.FlowControl
         private IDeviceTask _currentTask;
         public IDeviceTask CurrentTask => _currentTask;
 
+        private int _QueueTaskCount = 0;
+        private int _FinishedTaskCount = 0;
+
         public void AddTask(IDeviceTask task)
         {
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl AddTask", $"{task.Description}, {task.TaskType.ToString()}"));
             _tasks.Enqueue(task);
+            _QueueTaskCount++;
         } 
 
         public async Task StartAsync(CancellationToken? externalToken = null)
@@ -56,6 +70,7 @@ namespace SimpleSuperbIN_472.FlowControl
             _isPaused = false;
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
+            _FinishedTaskCount = 0;
 
             while (_tasks.Count >= 0 && _isRunning && !_cts.Token.IsCancellationRequested)
             {
@@ -68,7 +83,6 @@ namespace SimpleSuperbIN_472.FlowControl
                 Console.WriteLine($"_tasks.Count : {_tasks.Count}");
                 _IsBusy = true;
                 var task = _tasks.Dequeue();
-                //_Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"{task.TaskType.ToString()}", $"{task.Description}"));
                 _currentTask = task;
                 try
                 {
@@ -78,7 +92,10 @@ namespace SimpleSuperbIN_472.FlowControl
                             // 處理 Vision 任務（可加 log 或 UI 標示）
                             break;
                         case DeviceTaskType.Motion:
-                            // 處理 Motion 任務
+                            if (task is AcsMoveTask acsMoveTask)
+                            {
+                                acsMoveTask.TaskCompleted += OnTaskCompleted;
+                            }
                             break;
                         case DeviceTaskType.LighControl:
                             break;
@@ -91,9 +108,9 @@ namespace SimpleSuperbIN_472.FlowControl
                             break;
                         // 其他類型...
                         case DeviceTaskType.RemoteControl:
-                            if (task is RemoteControlRecipeTask rcTask1)
+                            if (task is RemoteControlRecipeTask rcTask)
                             {
-                                rcTask1.TaskCompleted += OnTaskCompleted;
+                                rcTask.TaskCompleted += OnTaskCompleted;
                             }
                             break;
                         case DeviceTaskType.BeamView:
@@ -104,14 +121,16 @@ namespace SimpleSuperbIN_472.FlowControl
                                 emTask.TaskCompleted += OnTaskCompleted;
                             }
                             break;
+                        case DeviceTaskType.FlowControl:
+                            if (task is FlowTask fcTask)
+                            {
+                                fcTask.TaskCompleted += OnTaskCompleted;
+                            }
+                            break;
                     }
 
                     TaskStarted?.Invoke(task);
                     await task.ExecuteAsync(_cts.Token);
-                    if (task is RemoteControlRecipeTask rcTask2)
-                    {
-                        rcTask2.TaskCompleted -= OnTaskCompleted;
-                    }
                     TaskCompleted?.Invoke(task);
                 }
                 catch (OperationCanceledException)
@@ -131,10 +150,20 @@ namespace SimpleSuperbIN_472.FlowControl
                 while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
                 {
                     await Task.Delay(100, _cts.Token);
-                    //await Task.Delay(100); // 等待 Resume
+                }
+                _FinishedTaskCount++;
+                _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess, new Dictionary<string, string> { { "FinishedTaskCount", _FinishedTaskCount.ToString() },{ "QueueTaskCount", _QueueTaskCount.ToString()} }));
+                if (task is FlowTask fcTaskExtra)
+                {
+                    if (fcTaskExtra.Action == FlowControlTaskCommand.Reset)
+                    {
+                        _FinishedTaskCount = 0;
+                        _QueueTaskCount = 0;
+                    }
                 }
                 _IsBusy = false;
             }
+            
             _currentTask = null;
             _isRunning = false;
             _tasks.Clear();
@@ -159,7 +188,11 @@ namespace SimpleSuperbIN_472.FlowControl
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Stop", $"FlowControl Stop"));
             _isPaused = false;
             _isRunning = false;
+            _IsBusy = false;
+            _QueueTaskCount = 0;
+            _FinishedTaskCount = 0;
             _cts?.Cancel();
+            _tasks.Clear();
         }
 
         public void Abort()
@@ -167,7 +200,11 @@ namespace SimpleSuperbIN_472.FlowControl
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl Abort", $"FlowControl Abort"));
             _isPaused = false;
             _isRunning = false;
+            _IsBusy = false;
+            _QueueTaskCount = 0;
+            _FinishedTaskCount = 0;
             _cts?.Cancel();
+            _tasks.Clear();
         }
 
         public void Clear() => _tasks.Clear();
@@ -205,21 +242,86 @@ namespace SimpleSuperbIN_472.FlowControl
             var msgData = new Dictionary<string, string>();
             if (sender is RemoteControlRecipeTask rcSender)
             {
+                rcSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new RemoteControlTaskCommandMessage("RemoteControl", rcSender.Action, msgData));
             }
             if (sender is EnergyMaxTask emSender)
             {
+                emSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new EnergyMaxTaskCommandMessage("EnergyMax", emSender.Action, msgData));
             }
             if (sender is LaserTask lcSender)
             {
+                lcSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 msgData.Add("Value", lcSender.Value.ToString());
                 _Messenger?.Send(new LaserTaskCommandMessage("LaserControl", lcSender.Action, msgData));
             }
+            if (sender is AcsMoveTask acsSender)
+            {
+                acsSender.TaskCompleted -= OnTaskCompleted;
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                msgData.Add("Axis", acsSender.Axis.ToString());
+                msgData.Add("Action", acsSender.Action.ToString());
+                msgData.Add("Position", acsSender.Position.ToString());
+                _Messenger?.Send(new ACSTaskCommandMessage("ACSController", acsSender.Action, msgData));
+            }
+            if (sender is FlowTask fcSender)
+            {
+                fcSender.TaskCompleted -= OnTaskCompleted;
+                msgData.Add("Action", fcSender.Action.ToString());
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                _Messenger?.Send(new TaskFlowControlMessage("FlowControl", fcSender.Action, msgData));
+            }
         }
+    }
+
+    public class FlowTask : IDeviceTask
+    {
+        public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
+        public FlowControlTaskCommand Action { get; }
+        public DeviceTaskType TaskType => DeviceTaskType.FlowControl;
+        public string Description { get; private set; }
+        public int WaitTime { get; private set; } = 1000;
+
+        public FlowTask(FlowControlTaskCommand action, string description = "", int waitTime = 1000)
+        {
+            Action = action;
+            Description = description;
+            WaitTime = waitTime;
+        }
+
+        public async Task ExecuteAsync(CancellationToken token)
+        {
+            switch (Action)
+            {
+                case FlowControlTaskCommand.Reset:
+                    Description = "Flow Control Reset Task";
+                    // 執行 Reset 任務的邏輯
+                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                    OnTaskCompleted(true, "Done");
+                    break;
+            }
+        }
+
+        protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)
+        {
+            TaskCompleted?.Invoke(this, new TaskCompletedEventArgs(isSuccess, errorMessage));
+        }
+    }
+
+    public class TaskFlowControlMessage : BaseDeviceTaskCommandMessage
+    {
+        public TaskFlowControlMessage(string sourceModule, FlowControlTaskCommand taskCommand, Dictionary<string, string> parameters = null) : base(sourceModule)
+        {
+            Instruction = taskCommand;
+            if (parameters != null) Parameters = parameters;
+        }
+        public FlowControlTaskCommand Instruction { get; }
+        public override string CommandType => "FlowControlTaskCommand";
+        public Dictionary<string, string> Parameters { get; set; } = new Dictionary<string, string>();
     }
 }
 
