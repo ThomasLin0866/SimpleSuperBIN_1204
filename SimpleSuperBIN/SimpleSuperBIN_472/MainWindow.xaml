@@ -873,10 +873,10 @@
                                                         <Button Command="{Binding ChangePreViewCommand}" CommandParameter="Laser.Measurement" Grid.Column="2" HorizontalAlignment="Center" Content="Measurement"/>
                                                     </Grid>
                                                 </Grid>
-                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
                                                     <pages:LaserPage DataContext="{Binding LaserControlVM}"/>
                                                 </Grid>
-                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="400"/>
                                                         <ColumnDefinition Width="*"/>

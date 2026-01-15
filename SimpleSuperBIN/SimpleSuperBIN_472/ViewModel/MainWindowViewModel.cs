@@ -37,6 +37,7 @@ using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
 using Win_LaserControl.ViewModel;
+using Win_LaserControl_DLL.Core.Adapt;
 using Win_LaserControl_DLL.Model;
 using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
@@ -936,11 +937,18 @@ namespace SimpleSuperbIN_472.ViewModel
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "FlowControl", "添加相關任務"));
 
                 AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
-                _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", delayValue));
+                
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 0));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 2000));
                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
 
                 _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", delayValue));
-                _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "Run", "", 0, "Measurement Laser Run", delayValue));
+                _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, "SetAttnValue", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", delayValue));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
+                _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", delayValue));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
+                _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", delayValue));
+                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
 
                 AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, delayValue);
                 
@@ -954,8 +962,9 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             //var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0);
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 50);
                             _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, "Soft Trigger", 0));
+                            _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", delayValue));
                             //stopwatch.Stop();
                             //_RefProcessTimeMs = stopwatch.Elapsed.TotalMilliseconds;
                             //_Messenger?.Send(new LogMessage(LogSource.SYS, "計時", "foreach segment.Vertices", $"花費時間: {_RefProcessTimeMs} ms"));
@@ -967,7 +976,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
                 _FlowControlRunningAbort = false;
-            }, _ => !_IsBusy);
+            }, _ => !IsBusy);
 
             SaveLogFileCommand = new RelayCommand(_ =>
             {
@@ -3339,7 +3348,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _TaskProgress;
             set
             {
-                _TaskProgress = value;
+                _TaskProgress = value > 100 ? 100 : value;
                 OnPropertyChanged(nameof(TaskProgress));
             }
         }
@@ -5051,6 +5060,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (queueTaskCount <= 0) queueTaskCount = 1;
                     TaskProgress = Math.Round(100.0 * finishedTaskCount / queueTaskCount, 1);
                     //ExtraTimeSec = _RefProcessTimeMs;
+                    break;
+                case FlowControlTaskCommand.Reset:
+                    OnPropertyChanged(nameof(IsBusy));
                     break;
             }
         }

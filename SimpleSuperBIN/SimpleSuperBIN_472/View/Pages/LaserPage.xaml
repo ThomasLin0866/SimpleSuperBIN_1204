@@ -178,6 +178,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
@@ -195,7 +196,7 @@
                     <TextBlock Text="Attenuator" Grid.Column="0"/>
                     <TextBox Text="{Binding LaserAttenuator}" Grid.Column="1"/>
                 </Grid>
-                <Grid Grid.Row="1">
+                <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="100"/>
                         <ColumnDefinition Width="*"/>
@@ -203,7 +204,7 @@
                     <TextBlock Text="Parameter" Grid.Column="0"/>
                     <TextBox Text="{Binding SendCmdParameterText}" Grid.Column="1" IsEnabled="{Binding NeedParameter}"/>
                 </Grid>
-                <Button Command="{Binding SendCommand}" Content="Send" Grid.Row="2"/>
+                <Button Command="{Binding SendCommand}" Content="Send" Grid.Row="3"/>
             </Grid>
             <Grid Grid.Row="4">
                 <Grid.RowDefinitions>
