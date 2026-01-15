@@ -23,7 +23,7 @@
         xmlns:v_EnergyMax="clr-namespace:Win_EnergyMax_DLL.View.UserControls;assembly=Win_EnergyMax_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
-        Title="SuperbCON ver1.0.1.9" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
+        Title="SuperbCON ver1.0.1.10" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
         Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -547,8 +547,8 @@
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
-                                    <Button Command="{Binding FlowControlSingleTestCommand}" Grid.Column="2" HorizontalAlignment="Center"
-                                            Content="SINGLE TEST"
+                                    <Button Command="{Binding FlowControlContinueCommand}" Grid.Column="2" HorizontalAlignment="Center"
+                                            Content="CONTINUE MODE"
                                             framework:ButtonImageExtension.OnImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.OffImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePauseIconDrawingImageForDisabled}"
