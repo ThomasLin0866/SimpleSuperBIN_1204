@@ -835,7 +835,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 var isUseLaser = RecipeManagePageVM.IsUseLaser;
                 var burstCount = laserSetting.LaserBurstCount;
                 var laserDelayAfterTrigger = 1.0 * 1000 / laserSetting.LaserRepetitionRate;
-                var laserDelayAfterTriggerBurstCount = (laserDelayAfterTrigger) * 1000 / laserSetting.LaserRepetitionRate;
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", $"Parameter", $"Burst單發間隔 : {laserDelayAfterTrigger}"));
+                var laserDelayAfterTriggerBurstCount = (burstCount) * 1000 / laserSetting.LaserRepetitionRate;
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Parameter", $"Burst {burstCount} 發間隔: {laserDelayAfterTriggerBurstCount}"));
                 var isUseMotion = true;
                 var isUseBeamView = false;
                 var isUseEnergyMax = false;
@@ -983,8 +985,10 @@ namespace SimpleSuperbIN_472.ViewModel
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "門檢"));
                                 if (IsLaserConnected)
                                 {
+                                    AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
                                     await Task.Run(async () =>
                                     {
+                                        await LaserControlVM.ShutdownAsync();
                                         await LaserControlVM.StopAsync();
                                         Thread.Sleep(1000);
                                     });
@@ -1094,6 +1098,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     FlowControlStopCommand.Execute(null);
                 }
+                Thread.Sleep(1000);
             }
         }
 
@@ -4556,6 +4561,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     SelectPageTypeCommand.Execute(PageEnum.Home);
                     break;
                 case PageEnum.Exit:
+                    AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
                     SaveLogFileCommand.Execute(null);
                     this.Dispose();
                     Application.Current.Shutdown();
