@@ -80,10 +80,11 @@ namespace SimpleSuperbIN_472.FlowControl
                     continue;
                 }
                 await Task.Delay(10, _cts.Token);
-                Console.WriteLine($"_tasks.Count : {_tasks.Count}");
+                //Console.WriteLine($"_tasks.Count : {_tasks.Count}");
                 _IsBusy = true;
                 var task = _tasks.Dequeue();
                 _currentTask = task;
+                //DateTime waitStopStart = DateTime.Now;
                 try
                 {
                     switch (task.TaskType)
@@ -146,11 +147,14 @@ namespace SimpleSuperbIN_472.FlowControl
                     // break; // 若要遇錯即停，可加這行
                     break;
                 }
-
+                //var waitStopTakeTime1 = DateTime.Now - waitStopStart;
                 while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
                 {
-                    await Task.Delay(100, _cts.Token);
+                    await Task.Delay(10, _cts.Token);
                 }
+                //var waitStopTakeTime2 = DateTime.Now - waitStopStart;
+                //if (waitStopTakeTime1.TotalMilliseconds > 100 || waitStopTakeTime2.TotalMilliseconds > 100)
+                //    Console.WriteLine($"{task.Description} : waitStopTakeTime1:{waitStopTakeTime1.TotalMilliseconds}, waitStopTakeTime2:{waitStopTakeTime2.TotalMilliseconds}");
                 _FinishedTaskCount++;
                 _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess, new Dictionary<string, string> { { "FinishedTaskCount", _FinishedTaskCount.ToString() },{ "QueueTaskCount", _QueueTaskCount.ToString()} }));
                 if (task is FlowTask fcTaskExtra)
@@ -299,6 +303,18 @@ namespace SimpleSuperbIN_472.FlowControl
             {
                 case FlowControlTaskCommand.Reset:
                     Description = "Flow Control Reset Task";
+                    // 執行 Reset 任務的邏輯
+                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                    OnTaskCompleted(true, "Done");
+                    break;
+                case FlowControlTaskCommand.Start:
+                    Description = "Flow Control Start Task";
+                    // 執行 Reset 任務的邏輯
+                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                    OnTaskCompleted(true, "Done");
+                    break;
+                case FlowControlTaskCommand.Stop:
+                    Description = "Flow Control Stop Task";
                     // 執行 Reset 任務的邏輯
                     await Task.Delay(WaitTime, token); // 模擬任務執行時間
                     OnTaskCompleted(true, "Done");

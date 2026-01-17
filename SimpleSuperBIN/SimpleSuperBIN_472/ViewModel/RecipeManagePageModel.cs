@@ -66,16 +66,25 @@ namespace SimpleSuperbIN_472.ViewModel
                     DXFVM.AllParsedModels.Clear();
                     DXFVM.SelectpathsToDraw.Clear();
                     DXFVM.SelectedPathList.Clear();
+                    if (RP_Diameter_Value < 0)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                    }
+                    if (RP_PitchX_Value < 0)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                    }
+                    if (RP_PitchY_Value < 0)
+                    {
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                    }
                     switch (sampleRecipeIndex)
                     {
                         case "SType":
                             TabSampleRecipeSelectedIndex = 0;
-                            RP_Diameter_Value = 200.0;
-                            RP_PitchX_Value = 10.0;
-                            RP_PitchY_Value = 10.0;
-                            //RP_PositionX_Value = 70.0;
-                            //RP_PositionY_Value = 270.0;
-                            //RP_Delay_Value = 1000;
+                            //RP_Diameter_Value = 200.0;
+                            //RP_PitchX_Value = 10.0;
+                            //RP_PitchY_Value = 10.0;
                             if (LaserSettingsNames.Count > 0)
                                 SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
@@ -84,12 +93,9 @@ namespace SimpleSuperbIN_472.ViewModel
                             break;
                         case "UType":
                             TabSampleRecipeSelectedIndex = 1;
-                            RP_Diameter_Value = 10.0;
-                            RP_PitchX_Value = 10.0;
-                            RP_PitchY_Value = 10.0;
-                            //RP_PositionX_Value = 70.0;
-                            //RP_PositionY_Value = 270.0;
-                            //RP_Delay_Value = 1000;
+                            //RP_Diameter_Value = 10.0;
+                            //RP_PitchX_Value = 10.0;
+                            //RP_PitchY_Value = 10.0;
                             if (LaserSettingsNames.Count > 0)
                                 SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
@@ -213,9 +219,9 @@ namespace SimpleSuperbIN_472.ViewModel
         private int _TabMainSelectedIndex = 0;
         private int _TabSampleRecipeSelectedIndex = 0;
 
-        private double _RP_Diameter_Value = 0.0;
-        private double _RP_PitchX_Value = 0.0;
-        private double _RP_PitchY_Value = 0.0;
+        private double _RP_Diameter_Value = 200.0;
+        private double _RP_PitchX_Value = 10.0;
+        private double _RP_PitchY_Value = 10.0;
         private double _RP_PositionX_Value = 0.0;
         private double _RP_PositionY_Value = 0.0;
         private int _RP_Delay_Value = 1000;

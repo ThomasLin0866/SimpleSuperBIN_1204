@@ -163,22 +163,20 @@ namespace SimpleSuperbIN_472.ViewModel
             //    brush.Color.B
             //);
 
-            var xAxis = new OxyPlot.Axes.LinearAxis
+            var xAxis1 = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Bottom,
                 Title = "Attenuator (%)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
-
-            var yAxis = new OxyPlot.Axes.LinearAxis
+            var yAxis1 = new OxyPlot.Axes.LinearAxis
             {
                 Position = OxyPlot.Axes.AxisPosition.Left,
                 Title = "Energy (mJ)",
                 TitleColor = OxyColors.White,
                 TextColor = OxyColors.White
             };
-
             PFCPlotModel = new PlotModel()
             {
                 Title = "PFC Data",
@@ -186,24 +184,60 @@ namespace SimpleSuperbIN_472.ViewModel
                 TextColor = OxyColors.White
             };
             PFCPlotModel.Axes.Clear();
-            PFCPlotModel.Axes.Add(xAxis);
-            PFCPlotModel.Axes.Add(yAxis);
+            PFCPlotModel.Axes.Add(xAxis1);
+            PFCPlotModel.Axes.Add(yAxis1);
 
-            PFCSeries = new LineSeries() 
+            PFCSeries = new LineSeries()
             {
-                Title = "PFC Data", 
+                Title = "PFC Data",
                 StrokeThickness = 1,
                 Color = OxyColors.Red,
                 MarkerType = MarkerType.Circle,
                 MarkerSize = 3,
                 MarkerFill = OxyColors.Green
             };
-
             PFCPlotModel.Series.Add(PFCSeries);
+
+            var xAxis2 = new OxyPlot.Axes.LinearAxis
+            {
+                Position = OxyPlot.Axes.AxisPosition.Bottom,
+                Title = "Attenuator (%)",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+            var yAxis2 = new OxyPlot.Axes.LinearAxis
+            {
+                Position = OxyPlot.Axes.AxisPosition.Left,
+                Title = "Energy (mJ)",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+            PFCPlotModel_Home = new PlotModel()
+            {
+                Title = "PFC Data",
+                TitleColor = OxyColors.White,
+                TextColor = OxyColors.White
+            };
+            PFCPlotModel_Home.Axes.Clear();
+            PFCPlotModel_Home.Axes.Add(xAxis2);
+            PFCPlotModel_Home.Axes.Add(yAxis2);
+
+            PFCSeries_Home = new LineSeries()
+            {
+                Title = "PFC Data",
+                StrokeThickness = 1,
+                Color = OxyColors.Red,
+                MarkerType = MarkerType.Circle,
+                MarkerSize = 3,
+                MarkerFill = OxyColors.Green
+            };
+            PFCPlotModel_Home.Series.Add(PFCSeries_Home);
+
             if (PFCFileList.Count > 0)
             {
                 SelectedPFCFileItem = PFCFileList.FirstOrDefault(x=> x.Contains("532"));
-                UpdateAllCharts();
+                LoadLaserSettingPFC(_SelectedPFCFileItem, 2);
+                UpdateAllCharts(0);
             }
 
             PointSensorPlotModel = new PlotModel { Title = "Point Sensor" };
@@ -244,15 +278,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
                 _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
             }
-            DateTime tEnd = DateTime.Now;
-            if ((tEnd - tStart).TotalSeconds > 1)
-            {
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-            }
-
+           
             var motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
+            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_x));
+            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_y));
+            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 1000, true, ""));
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
 
             _CheckMachineStatusTimer = new DispatcherTimer();
@@ -263,6 +293,17 @@ namespace SimpleSuperbIN_472.ViewModel
                     await CheckStatus();
             };
             _CheckMachineStatusTimer.Start();
+
+            _taskTimer = new DispatcherTimer();
+            _taskTimer.Interval = TimeSpan.FromMilliseconds(50);
+            _taskTimer.Tick += (s, e) =>
+            {
+                if (_taskStartTime.HasValue && _FlowControl.IsBusy)
+                {
+                    _taskElapsed = DateTime.Now - _taskStartTime.Value;
+                    OnPropertyChanged(nameof(TaskElapsedTimeString));
+                }
+            };
 
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
@@ -772,24 +813,29 @@ namespace SimpleSuperbIN_472.ViewModel
                         return;
                     }
                 }
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
                 FlowControlHistory.Clear();
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 DXFVM.IsUseSpotLight = true;
 
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "連續流程", "FlowControl", "添加相關任務"));
 
-                if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
+                if (isUseLaser)
+                {
+                    AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                }
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
 
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
-                if (isUseLaser) _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
-
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
-                if (isUseLaser) if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, $"Change continuous mode to Trigger", 100));
-
+                if (isUseLaser)
+                {
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, $"Change continuous mode to Trigger", 100));
+                }
                 AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, delayValue);
                 if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
                 AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
@@ -812,7 +858,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 //if (!_FlowControlAbort && !_FlowControlRunningAbort)
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
                 _FlowControlRunningAbort = false;
             }, _ => !IsBusy);
 
@@ -863,24 +910,29 @@ namespace SimpleSuperbIN_472.ViewModel
                         return;
                     }
                 }
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 DXFVM.IsUseSpotLight = true;
 
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "FlowControl", "添加相關任務"));
 
-                if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
-
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                if (isUseLaser) 
+                {
+                    AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                }
                 _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
 
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 100));
-
+                if (isUseLaser)
+                {
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 100));
+                }
                 AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, delayValue);
                 if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 1000));
                 foreach (var cell in RecipeManagerList)
@@ -893,16 +945,20 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
                             if(isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", laserDelayAfterTrigger));
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0);
-                            if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, "Soft Trigger", 0));
-                            if (isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", laserDelayAfterTriggerBurstCount));
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, delayValue);
+                            if (isUseLaser)
+                            {
+                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, "Soft Trigger", 0));
+                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", laserDelayAfterTriggerBurstCount));
+                            }
                         }
                     }
                 }
 
                 //if (!_FlowControlAbort && !_FlowControlRunningAbort)
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
                 _FlowControlRunningAbort = false;
             }, _ => !IsBusy);
 
@@ -2223,7 +2279,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     if (PFCFileList.Count > 0)
                                     {
                                         SelectedPFCFileItem = PFCFileList.FirstOrDefault(x => x.Contains(saveFileDialog.SafeFileName));
-                                        UpdateAllCharts();
+                                        UpdateAllCharts(1);
                                     }
                                 }
                             }
@@ -2329,7 +2385,7 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, targetX));
             _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, targetY));
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delay, true, ""));
+            if (delay > 0) _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delay, true, ""));
         }
 
         #endregion
@@ -3275,6 +3331,17 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private int _SelectedIndexFlowControlHistory = 0;
+        public int SelectedIndexFlowControlHistory
+        {
+            get => _SelectedIndexFlowControlHistory;
+            set
+            {
+                _SelectedIndexFlowControlHistory = value;
+                OnPropertyChanged(nameof(SelectedIndexFlowControlHistory));
+            }
+        }
+
         private bool _IsBusy = false;
         public bool IsBusy
         {
@@ -3296,15 +3363,16 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(TaskProgress));
             }
         }
-        private double _RefProcessTimeMs = 0.0;
-        private double _ExtraTimeSec = 0.0;
-        public double ExtraTimeSec
+
+        private DateTime? _taskStartTime;
+        private DispatcherTimer _taskTimer;
+        private TimeSpan _taskElapsed = TimeSpan.Zero;
+        public string TaskElapsedTimeString
         {
-            get => ExtraTimeSec;
-            set
+            get
             {
-                _ExtraTimeSec = value;
-                OnPropertyChanged(nameof(ExtraTimeSec));
+                var t = _taskElapsed;
+                return $"{(int)t.TotalMinutes:00}:{t.Seconds:00}.{t.Milliseconds / 10:00}";
             }
         }
 
@@ -3337,7 +3405,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool SpPageEnabled_Engineer { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Engineer btn").Admin; }
         public bool SpPageEnabled_Canvas { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Canvas btn").Admin; }
         public bool SpPageEnabled_Manual { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Manual btn").Admin; }
-        public bool SpPageEnabled_Analysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Admin; }
+        public bool SpPageEnabled_Afnalysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Admin; }
         public bool SpPageEnabled_Log { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Log btn").Admin; }
         public bool SpPageEnabled_Errors { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Errors btn").Admin; }
         public bool SpPageEnabled_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Admin; }
@@ -4220,14 +4288,14 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _SelectedPFCFileItem = value;
                 OnPropertyChanged(nameof(SelectedPFCFileItem));
-                LoadLaserSettingPFC(_SelectedPFCFileItem);
+                LoadLaserSettingPFC(_SelectedPFCFileItem, 1);
             }
         }
 
-        private void LoadLaserSettingPFC(string fileName)
+        private void LoadLaserSettingPFC(string fileName, int targetIndex)
         {
             if (!string.IsNullOrWhiteSpace(fileName))
-                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", fileName));
+                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", fileName), targetIndex);
         }
 
         public void LoadPFCFile()
@@ -4240,11 +4308,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (openFileDialog.ShowDialog() == true)
             {
-                LoadPFCFile(openFileDialog.FileName);
+                LoadPFCFile(openFileDialog.FileName, 1);
             }
         }
 
-        public void LoadPFCFile(string PathDFCFile)
+        public void LoadPFCFile(string PathDFCFile, int targetIndex)
         {
             try
             {
@@ -4264,8 +4332,26 @@ namespace SimpleSuperbIN_472.ViewModel
                         points.Add(new DataPoint(Math.Round(x, 3), Math.Round(y, 3)));
                     }
                 }
-                PFCDataSeries = points;
-                UpdateAllCharts();
+                switch(targetIndex)
+                {
+                    case 0: default:
+                        {
+                            PFCDataSeries = points;
+                            PFCDataSeries_Home = points;
+                            break;
+                        }
+                    case 1:
+                        {
+                            PFCDataSeries = points;
+                            break;
+                        }
+                    case 2:
+                        {
+                            PFCDataSeries_Home = points;
+                            break;
+                        }
+                }
+                UpdateAllCharts(targetIndex);
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入", PathDFCFile, $"共載入 {points.Count} 筆座標"));
             }
             catch (Exception ex)
@@ -4275,14 +4361,42 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         public PlotModel PFCPlotModel { get; set; }
+
+        public PlotModel PFCPlotModel_Home { get; set; }
+
         public LineSeries PFCSeries { get; set; }
 
-        public void UpdateAllCharts()
+        public LineSeries PFCSeries_Home { get; set; }
+
+        public void UpdateAllCharts(int targetIndex)
         {
-            PFCSeries.Points.Clear();
-            PFCSeries.Points.AddRange(PFCDataSeries);
-            PFCPlotModel.InvalidatePlot(true);
-            
+            switch (targetIndex)
+            {
+                case 0: default:
+                    {
+                        PFCSeries_Home.Points.Clear();
+                        PFCSeries_Home.Points.AddRange(PFCDataSeries_Home);
+                        PFCPlotModel_Home.InvalidatePlot(true);
+                        PFCSeries.Points.Clear();
+                        PFCSeries.Points.AddRange(PFCDataSeries);
+                        PFCPlotModel.InvalidatePlot(true);
+                        break;
+                    }
+                case 1:
+                    {
+                        PFCSeries.Points.Clear();
+                        PFCSeries.Points.AddRange(PFCDataSeries);
+                        PFCPlotModel.InvalidatePlot(true);
+                        break;
+                    }
+                case 2:
+                    {
+                        PFCSeries_Home.Points.Clear();
+                        PFCSeries_Home.Points.AddRange(PFCDataSeries_Home);
+                        PFCPlotModel_Home.InvalidatePlot(true);
+                        break;
+                    }
+            }
         }
 
         private double _CurrentAttenValue = 0.0;
@@ -4304,6 +4418,17 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _PFCDataSeries = value;
                 OnPropertyChanged(nameof(PFCDataSeries));
+            }
+        }
+
+        private ObservableCollection<DataPoint> _PFCDataSeries_Home = new ObservableCollection<DataPoint>();
+        public ObservableCollection<DataPoint> PFCDataSeries_Home
+        {
+            get => _PFCDataSeries_Home;
+            set
+            {
+                _PFCDataSeries_Home = value;
+                OnPropertyChanged(nameof(PFCDataSeries_Home));
             }
         }
 
@@ -4970,7 +5095,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue", isSuccess ? "OK" : "Fail"));
                     PFCDataSeries.Add(new DataPoint(CurrentAttenValue, EnergyMaxControlVM.EnergyMaxValue));
-                    UpdateAllCharts();
+                    UpdateAllCharts(1);
                     break;
             }
         }
@@ -5022,6 +5147,10 @@ namespace SimpleSuperbIN_472.ViewModel
                     var queueTaskCount = message.Parameters.ContainsKey("QueueTaskCount") ? int.Parse(message.Parameters["QueueTaskCount"]) : 0;
                     if (queueTaskCount <= 0) queueTaskCount = 1;
                     TaskProgress = Math.Round(100.0 * finishedTaskCount / queueTaskCount, 1);
+                    SelectedIndexFlowControlHistory = finishedTaskCount - 1;
+                    if (null != _taskStartTime) 
+                        _taskElapsed = DateTime.Now - _taskStartTime.Value;
+                    OnPropertyChanged(nameof(TaskElapsedTimeString));
                     //ExtraTimeSec = _RefProcessTimeMs;
                     break;
                 case FlowControlTaskCommand.Reset:
@@ -5029,6 +5158,20 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case FlowControlTaskCommand.Start:
                     {
+                        _taskStartTime = DateTime.Now;
+                        _taskElapsed = TimeSpan.Zero;
+                        _taskTimer.Start();
+                        OnPropertyChanged(nameof(TaskElapsedTimeString));
+                        break;
+                    }
+                case FlowControlTaskCommand.Stop:
+                    {
+                        if (_taskStartTime.HasValue)
+                        {
+                            _taskElapsed = DateTime.Now - _taskStartTime.Value;
+                            _taskTimer.Stop();
+                            OnPropertyChanged(nameof(TaskElapsedTimeString));
+                        }
                         break;
                     }
             }

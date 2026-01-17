@@ -409,7 +409,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=6}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -445,6 +445,10 @@
                                         </Grid>
                                     </Viewbox>
                                 </Grid>
+                                <Border Grid.Row="1" Background="{StaticResource BrushBlue-3}">
+                                    <oxy:PlotView Model="{Binding PFCPlotModel_Home}" Margin="2" IsMouseWheelEnabled="False"
+                                                  Background="{StaticResource BrushBlack}" Foreground="{StaticResource BrushWhite}"/>
+                                </Border>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18" Visibility="Collapsed">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
@@ -470,16 +474,14 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Border Background="{StaticResource BrushBlue-3}" Width="600" Height="200" Grid.Row="0" Margin="2" Visibility="Collapsed">
-
-                                </Border>
                                 <ScrollViewer Grid.Row="0" Margin="2" HorizontalScrollBarVisibility="Visible">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="273"/>
+                                            <RowDefinition Height="60"/>
                                         </Grid.RowDefinitions>
                                         <Grid Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}">
                                             <Grid.ColumnDefinitions>
@@ -533,7 +535,7 @@
                                         </ListBox>
                                     </Grid>
                                 </ScrollViewer>
-                                <Grid Grid.Row="1" Margin="2">
+                                <Grid Grid.Row="1" Margin="2" HorizontalAlignment="Stretch">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -559,9 +561,10 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
-                                    <Grid Grid.Row="0">
+                                    <Grid Grid.Row="0" Margin="2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="120"/>
                                             <ColumnDefinition Width="100"/>
@@ -571,6 +574,78 @@
                                         <TextBlock Text="{Binding TaskProgress}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
                                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="2" Margin="2"/>
                                     </Grid>
+                                    <Grid Grid.Row="1" Margin="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Take time" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                        <TextBlock Text="{Binding TaskElapsedTimeString}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                    </Grid>
+                                    <Grid Grid.Row="2" Margin="2" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="X" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                        <TextBlock Text="{Binding StagePosXValue,FallbackValue=123.4567}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                        <TextBlock Text="mm" Foreground="{StaticResource BrushWhite}" Grid.Column="2" Margin="2"/>
+                                        <TextBlock Text="Y" Foreground="{StaticResource BrushWhite}" Grid.Column="3" Margin="2"/>
+                                        <TextBlock Text="{Binding StagePosYValue,FallbackValue=123.4567}" Foreground="{StaticResource BrushWhite}" Grid.Column="4" Margin="2"/>
+                                        <TextBlock Text="mm" Foreground="{StaticResource BrushWhite}" Grid.Column="5" Margin="2"/>
+                                        <TextBlock Text="Z" Foreground="{StaticResource BrushWhite}" Grid.Column="6" Margin="2"/>
+                                        <TextBlock Text="{Binding StagePosZValue,FallbackValue=123.4567}" Foreground="{StaticResource BrushWhite}" Grid.Column="7" Margin="2"/>
+                                        <TextBlock Text="mm" Foreground="{StaticResource BrushWhite}" Grid.Column="8" Margin="2"/>
+                                    </Grid>
+                                    <Grid Grid.Row="3" Margin="2" Visibility="Collapsed">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="R" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                        <TextBlock Text="{Binding StagePosRValue,FallbackValue=180.00}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                        <TextBlock Text="deg" Foreground="{StaticResource BrushWhite}" Grid.Column="2" Margin="2"/>
+                                        <TextBlock Text="T" Foreground="{StaticResource BrushWhite}" Grid.Column="3" Margin="2"/>
+                                        <TextBlock Text="{Binding StagePosT1Value,FallbackValue=1234.567}" Foreground="{StaticResource BrushWhite}" Grid.Column="4" Margin="2"/>
+                                        <TextBlock Text="Pulse" Foreground="{StaticResource BrushWhite}" Grid.Column="5" Margin="2"/>
+                                    </Grid>
+                                    <Grid Grid.Row="4" Margin="2">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="24"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="Task List" Foreground="{StaticResource BrushWhite}" Grid.Row="0" Margin="2"/>
+                                        <ListBox Grid.Row="1" Margin="2"
+                                            ItemsSource="{Binding FlowControlHistory}" SelectedIndex="{Binding SelectedIndexFlowControlHistory}"
+                                            Background="Black" Foreground="Yellow"
+                                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                            ScrollViewer.CanContentScroll="True"
+                                            VirtualizingPanel.ScrollUnit="Item" Height="72"
+                                            framework:ListBoxCenterSelectedBehavior.KeepSelectedCentered="True">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Height" Value="24"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                        </ListBox>
+                                    </Grid>
+                                </Grid>
+                                <Grid Grid.Row="3">
+                                    <Viewbox Stretch="Uniform">
+                                        <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Background="Black"/>
+                                    </Viewbox>
                                 </Grid>
                             </Grid>
                             <Grid Grid.Column="2">
@@ -598,11 +673,6 @@
                                         <TextBlock Text="Detail" Grid.Column="4" Foreground="{StaticResource BrushWhite}"/>
                                     </Grid>
                                     <vBase:LogMessageControl x:Name="LogList" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
-                                </Grid>
-                                <Grid Grid.Row="1">
-                                    <Viewbox Stretch="Uniform">
-                                        <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Background="Black"/>
-                                    </Viewbox>
                                 </Grid>
                             </Grid>
                         </Grid>
@@ -1952,6 +2022,7 @@
                                 </Grid>
                                 <Grid Grid.Row="1">
                                     <ListBox ItemsSource="{Binding FlowControlHistory}" Margin="2"
+                                             SelectedIndex="{Binding SelectedIndexFlowControlHistory}"
                                              Background="Black" Foreground="Yellow" 
                                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
