@@ -631,7 +631,7 @@
                                             Background="Black" Foreground="Yellow"
                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                                             ScrollViewer.CanContentScroll="True"
-                                            VirtualizingPanel.ScrollUnit="Item" Height="72"
+                                            VirtualizingPanel.ScrollUnit="Item" Height="96"
                                             framework:ListBoxCenterSelectedBehavior.KeepSelectedCentered="True">
                                             <ListBox.ItemContainerStyle>
                                                 <Style TargetType="ListBoxItem">

@@ -143,9 +143,9 @@ namespace SimpleSuperbIN_472.FlowControl
                 catch (Exception ex)
                 {
                     TaskFailed?.Invoke(task, ex);
+                    Console.WriteLine($"Task {task.TaskType.ToString()} Exception : {ex.Message}");
                     // 若遇到錯誤是否繼續執行下一個任務，可依需求決定
                     // break; // 若要遇錯即停，可加這行
-                    break;
                 }
                 //var waitStopTakeTime1 = DateTime.Now - waitStopStart;
                 while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
@@ -270,6 +270,8 @@ namespace SimpleSuperbIN_472.FlowControl
                 msgData.Add("Axis", acsSender.Axis.ToString());
                 msgData.Add("Action", acsSender.Action.ToString());
                 msgData.Add("Position", acsSender.Position.ToString());
+                msgData.Add("DependencyAxis", acsSender.DependencyAxis.ToString());
+                msgData.Add("DependencyPosition", acsSender.DependencyPosition.ToString());
                 _Messenger?.Send(new ACSTaskCommandMessage("ACSController", acsSender.Action, msgData));
             }
             if (sender is FlowTask fcSender)
