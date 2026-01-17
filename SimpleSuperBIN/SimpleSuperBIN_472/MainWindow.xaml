@@ -409,7 +409,7 @@
             </StackPanel>
         </Grid>
         <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
-            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
+            <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=6}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -1929,7 +1929,7 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Grid>
+                                <Grid Grid.Row="0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
@@ -1949,6 +1949,13 @@
                                         <TextBlock Text="Detail" Grid.Column="4" Foreground="{StaticResource BrushWhite}"/>
                                     </Grid>
                                     <vBase:LogMessageControl x:Name="LogListPage" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
+                                </Grid>
+                                <Grid Grid.Row="1">
+                                    <ListBox ItemsSource="{Binding FlowControlHistory}" Margin="2"
+                                             Background="Black" Foreground="Yellow" 
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                    </ListBox>
                                 </Grid>
                             </Grid>
                             <Grid Grid.Row="2">

@@ -59,14 +59,14 @@ namespace SimpleSuperbIN_472.FlowControl
 
         public void AddTask(IDeviceTask task)
         {
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl AddTask", $"{task.Description}, {task.TaskType.ToString()}"));
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControl", $"AddTask", $"{task.Description}, {task.TaskType.ToString()}"));
             _tasks.Enqueue(task);
             _QueueTaskCount++;
         } 
 
         public async Task StartAsync(CancellationToken? externalToken = null)
         {
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Task", $"FlowControl StartAsync", $"FlowControl StartAsync"));
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControl", $"StartAsync", $"FlowControl StartAsync"));
             _isPaused = false;
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
