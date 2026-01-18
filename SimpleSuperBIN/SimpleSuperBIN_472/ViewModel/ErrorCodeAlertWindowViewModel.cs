@@ -203,6 +203,16 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(nameof(ErrorCodeDatas));
         }
 
+        public void RemoveErrorCode(int code)
+        {
+            var itemToRemove = ErrorCodeDatas.FirstOrDefault(x => x.Code == code);
+            if (itemToRemove != null)
+            {
+                ErrorCodeDatas.Remove(itemToRemove);
+                OnPropertyChanged(nameof(ErrorCodeDatas));
+            }
+        }
+
         #endregion
 
         #region Commands

@@ -1165,16 +1165,15 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     case 0: //緊急停止
                         {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 10601);
                             if (!DIPorts[i].Value)
                             {
                                 DOPorts[3].Value = true;
                                 needToShowErrorCodeWindow = true;
-                                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 10601);
                                 if (null != errorData)
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
                                 else
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "緊急停止"));
-
                                 if (IsLaserConnected && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                                 {
                                     await Task.Run(async () =>
@@ -1183,24 +1182,28 @@ namespace SimpleSuperbIN_472.ViewModel
                                         Thread.Sleep(1000);
                                     });
                                 }
-
                                 if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                                 {
                                     _FlowControlAbort = true;
                                 }
                             }
-                            else if (_FlowControlAbort)
+                            else
                             {
+                                if (null != errorData)
+                                {
+                                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                                    ErrorListDatas.Remove(errorData);
+                                }
                             }
                             break;
                         }
                     case 1: //門檢
                         {
+                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 15610);
                             if (!DIPorts[i].Value && !ErrorCodeAlertWindowVM.IsDoorCheckByPass)
                             {
                                 DOPorts[0].Value = true;
                                 needToShowErrorCodeWindow = true;
-                                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 15610);
                                 if (null != errorData)
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
                                 else
@@ -1218,92 +1221,165 @@ namespace SimpleSuperbIN_472.ViewModel
                                 if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                                 {
                                     _FlowControlAbort = true;
-                                    //_FlowControl.Stop();
+                                }
+                            }
+                            else
+                            {
+                                if (null != errorData)
+                                {
+                                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                                    ErrorListDatas.Remove(errorData);
                                 }
                             }
                         }
                         break;
                 }
             }
+
             if (null != _AcsControllerService)
             {
-                foreach (var axis in MotionDashboardViewModel.AxisDatas)
+                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20301);
+                if (_AcsControllerService.IsConnected)
                 {
-                    //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
-                    string targetAxis = "";
-                    int basicCode = 0;
-                    switch (axis.MotionAxis)
+                    if (null != errorData)
                     {
-                        case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
-                        case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
-                        case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
-                        case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
-                        case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
-                        case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
-                        default: break;
+                        ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                        ErrorListDatas.Remove(errorData);
                     }
+                    foreach (var axis in MotionDashboardViewModel.AxisDatas)
+                    {
+                        //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                        string targetAxis = "";
+                        int basicCode = 0;
+                        switch (axis.MotionAxis)
+                        {
+                            case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
+                            case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
+                            case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
+                            case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
+                            case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
+                            case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
+                            default: break;
+                        }
 
-                    MotionSettingModel msm = null;
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
-                    if (null != msm) 
-                    { 
-                        msm.Value = axis.RightLimit;
-                        if (msm.Value) 
+                        MotionSettingModel msm = null;
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
+                        if (null != msm)
                         {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
-                            if (null != errorData)
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                            else
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
+                            msm.Value = axis.RightLimit;
+                            if (msm.Value)
+                            {
+                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
+                            }
                         }
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
+                        if (null != msm)
+                        {
+                            msm.Value = axis.LeftLimit;
+                            if (msm.Value)
+                            {
+                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
+                            }
+                        }
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
+                        if (null != msm)
+                        {
+                            msm.Value = axis.SoftwareRightLimit;
+                            if (msm.Value)
+                            {
+                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
+                            }
+                        }
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
+                        if (null != msm)
+                        {
+                            msm.Value = axis.SoftwareLeftLimit;
+                            if (msm.Value)
+                            {
+                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
+                                if (null != errorData)
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                else
+                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
+                            }
+                        }
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
+                        if (null != msm) msm.Value = axis.IsAccelerating;
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
+                        if (null != msm) msm.Value = axis.IsEnable;
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
+                        if (null != msm) msm.Value = axis.IsInPosition;
+                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
+                        if (null != msm) msm.Value = axis.IsMoving;
                     }
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
-                    if (null != msm)
+                }
+                else
+                {
+                    needToShowErrorCodeWindow = true;
+                    if (null != errorData)
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                    else
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20301, "警告停機 Warning - Stop", "執行前後 Pre/Post", "平移台控制器尚未連線 Stage controller not connected"));
+                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                     {
-                        msm.Value = axis.LeftLimit;
-                        if (msm.Value)
-                        {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
-                            if (null != errorData)
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                            else
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
-                        }
+                        _FlowControlAbort = true;
                     }
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
-                    if (null != msm)
+                }
+            }
+
+            if (null != EnergyMaxControlVM)
+            {
+                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
+                if (!EnergyMaxControlVM.IsConnected)
+                {
+                    needToShowErrorCodeWindow = true;
+                    if (null != errorData)
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                    else
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20701, "警告停機 Warning - Stop", "執行前後 Pre/Post", "EnergyMax 尚未連線 EnergyMax not connected"));
+                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                     {
-                        msm.Value = axis.SoftwareRightLimit;
-                        if (msm.Value)
-                        {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
-                            if (null != errorData)
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                            else
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
-                        }
+                        _FlowControlAbort = true;
                     }
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
-                    if (null != msm)
+                }
+                else if (null != errorData)
+                {
+                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                    ErrorListDatas.Remove(errorData);
+                }
+            }
+
+            if (null != BeamViewControlVM)
+            {
+                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20801);
+                if (!BeamViewControlVM.IsConnected)
+                {
+                    needToShowErrorCodeWindow = true;
+                    if (null != errorData)
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                    else
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20801, "警告停機 Warning - Stop", "執行前後 Pre/Post", "BeamView 尚未連線 BeamView not connected"));
+                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                     {
-                        msm.Value = axis.SoftwareLeftLimit;
-                        if (msm.Value)
-                        {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
-                            if (null != errorData)
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                            else
-                                ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
-                        }
+                        _FlowControlAbort = true;
                     }
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
-                    if (null != msm) msm.Value = axis.IsAccelerating;
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
-                    if (null != msm) msm.Value = axis.IsEnable;
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
-                    if (null != msm) msm.Value = axis.IsInPosition;
-                    msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
-                    if (null != msm) msm.Value = axis.IsMoving;
+                }
+                else if (null != errorData)
+                {
+                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                    ErrorListDatas.Remove(errorData);
                 }
             }
 
