@@ -568,11 +568,13 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="120"/>
                                             <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="40"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="Progress" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
                                         <TextBlock Text="{Binding TaskProgress}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
-                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="2" Margin="2"/>
+                                        <TextBlock Text="%" Foreground="{StaticResource BrushWhite}" Grid.Column="2" Margin="2"/>
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="3" Margin="2"/>
                                     </Grid>
                                     <Grid Grid.Row="1" Margin="2">
                                         <Grid.ColumnDefinitions>
@@ -943,10 +945,10 @@
                                                         <Button Command="{Binding ChangePreViewCommand}" CommandParameter="Laser.Measurement" Grid.Column="2" HorizontalAlignment="Center" Content="Measurement"/>
                                                     </Grid>
                                                 </Grid>
-                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserControl,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
                                                     <pages:LaserPage DataContext="{Binding LaserControlVM}"/>
                                                 </Grid>
-                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
+                                                <Grid Grid.Row="1" Visibility="{Binding ViewLaserMeasurement,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="400"/>
                                                         <ColumnDefinition Width="*"/>
@@ -1563,7 +1565,75 @@
                                     <TabItem ToolTip="BeamView">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5" Cursor="Hand">
                                             <Grid>
-                                                <v_BeamView:BeamViewUserControl DataContext="{Binding BeamViewControlVM}"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="200"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
+                                                    <v_BeamView:BeamViewUserControl DataContext="{Binding BeamViewControlVM}"/>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Grid.Column="0" Margin="2" HorizontalAlignment="Left">
+                                                    <StackPanel>
+                                                        <Button Command="{Binding LaserContinueTriggerCommand}" Content="Continue Trigger" Margin="2" Width="120"/>
+                                                        <Button Command="{Binding LaserProfileAutoCommand}" Content="Profile Execute" Margin="2" Width="120"/>
+                                                        <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="120" 
+                                                                framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                                                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                                                                framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>           
+                                                        <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.ProfileData" Content="SAVE" Margin="2" Visibility="Collapsed"/>
+                                                        <Button Command="{Binding SaveParameterAsCommand}" CommandParameter="Laser.ProfileData" Content="SAVE AS" Margin="2" Visibility="Collapsed"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Row="2" Grid.Column="1" Margin="2">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="100"/>
+                                                            <ColumnDefinition Width="40"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Progress" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding TaskProgress}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                                        <TextBlock Text="%" Foreground="{StaticResource BrushWhite}" Grid.Column="2" Margin="2"/>
+                                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="3" Margin="2"/>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Take time" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding TaskElapsedTimeString}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                                    </Grid>
+                                                    <Grid Grid.Row="2" Margin="2">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="*"/>
+                                                        </Grid.RowDefinitions>
+                                                        <ListBox Grid.Row="1" Margin="2"
+                                            ItemsSource="{Binding FlowControlHistory}" SelectedIndex="{Binding SelectedIndexFlowControlHistory}"
+                                            Background="Black" Foreground="Yellow"
+                                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                            ScrollViewer.CanContentScroll="True"
+                                            VirtualizingPanel.ScrollUnit="Item" Height="96"
+                                            framework:ListBoxCenterSelectedBehavior.KeepSelectedCentered="True">
+                                                            <ListBox.ItemContainerStyle>
+                                                                <Style TargetType="ListBoxItem">
+                                                                    <Setter Property="Height" Value="24"/>
+                                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                                </Style>
+                                                            </ListBox.ItemContainerStyle>
+                                                        </ListBox>
+                                                    </Grid>
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </TabItem>
