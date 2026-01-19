@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Data;
 using System.Data.SQLite;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -575,8 +576,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY += AddtoChuckOffsetY;
                     LastAddtoChuckOffsetX = AddtoChuckOffsetX;
                     LastAddtoChuckOffsetY = AddtoChuckOffsetY;
-                    Console.WriteLine($"DxfCanvasCenter ({SelectedDXFControl.DxfCanvasCenterX}, {SelectedDXFControl.DxfCanvasCenterY})");
-                    Console.WriteLine($"ViewCenter ({SelectedDXFControl.ViewActualWidth}, {SelectedDXFControl.ViewActualHeight})");
+                    Debug.WriteLine($"DxfCanvasCenter ({SelectedDXFControl.DxfCanvasCenterX}, {SelectedDXFControl.DxfCanvasCenterY})");
+                    Debug.WriteLine($"ViewCenter ({SelectedDXFControl.ViewActualWidth}, {SelectedDXFControl.ViewActualHeight})");
                 }
             });
 
@@ -761,7 +762,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             }
 
                             _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Compile));
-                            Console.WriteLine($"_RCMModel.Estimate():{_RCMModel.Estimate()}");
+                            Debug.WriteLine($"_RCMModel.Estimate():{_RCMModel.Estimate()}");
                             _Messenger?.Send(new LogMessage(LogSource.SYS, "RCM", "PowerMeter", $"預估時間:{_RCMModel.Estimate()}"));
                             if (_RCMModel.IsConnectedToHardware)
                                 _FlowControl.AddTask(new RemoteControlRecipeTask(_RCMModel, RemoteControlRecipeTaskAction.Run));
@@ -774,6 +775,10 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (!_FlowControlRunningAbort) _FlowControlRunningAbort = true;
                 _FlowControlAbort = true;
+                if (MotionDashboardViewModel.AcsControllerService.IsConnected)
+                {
+                    MotionDashboardViewModel.AcsControllerService.HaltAllSystemAxes();
+                }
                 _FlowControl.Stop();
                 Task.Run(async () =>
                 {
@@ -845,7 +850,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 MotionDashboardViewModel.SetAxisDataAsDefault();
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, velX, velY));
+                //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, velX, velY, false, "", TimeSpan.FromMilliseconds(0)));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 DXFVM.IsUseSpotLight = true;
 
@@ -857,23 +862,41 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
                     _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
+
+                if (Math.Abs(motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0) >= 0.1)
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0, true, "", TimeSpan.FromMilliseconds(delayValue == 0 ? 1000 : delayValue)));
 
                 if (isUseLaser)
                 {
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, $"Change continuous mode to Trigger", 100));
                 }
-                //AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, 0);
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 1000));
+
+                double maxVel = Math.Max(velX, velY);
+                foreach (var cell in RecipeManagerList)
+                    foreach (var segment in cell.RecipeDxfPathInfos)
+                        for (int i = 0; i < segment.Vertices.Count - 1; i++)
+                        {
+                            var vertex = segment.Vertices[i];
+                            var nextVertex = segment.Vertices[i + 1];
+                            double dx = nextVertex.X - vertex.X;
+                            double dy = nextVertex.Y - vertex.Y;
+                            double distance = Math.Sqrt(dx * dx + dy * dy);
+                            velX = Math.Abs(dx) / laserDelayAfterTriggerBurstCount * 1000;
+                            velY = Math.Abs(dy) / laserDelayAfterTriggerBurstCount * 1000;
+                            maxVel = Math.Max(maxVel, Math.Max(velX, velY));
+                        }
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, maxVel, maxVel, true, "", TimeSpan.FromMilliseconds(delayValue)));
+
                 AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
-                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, 0);
+                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, 0, delayValue, delayValue, delayValue);
                 if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
 
+                bool is1stCorner = false;
                 foreach (var cell in RecipeManagerList)
                 {
                     if (_FlowControlAbort || _FlowControlRunningAbort) break;
@@ -884,25 +907,55 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
                             var vertex = segment.Vertices[i];
-                            // 計算下一點距離（如果不是最後一點）
-                            if (i < segment.Vertices.Count - 1)
+                            // 計算夾角，只有大於 15 度才等待
+                            int waitDelay = 0;
+                            if (i > 0 && i < segment.Vertices.Count - 1)
                             {
-                                var nextVertex = segment.Vertices[i + 1];
-                                double dx = nextVertex.X - vertex.X;
-                                double dy = nextVertex.Y - vertex.Y;
-                                double distance = Math.Sqrt(dx * dx + dy * dy);
-                                //Console.WriteLine($"第{i}點到第{i + 1}點距離: {distance:F3}");
-                                velX = Math.Abs(dx) / laserDelayAfterTriggerBurstCount * 1000;
-                                velY = Math.Abs(dy) / laserDelayAfterTriggerBurstCount * 1000;
-                                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, velX, velY));
+                                var prev = segment.Vertices[i - 1];
+                                var curr = segment.Vertices[i];
+                                var next = segment.Vertices[i + 1];
+
+                                // 向量1: curr - prev
+                                double v1x = curr.X - prev.X;
+                                double v1y = curr.Y - prev.Y;
+                                // 向量2: next - curr
+                                double v2x = next.X - curr.X;
+                                double v2y = next.Y - curr.Y;
+
+                                double dot = v1x * v2x + v1y * v2y;
+                                double mag1 = Math.Sqrt(v1x * v1x + v1y * v1y);
+                                double mag2 = Math.Sqrt(v2x * v2x + v2y * v2y);
+
+                                if (mag1 > 1e-6 && mag2 > 1e-6)
+                                {
+                                    double cosTheta = dot / (mag1 * mag2);
+                                    cosTheta = Math.Max(-1, Math.Min(1, cosTheta)); // 避免超出範圍
+                                    double angle = Math.Acos(cosTheta) * 180.0 / Math.PI;
+                                    if (angle > 15 && !is1stCorner)
+                                    {
+                                        waitDelay = delayValue == 0 ? 1000 : delayValue;
+                                        is1stCorner = true;
+                                    }
+                                    else if (is1stCorner)
+                                    {
+                                        is1stCorner = false;
+                                    }
+                                }
                             }
+                            else
+                            {
+                                // 第一點或最後一點可視需求給予等待
+                                waitDelay = delayValue == 0 ? 1000 : delayValue;
+                            }
+
                             // 你的原本移動/任務邏輯
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0);
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, waitDelay, waitDelay, (int)laserDelayAfterTrigger, waitDelay);
                         }
                     }
                 }
-
-                //if (!_FlowControlAbort && !_FlowControlRunningAbort)
+                AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].X + motion_XY_LaserOffset.Position_x,
+                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].Y + motion_XY_LaserOffset.Position_y, delayValue == 0 ? 1000 : delayValue, delayValue == 0 ? 1000 : delayValue, 0, delayValue == 0 ? 1000 : delayValue);
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delayValue == 0 ? 1000 : delayValue));
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
@@ -983,23 +1036,22 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 5000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0));
+                if (Math.Abs(motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0) >= 0.1)
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0, true, "", TimeSpan.FromMilliseconds(delayValue == 0 ? 1000 : delayValue)));
 
                 if (isUseLaser)
                 {
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 100));
                 }
-                //AddMoveToPositionTasks(motion_XY_LaserOffset.Position_x, motion_XY_LaserOffset.Position_y, 0);
-                if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 1000));
                 AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
-                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, 0);
+                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, delayValue, delayValue, delayValue, delayValue);
                 foreach (var cell in RecipeManagerList)
                 {
                     if (_FlowControlAbort || _FlowControlRunningAbort) break;
@@ -1009,18 +1061,18 @@ namespace SimpleSuperbIN_472.ViewModel
                         foreach (var vertex in segment.Vertices)
                         {
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                            //if(isUseLaser) _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", laserDelayAfterTrigger));
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0);
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0, delayValue, 0, delayValue);
                             if (isUseLaser)
                             {
-                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, "Soft Trigger", 0));
-                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", laserDelayAfterTriggerBurstCount));
+                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, $"Soft Trigger {burstCount} Take {laserDelayAfterTriggerBurstCount} ms", (int)laserDelayAfterTriggerBurstCount));
                             }
                         }
                     }
                 }
+                AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].X + motion_XY_LaserOffset.Position_x,
+                                       RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].Y + motion_XY_LaserOffset.Position_y, delayValue == 0 ? 1000 : delayValue, delayValue == 0 ? 1000 : delayValue, 0, delayValue == 0 ? 1000 : delayValue);
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delayValue == 0 ? 1000 : delayValue));
 
-                //if (!_FlowControlAbort && !_FlowControlRunningAbort)
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
@@ -1043,6 +1095,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var laserSetting = SelectedLaserSettingItem?.Clone();
                 var pwMeasurement = SelectedPWMeasurement?.Clone();
                 var delayValue = RecipeManagePageVM.RP_Delay_Value;
+                delayValue = delayValue == 0 ? 1000 : delayValue;
                 var isUseLaser = true;
                 var burstCount = laserSetting.LaserBurstCount;
                 var isUseMotion = true;
@@ -1082,29 +1135,28 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Start Setup, Laser Off");
                     _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
-                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_T1_Position_P1));
+                _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_T1_Position_P1, true, "", TimeSpan.FromMilliseconds(10000)));
                 
                 if (isUseLaser)
                 {
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0.00"), 0, $"Change Burst Count", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, $"Change continuous mode to Trigger", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 1000));
-                    }
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
+                }
 
                 #region Beam Profile Flow
 
                 if (isUseLaser)
                 {
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.WaveLength}", laserSetting.WaveLength, 2, $"Measurement set AttnValue to {1}", delayValue));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", pwMeasurement.EmittedTime, $"Measurement wait for emittedTime {pwMeasurement.EmittedTime}", delayValue));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", pwMeasurement.MeasurementTime, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", delayValue));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for emittedTime {pwMeasurement.EmittedTime}", (int)pwMeasurement.EmittedTime));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", (int)pwMeasurement.MeasurementTime));
+
+                    _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(2), BeamViewTaskCommand.CaptureAndExport, "CaptureAndExport", delayValue));
+                    _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(2), BeamViewTaskCommand.Wait, "Wait", delayValue));
                 }
-
-                _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(2), BeamViewTaskCommand.CaptureAndExport, "CaptureAndExport", delayValue));
-                _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(2), BeamViewTaskCommand.Wait, "Wait", delayValue));
-
 
                 #endregion
 
@@ -1115,13 +1167,14 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (isUseLaser)
                     {
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.WaveLength}", laserSetting.WaveLength, curAttenValue, $"Measurement set AttnValue to {curAttenValue}", delayValue));
-                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", pwMeasurement.EmittedTime, $"Measurement wait for emittedTime {pwMeasurement.EmittedTime}", delayValue));
-                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", pwMeasurement.MeasurementTime, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", delayValue));
+                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for emittedTime {pwMeasurement.EmittedTime}", (int)pwMeasurement.EmittedTime));
+                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", (int)pwMeasurement.MeasurementTime));
                     }
                     _FlowControl.AddTask(new EnergyMaxTask(EnergyMaxControlVM.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", delayValue));
                 }
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 1000));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
             }, _ => !_IsBusy);
 
             SaveLogFileCommand = new RelayCommand(_ =>
@@ -2549,12 +2602,12 @@ namespace SimpleSuperbIN_472.ViewModel
             _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{waveLength}", waveLength, 0, $"{description} set AttnValue to 0", delayValue));
         }
 
-        private void AddMoveToPositionTasks(double targetX, double targetY, int delay)
+        private void AddMoveToPositionTasks(double targetX, double targetY, int preDelay, int moveDelay, int extraDelay, int waitMovingDelay)
         {
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.MoveTo_Position_Axes, targetX, targetY, false, "", TimeSpan.FromMilliseconds(delay)));
+            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.MoveTo_Position_Axes, targetX, targetY, preDelay > 0 || moveDelay > 0, "", TimeSpan.FromMilliseconds(preDelay), TimeSpan.FromMilliseconds(moveDelay), TimeSpan.FromMilliseconds(extraDelay), TimeSpan.FromMilliseconds(waitMovingDelay)));
             //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, targetX));
             //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, targetY));
-            //if (delay > 0) _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delay, true, ""));
+            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, delay, true, ""));
         }
 
         #endregion
@@ -4354,7 +4407,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"SelectedDXFSegment Exception:{ex.Message}");
+                    Debug.WriteLine($"SelectedDXFSegment Exception:{ex.Message}");
                 }
             }
         }
@@ -4873,7 +4926,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Exit:
                     AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 5000));
+                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                     SaveLogFileCommand.Execute(null);
                     this.Dispose();
                     Application.Current.Shutdown();
@@ -5267,7 +5320,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     for(int i = 0; i < 10; i++)
                     {
                         Thread.Sleep(100);
-                        Console.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
+                        Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
                         tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
                     }
                     PFCDataSeries.Add(new DataPoint(CurrentAttenValue, tmpeVal));
@@ -5327,10 +5380,12 @@ namespace SimpleSuperbIN_472.ViewModel
                         dependencyPosition = message.Parameters.ContainsKey("DependencyPosition") ? double.Parse(message.Parameters["DependencyPosition"]) : 0;
                         if (axis == MotionDashboardViewModel.AxisX)
                         {
+                            //DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
                             DXFVM.SpotLightPosX = position - motion_XY_LaserOffset.Position_x;
                         }
                         if (axis2 == MotionDashboardViewModel.AxisY)
                         {
+                            //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
                             DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (dependencyPosition - motion_XY_LaserOffset.Position_y);
                         }
                         break;
@@ -5340,6 +5395,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void HandleTaskFlowControlMessage(object recipient, TaskFlowControlMessage message)
         {
+            MotionPositionsModel motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
             switch (message.Instruction)
             {
                 case FlowControlTaskCommand.UpgradeProcess:
@@ -5355,6 +5411,10 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case FlowControlTaskCommand.Reset:
                     OnPropertyChanged(nameof(IsBusy));
+                    DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
+                    DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                    MotionDashboardViewModel.SetAxisDataAsDefault();
+                    Debug.WriteLine($"Reset:SpotLigh({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue})");
                     break;
                 case FlowControlTaskCommand.Start:
                     {
@@ -5362,15 +5422,24 @@ namespace SimpleSuperbIN_472.ViewModel
                         _taskElapsed = TimeSpan.Zero;
                         _taskTimer.Start();
                         OnPropertyChanged(nameof(TaskElapsedTimeString));
+                        DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
+                        DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
                         break;
                     }
                 case FlowControlTaskCommand.Stop:
                     {
                         if (_taskStartTime.HasValue)
                         {
+                            if (MotionDashboardViewModel.AcsControllerService.IsConnected)
+                            {
+                                MotionDashboardViewModel.AcsControllerService.HaltAllSystemAxes();
+                            }
                             _taskElapsed = DateTime.Now - _taskStartTime.Value;
                             _taskTimer.Stop();
-                            OnPropertyChanged(nameof(TaskElapsedTimeString));
+                            OnPropertyChanged(nameof(TaskElapsedTimeString)); 
+                            DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
+                            DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                            MotionDashboardViewModel.SetAxisDataAsDefault();
                         }
                         break;
                     }

@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -80,11 +81,12 @@ namespace SimpleSuperbIN_472.FlowControl
                     continue;
                 }
                 await Task.Delay(10, _cts.Token);
-                //Console.WriteLine($"_tasks.Count : {_tasks.Count}");
+                //Debug.WriteLine($"_tasks.Count : {_tasks.Count}");
                 _IsBusy = true;
                 var task = _tasks.Dequeue();
                 _currentTask = task;
-                //DateTime waitStopStart = DateTime.Now;
+                //Debug.WriteLine($"Dequeue {task.Description}");
+                DateTime waitStopStart = DateTime.Now;
                 try
                 {
                     switch (task.TaskType)
@@ -129,7 +131,6 @@ namespace SimpleSuperbIN_472.FlowControl
                             }
                             break;
                     }
-
                     TaskStarted?.Invoke(task);
                     await task.ExecuteAsync(_cts.Token);
                     TaskCompleted?.Invoke(task);
@@ -143,7 +144,7 @@ namespace SimpleSuperbIN_472.FlowControl
                 catch (Exception ex)
                 {
                     TaskFailed?.Invoke(task, ex);
-                    Console.WriteLine($"Task {task.TaskType.ToString()} Exception : {ex.Message}");
+                    Debug.WriteLine($"Task {task.TaskType.ToString()} Exception : {ex.Message}");
                     // 若遇到錯誤是否繼續執行下一個任務，可依需求決定
                     // break; // 若要遇錯即停，可加這行
                 }
@@ -152,9 +153,9 @@ namespace SimpleSuperbIN_472.FlowControl
                 {
                     await Task.Delay(10, _cts.Token);
                 }
-                //var waitStopTakeTime2 = DateTime.Now - waitStopStart;
-                //if (waitStopTakeTime1.TotalMilliseconds > 100 || waitStopTakeTime2.TotalMilliseconds > 100)
-                //    Console.WriteLine($"{task.Description} : waitStopTakeTime1:{waitStopTakeTime1.TotalMilliseconds}, waitStopTakeTime2:{waitStopTakeTime2.TotalMilliseconds}");
+                var waitStopTakeTime2 = DateTime.Now - waitStopStart;
+                //if (waitStopTakeTime2.TotalMilliseconds > 290)
+                    Debug.WriteLine($"{task.Description} : waitStopTakeTime2:{waitStopTakeTime2.TotalMilliseconds}");
                 _FinishedTaskCount++;
                 _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess, new Dictionary<string, string> { { "FinishedTaskCount", _FinishedTaskCount.ToString() },{ "QueueTaskCount", _QueueTaskCount.ToString()} }));
                 if (task is FlowTask fcTaskExtra)
@@ -272,6 +273,7 @@ namespace SimpleSuperbIN_472.FlowControl
                 msgData.Add("Position", acsSender.Position.ToString());
                 msgData.Add("DependencyAxis", acsSender.DependencyAxis.ToString());
                 msgData.Add("DependencyPosition", acsSender.DependencyPosition.ToString());
+                msgData.Add("TakeTime", acsSender.TakeTime.TotalMilliseconds.ToString());
                 _Messenger?.Send(new ACSTaskCommandMessage("ACSController", acsSender.Action, msgData));
             }
             if (sender is FlowTask fcSender)

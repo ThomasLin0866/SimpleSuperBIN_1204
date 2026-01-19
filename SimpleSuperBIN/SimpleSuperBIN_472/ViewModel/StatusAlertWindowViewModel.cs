@@ -36,6 +36,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             CancelCommand = new RelayCommand(_ =>
             {
+                IsCancelPressed = true;
                 RequestClose?.Invoke(false);
             });
 
@@ -61,6 +62,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public event Action<bool?> RequestClose;
         private string _AlertMessage;
         private bool _IsOKPressed = false;
+        private bool _IsCancelPressed = false;
         private int _Top = 0;
         private int _Left = 0;
         private int _ButtonType = 0;
@@ -163,6 +165,16 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 _IsOKPressed = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool IsCancelPressed
+        {
+            get => _IsCancelPressed;
+            set
+            {
+                _IsCancelPressed = value;
                 OnPropertyChanged();
             }
         }
