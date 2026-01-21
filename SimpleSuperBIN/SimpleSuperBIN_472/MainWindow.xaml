@@ -23,7 +23,7 @@
         xmlns:v_EnergyMax="clr-namespace:Win_EnergyMax_DLL.View.UserControls;assembly=Win_EnergyMax_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
-        Title="SuperbCON ver1.0.1.11" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
+        Title="SuperbCON ver1.0.1.12" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
         Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">
@@ -550,7 +550,7 @@
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
                                     <Button Command="{Binding FlowControlContinueCommand}" Grid.Column="2" HorizontalAlignment="Center"
-                                            Content="CONTINUE MODE"
+                                            Content="CONTINUE MODE" Visibility="Collapsed"
                                             framework:ButtonImageExtension.OnImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.OffImageSource="{Binding PauseResumeIcon}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePauseIconDrawingImageForDisabled}"
@@ -1578,9 +1578,9 @@
                                                 </Grid>
                                                 <Grid Grid.Row="1" Grid.Column="0" Margin="2" HorizontalAlignment="Left">
                                                     <StackPanel>
-                                                        <Button Command="{Binding LaserContinueTriggerCommand}" Content="Continue Trigger" Margin="2" Width="120"/>
-                                                        <Button Command="{Binding LaserProfileAutoCommand}" Content="Profile Execute" Margin="2" Width="120"/>
-                                                        <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="120" 
+                                                        <Button Command="{Binding LaserContinueTriggerCommand}" Content="Continue Trigger" Margin="2" Width="150"/>
+                                                        <Button Command="{Binding LaserProfileAutoCommand}" Content="Profile Execute" Margin="2" Width="150"/>
+                                                        <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="150" 
                                                                 framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                                                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                                                 framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>           
@@ -1588,7 +1588,7 @@
                                                         <Button Command="{Binding SaveParameterAsCommand}" CommandParameter="Laser.ProfileData" Content="SAVE AS" Margin="2" Visibility="Collapsed"/>
                                                     </StackPanel>
                                                 </Grid>
-                                                <Grid Grid.Row="2" Grid.Column="1" Margin="2">
+                                                <Grid Grid.Row="1" Grid.Column="1" Margin="2">
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto"/>
                                                         <RowDefinition Height="Auto"/>
@@ -1640,7 +1640,75 @@
                                     <TabItem ToolTip="EnergyMax">
                                         <Border Background="{StaticResource BrushBlue-2}" CornerRadius="5" Cursor="Hand">
                                             <Grid>
-                                                <v_EnergyMax:EnergyMaxUserControl DataContext="{Binding EnergyMaxControlVM}"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="200"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
+                                                    <v_EnergyMax:EnergyMaxUserControl DataContext="{Binding EnergyMaxControlVM}"/>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Grid.Column="0" Margin="2" HorizontalAlignment="Left">
+                                                    <StackPanel>
+                                                        <Button Command="{Binding LaserContinueTriggerCommand}" Content="Continue Trigger" Margin="2" Width="150"/>
+                                                        <Button Command="{Binding LaserMeasurementAutoCommand}" Content="Measurement Execute" Margin="2" Width="150"/>
+                                                        <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="150" 
+                                                                framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                                                                framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
+                                                                framework:ButtonImageExtension.OnImageSource="{StaticResource StageStopIconDrawingImageForPressed}"/>
+                                                        <Button Command="{Binding SaveParameterCommand}" CommandParameter="Laser.ProfileData" Content="SAVE" Margin="2" Visibility="Collapsed"/>
+                                                        <Button Command="{Binding SaveParameterAsCommand}" CommandParameter="Laser.ProfileData" Content="SAVE AS" Margin="2" Visibility="Collapsed"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Row="1" Grid.Column="1" Margin="2">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="100"/>
+                                                            <ColumnDefinition Width="40"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Progress" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding TaskProgress}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                                        <TextBlock Text="%" Foreground="{StaticResource BrushWhite}" Grid.Column="2" Margin="2"/>
+                                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TaskProgress}" Grid.Column="3" Margin="2"/>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1" Margin="2">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Take time" Foreground="{StaticResource BrushWhite}" Grid.Column="0" Margin="2"/>
+                                                        <TextBlock Text="{Binding TaskElapsedTimeString}" Foreground="{StaticResource BrushWhite}" Grid.Column="1" Margin="2"/>
+                                                    </Grid>
+                                                    <Grid Grid.Row="2" Margin="2">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="*"/>
+                                                        </Grid.RowDefinitions>
+                                                        <ListBox Grid.Row="1" Margin="2"
+                                                            ItemsSource="{Binding FlowControlHistory}" SelectedIndex="{Binding SelectedIndexFlowControlHistory}"
+                                                            Background="Black" Foreground="Yellow"
+                                                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                            ScrollViewer.CanContentScroll="True"
+                                                            VirtualizingPanel.ScrollUnit="Item" Height="96"
+                                                            framework:ListBoxCenterSelectedBehavior.KeepSelectedCentered="True">
+                                                            <ListBox.ItemContainerStyle>
+                                                                <Style TargetType="ListBoxItem">
+                                                                    <Setter Property="Height" Value="24"/>
+                                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                                </Style>
+                                                            </ListBox.ItemContainerStyle>
+                                                        </ListBox>
+                                                    </Grid>
+                                                </Grid>
                                             </Grid>
                                         </Border>
                                     </TabItem>

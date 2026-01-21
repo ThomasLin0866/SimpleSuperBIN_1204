@@ -991,7 +991,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var burstCount = laserSetting.LaserBurstCount;
                 var laserDelayAfterTrigger = 1.0 * 1000 / laserSetting.LaserRepetitionRate;
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", $"Parameter", $"Burst單發間隔 : {laserDelayAfterTrigger}"));
-                var laserDelayAfterTriggerBurstCount = (burstCount) * 1000 / laserSetting.LaserRepetitionRate + 50;
+                var laserDelayAfterTriggerBurstCount = (burstCount + 1) * 1000 / laserSetting.LaserRepetitionRate;// + 50;
                 if (burstCount > 1)
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Parameter", $"Burst {burstCount} 發間隔: {laserDelayAfterTriggerBurstCount}"));
                 var isUseMotion = true;
@@ -1039,8 +1039,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
-                if (Math.Abs(motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0) >= 0.1)
-                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0, true, "", TimeSpan.FromMilliseconds(delayValue == 0 ? 1000 : delayValue)));
+                if (Math.Abs(MotionDashboardViewModel.StagePosT1Value) >= 0.1)
+                    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_T1_Position_P0, true, "", TimeSpan.FromMilliseconds(20000)));
 
                 if (isUseLaser)
                 {
@@ -1048,8 +1048,10 @@ namespace SimpleSuperbIN_472.ViewModel
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0"), 0, $"Change Burst Count", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 100));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 1000));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
                 }
                 AddMoveToPositionTasks(RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
                                        RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, delayValue, delayValue, delayValue, delayValue);
@@ -1062,7 +1064,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         foreach (var vertex in segment.Vertices)
                         {
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, 0, delayValue, 0, delayValue);
+                            AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, (int)laserDelayAfterTrigger, delayValue, (int)laserDelayAfterTrigger, delayValue);
                             if (isUseLaser)
                             {
                                 _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, $"Soft Trigger {burstCount} Take {laserDelayAfterTriggerBurstCount} ms", (int)laserDelayAfterTriggerBurstCount));
