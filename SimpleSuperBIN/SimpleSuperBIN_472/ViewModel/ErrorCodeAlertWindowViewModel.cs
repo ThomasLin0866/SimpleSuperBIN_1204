@@ -57,6 +57,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private bool _IsErrorCheckByPass = false;
 
         private ObservableCollection<ErrorCodeModel> _ErrorCodeDatas;
+        private ErrorCodeModel _SelectedErrorCodePreview;
 
         #endregion
 
@@ -70,6 +71,16 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _ErrorCodeDatas = value;
                 OnPropertyChanged(nameof(ErrorCodeDatas));
+            }
+        }
+
+        public ErrorCodeModel SelectedErrorCodePreview
+        {
+            get => _SelectedErrorCodePreview;
+            set
+            {
+                _SelectedErrorCodePreview = value;
+                OnPropertyChanged(nameof(SelectedErrorCodePreview));
             }
         }
 

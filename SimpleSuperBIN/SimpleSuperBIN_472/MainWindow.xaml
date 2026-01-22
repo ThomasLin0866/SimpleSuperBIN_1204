@@ -23,7 +23,7 @@
         xmlns:v_EnergyMax="clr-namespace:Win_EnergyMax_DLL.View.UserControls;assembly=Win_EnergyMax_DLL"
         xmlns:vBase="clr-namespace:Win_SuperBBase_472.View;assembly=Win_SuperBBase_472"
         xmlns:oxy="http://oxyplot.org/wpf"
-        Title="SuperbCON ver1.0.1.12" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
+        Title="SuperbCON ver1.0.1.x" Height="1072" Width="1600" HorizontalAlignment="Left" VerticalAlignment="Top" Left="0" Top="0"
         Closed="Window_Closed" Loaded="Window_Loaded">
     <Window.Resources>
         <ControlTemplate x:Key="ImageOnlyRadioButtonTemplate" TargetType="{x:Type RadioButton}">

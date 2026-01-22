@@ -19,7 +19,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Reflection.Emit;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -40,8 +39,6 @@ using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
 using Win_LaserControl.ViewModel;
-using Win_LaserControl_DLL.Core;
-using Win_LaserControl_DLL.Core.Adapt;
 using Win_LaserControl_DLL.Model;
 using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
@@ -1029,6 +1026,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 DXFVM.IsUseSpotLight = true;
 
+                //double pulseWidthMs = 0.5;
+                //string xArrayVar = "PEG_ARRAY_X";
+                //var xPoints = RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Select(v => v.X + motion_XY_LaserOffset.Position_x).ToArray();
+                //_AcsControllerService.WritePegXPoints(xPoints, xArrayVar);
+                //_AcsControllerService.StartPeg(AxisX);
+
                 #endregion
 
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "FlowControl", "添加相關任務"));
@@ -1061,9 +1064,15 @@ namespace SimpleSuperbIN_472.ViewModel
                     foreach (var segment in cell.RecipeDxfPathInfos)
                     {
                         if (_FlowControlAbort || _FlowControlRunningAbort) break;
+                        //int pegCount = 0;
                         foreach (var vertex in segment.Vertices)
                         {
                             if (_FlowControlAbort || _FlowControlRunningAbort) break;
+                            //if (pegCount % 256 == 0)
+                            //{
+                            //    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.Set_PEG, pegCount, pegCount + 256));
+                            //}
+                            //pegCount++;
                             AddMoveToPositionTasks(vertex.X + motion_XY_LaserOffset.Position_x, vertex.Y + motion_XY_LaserOffset.Position_y, (int)laserDelayAfterTrigger, delayValue, (int)laserDelayAfterTrigger, delayValue);
                             if (isUseLaser)
                             {
@@ -1776,6 +1785,7 @@ namespace SimpleSuperbIN_472.ViewModel
             //_AcsControllerService = new AcsControllerService(_Messenger);
             MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
             _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
+            //_AcsControllerService.PegFired += PegHandler;
             AxisData axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
             MotionPositionsModel T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
             MotionPositionsModel T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
@@ -3938,6 +3948,13 @@ namespace SimpleSuperbIN_472.ViewModel
         #region Motion Control
 
         private AcsControllerService _AcsControllerService;
+
+        void PegHandler(object s, PegEventArgs e)
+        {
+            //_ = onPegAsync?.Invoke(e.PointIndex); // fire-and-forget
+            Debug.WriteLine($"fire-and-forget");
+        }
+
         private MappingModel _MappingModel;
         private double _Mapping2D_StartX = 40.704;
         private double _Mapping2D_StartY = 140.340;
@@ -5532,6 +5549,20 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                         break;
                     }
+                case MotionTaskCommand.Set_PEG:
+                    {
+                        position = message.Parameters.ContainsKey("Position") ? double.Parse(message.Parameters["Position"]) : 0;
+                        dependencyPosition = message.Parameters.ContainsKey("DependencyPosition") ? double.Parse(message.Parameters["DependencyPosition"]) : 0;
+                        _AcsControllerService.ConfigurePegForXAxisPointArray(
+                        AxisX, "PEG_ARRAY_X",
+                        firstIndex: (int)position,
+                        lastIndex: (int)dependencyPosition - 1,
+                        pulseWidthMs: 0.5,
+                        tbNumber: 0,
+                        tbPeriodMs: 1.0,
+                        randMode: 0);
+                        break;
+                    }
             }
         }
 
@@ -5556,6 +5587,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
                     DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
                     MotionDashboardViewModel.SetAxisDataAsDefault();
+                    //_AcsControllerService.StopPeg(AxisX);
                     Debug.WriteLine($"Reset:SpotLigh({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue})");
                     break;
                 case FlowControlTaskCommand.Start:
@@ -5581,6 +5613,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             OnPropertyChanged(nameof(TaskElapsedTimeString)); 
                             DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
                             DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                            //_AcsControllerService.StopPeg(AxisX);
                             MotionDashboardViewModel.SetAxisDataAsDefault();
                         }
                         break;

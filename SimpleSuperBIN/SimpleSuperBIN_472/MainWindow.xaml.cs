@@ -2,6 +2,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -19,6 +20,11 @@ namespace SimpleSuperbIN_472
         public MainWindow()
         {
             InitializeComponent();
+            // 取得目前組件的版本
+            var version = Assembly.GetExecutingAssembly().GetName().Version;
+            // 設定視窗標題
+            this.Title = $"SuperbCON ver{version}";
+
             var message = WeakReferenceMessenger.Default;
             var LogListDataContext = new LogMessageControlModel(message);
             LogList = new Win_SuperBBase_472.View.LogMessageControl(LogListDataContext);
