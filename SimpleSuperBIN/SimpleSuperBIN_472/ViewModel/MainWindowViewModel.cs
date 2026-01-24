@@ -271,19 +271,17 @@ namespace SimpleSuperbIN_472.ViewModel
             DateTime tStart = DateTime.Now;
             if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
-                _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
+                MotionDashboardViewModel.AxisHomeCommand.Execute("AxisX");
             }
             if (MotionDashboardViewModel.MotorHomeAxisYBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
-                _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
+                MotionDashboardViewModel.AxisHomeCommand.Execute("AxisY");
             }
-           
-            var motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_x));
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_y));
-            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 1000, true, ""));
+
+            //var motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_x));
+            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_y));
+            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 1000, true, ""));
             _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
 
             _CheckMachineStatusTimer = new DispatcherTimer();
@@ -1308,14 +1306,14 @@ namespace SimpleSuperbIN_472.ViewModel
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", "1", 0, $"Change Burst Count", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Continuous", 0, $"Change continuous mode to Trigger", 100));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000)); 
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Adjustment", 0, "Measurement Energy Maximum", delayValue));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", delayValue));
                 }
 
                 #region Beam Profile Flow
 
                 if (isUseLaser)
                 {
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.WaveLength}", laserSetting.WaveLength, 2, $"Measurement set AttnValue to {1}", delayValue));
+                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.WaveLength}", laserSetting.WaveLength, 0, $"Measurement set AttnValue to {1}", delayValue));
                     _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for emittedTime {delayValue}", delayValue));
                 }
                 _FlowControl.AddTask(new BeamViewTask(BeamViewControlVM.BeamViewAdapter, TimeSpan.FromSeconds(2), BeamViewTaskCommand.CaptureAndExport, "CaptureAndExport", delayValue));
@@ -5397,20 +5395,22 @@ namespace SimpleSuperbIN_472.ViewModel
                                         DateTime tStart = DateTime.Now;
                                         if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
                                         {
-                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
-                                            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
+                                            MotionDashboardViewModel.AxisHomeCommand.Execute("AxisX");
+                                            //_Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisX:{MotionDashboardViewModel.AxisX}, Buffer:{MotionDashboardViewModel.MotorHomeAxisXBuffer}"));
+                                            //_FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisX, MotionDashboardViewModel.MotorHomeAxisXBuffer));
                                         }
                                         if (MotionDashboardViewModel.MotorHomeAxisYBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
                                         {
-                                            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
-                                            _FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
+                                            MotionDashboardViewModel.AxisHomeCommand.Execute("AxisY");
+                                            //_Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Hoing", $"AxisY:{MotionDashboardViewModel.AxisY}, Buffer:{MotionDashboardViewModel.MotorHomeAxisYBuffer}"));
+                                            //_FlowControl.AddTask(new AcsRunBufferTask(_AcsControllerService, MotionDashboardViewModel.AxisY, MotionDashboardViewModel.MotorHomeAxisYBuffer));
                                         }
-                                        DateTime tEnd = DateTime.Now;
-                                        if ((tEnd - tStart).TotalSeconds > 1)
-                                        {
-                                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-                                            _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
-                                        }
+                                        //DateTime tEnd = DateTime.Now;
+                                        //if ((tEnd - tStart).TotalSeconds > 1)
+                                        //{
+                                        //    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+                                        //    _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, 0));
+                                        //}
                                         _FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 10, true, ""));
                                         _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
                                     }
