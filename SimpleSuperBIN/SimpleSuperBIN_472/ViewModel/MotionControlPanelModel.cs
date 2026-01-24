@@ -144,7 +144,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             case MotionAxis.X:
                                 {
-                                    if ((_AcsControllerService.GetAxisMotorState(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                                    if (_AcsControllerService.IsEnabled(AxisX.AxisNo))
                                     {
                                         if (tmpAxis.MotionForward == MotionForward.Halt)
                                         {
@@ -161,8 +161,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 {
                                     if (AxisY0.GroupNo == AxisY1.GroupNo && AxisY0.GroupNo != -1)
                                     {
-                                        if ((_AcsControllerService.GetAxisMotorState(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
-                                            && (_AcsControllerService.GetAxisMotorState(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                                        if (_AcsControllerService.IsEnabled(AxisY0.AxisNo) && _AcsControllerService.IsEnabled(AxisY1.AxisNo))
                                         {
                                             Axis[] axes = new Axis[] { AxisY0.AxisNo, AxisY1.AxisNo, Axis.ACSC_NONE };
                                             GlobalDirection[] globalDirections = new GlobalDirection[] { AxisY0.GlobalDirection, AxisY1.GlobalDirection };
@@ -192,7 +191,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case MotionAxis.Z:
                                 {
-                                    if ((_AcsControllerService.GetAxisMotorState(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                                    if (_AcsControllerService.IsEnabled(AxisZ.AxisNo))
                                     {
                                         if (tmpAxis.MotionForward == MotionForward.Halt)
                                         {
@@ -207,7 +206,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case MotionAxis.R:
                                 {
-                                    if ((_AcsControllerService.GetAxisMotorState(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                                    if (_AcsControllerService.IsEnabled(AxisR.AxisNo))
                                     {
                                         if (tmpAxis.MotionForward == MotionForward.Halt)
                                         {
@@ -235,7 +234,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 case MotionAxis.X:
                     {
-                        if ((_AcsControllerService.GetAxisMotorState(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (_AcsControllerService.IsEnabled(AxisX.AxisNo))
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -272,8 +271,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         if (AxisY0.GroupNo == AxisY1.GroupNo && AxisY0.GroupNo != -1)
                         {
-                            if ((_AcsControllerService.GetAxisMotorState(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
-                                && (_AcsControllerService.GetAxisMotorState(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                            if (_AcsControllerService.IsEnabled(AxisY0.AxisNo) && _AcsControllerService.IsEnabled(AxisY1.AxisNo))
                             {
                                 Axis[] axes = new Axis[] { AxisY0.AxisNo, AxisY1.AxisNo, Axis.ACSC_NONE };
                                 GlobalDirection[] globalDirections = new GlobalDirection[] { AxisY0.GlobalDirection, AxisY1.GlobalDirection };
@@ -334,7 +332,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 case MotionAxis.Z:
                     {
-                        if ((_AcsControllerService.GetAxisMotorState(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (_AcsControllerService.IsEnabled(AxisZ.AxisNo))
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -353,7 +351,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 case MotionAxis.R:
                     {
-                        if ((_AcsControllerService.GetAxisMotorState(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (_AcsControllerService.IsEnabled(AxisR.AxisNo))
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
