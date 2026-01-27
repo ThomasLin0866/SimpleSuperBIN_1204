@@ -51,9 +51,11 @@ namespace SimpleSuperbIN_472.FlowControl
                             var wait = RecipeParamHelper.GetBool(waitStr, recipe.Params, defaultValue: true);
 
                             yield return new AcsMoveTask(
-                                _acs, axis, Axis.ACSC_NONE,
+                                _acs, 
+                                axis, Axis.ACSC_NONE,
                                 MotionTaskCommand.MoveTo_Position,
-                                pos, wait, description: $"Move {axis} > {pos}");
+                                pos, 0.0, 
+                                true, description: $"Move {axis} > {pos}", default, default, default);
                         }
                         break;
 

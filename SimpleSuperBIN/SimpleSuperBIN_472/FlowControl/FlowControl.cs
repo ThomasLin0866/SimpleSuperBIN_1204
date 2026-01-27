@@ -26,14 +26,9 @@ namespace SimpleSuperbIN_472.FlowControl
 
     public class TaskFlowControl
     {
-        public TaskFlowControl()
+        public TaskFlowControl(IMessenger messenger = null)
         {
-
-        }
-
-        public TaskFlowControl(IMessenger messenger)
-        {
-            _Messenger = messenger;
+            _Messenger = messenger ?? WeakReferenceMessenger.Default;
         }
 
         private readonly IMessenger _Messenger;
@@ -273,7 +268,7 @@ namespace SimpleSuperbIN_472.FlowControl
                 msgData.Add("Position", acsSender.Position.ToString());
                 msgData.Add("DependencyAxis", acsSender.DependencyAxis.ToString());
                 msgData.Add("DependencyPosition", acsSender.DependencyPosition.ToString());
-                msgData.Add("TakeTime", acsSender.TakeTime.TotalMilliseconds.ToString());
+                msgData.Add("TakeTime", acsSender.TakeTime.ToString());
                 _Messenger?.Send(new ACSTaskCommandMessage("ACSController", acsSender.Action, msgData));
             }
             if (sender is FlowTask fcSender)
@@ -292,6 +287,7 @@ namespace SimpleSuperbIN_472.FlowControl
         public FlowControlTaskCommand Action { get; }
         public DeviceTaskType TaskType => DeviceTaskType.FlowControl;
         public string Description { get; private set; }
+        public double TakeTime { get; set; }
         public int WaitTime { get; private set; } = 1000;
 
         public FlowTask(FlowControlTaskCommand action, string description = "", int waitTime = 1000)
@@ -303,26 +299,48 @@ namespace SimpleSuperbIN_472.FlowControl
 
         public async Task ExecuteAsync(CancellationToken token)
         {
-            switch (Action)
+            var sw = Stopwatch.StartNew();
+            bool isSuccess = false;
+            string message = "Done";
+            try
             {
-                case FlowControlTaskCommand.Reset:
-                    Description = "Flow Control Reset Task";
-                    // 執行 Reset 任務的邏輯
-                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                    OnTaskCompleted(true, "Done");
-                    break;
-                case FlowControlTaskCommand.Start:
-                    Description = "Flow Control Start Task";
-                    // 執行 Reset 任務的邏輯
-                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                    OnTaskCompleted(true, "Done");
-                    break;
-                case FlowControlTaskCommand.Stop:
-                    Description = "Flow Control Stop Task";
-                    // 執行 Reset 任務的邏輯
-                    await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                    OnTaskCompleted(true, "Done");
-                    break;
+                switch (Action)
+                {
+                    case FlowControlTaskCommand.Reset:
+                        Description = "Flow Control Reset Task";
+                        // 執行 Reset 任務的邏輯
+                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                        break;
+                    case FlowControlTaskCommand.Start:
+                        Description = "Flow Control Start Task";
+                        // 執行 Reset 任務的邏輯
+                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                        break;
+                    case FlowControlTaskCommand.Stop:
+                        Description = "Flow Control Stop Task";
+                        // 執行 Reset 任務的邏輯
+                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
+                        break;
+                    default:
+                        message = $"Unknown action: {Action}";
+                        break;
+                }
+                isSuccess = true;
+            }
+            catch (OperationCanceledException)
+            {
+                message = "Canceled";
+                throw;
+            }
+            catch (Exception ex)
+            {
+                message = ex.Message;
+                throw;
+            }
+            finally
+            {
+                TakeTime = sw.Elapsed.TotalMilliseconds;
+                OnTaskCompleted(isSuccess, message);
             }
         }
 
