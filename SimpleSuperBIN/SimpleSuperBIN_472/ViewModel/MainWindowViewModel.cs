@@ -1110,7 +1110,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             AddMoveToPositionTasks(
                                 vertex.X + motion_XY_LaserOffset.Position_x, 
                                 vertex.Y + motion_XY_LaserOffset.Position_y, 
-                                true, (int)laserDelayAfterTrigger, (int)laserDelayAfterTrigger);
+                                true, delayValue, (int)laserDelayAfterTrigger);
                             if (isUseLaser)
                             {
                                 _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, $"Soft Trigger {burstCount} Take {laserDelayAfterTriggerBurstCount} ms", (int)laserDelayAfterTriggerBurstCount));
