@@ -1,0 +1,82 @@
+﻿<rcp:RecipeDefinition
+    xmlns:rcp="clr-namespace:SimpleSuperbIN_472.Recipes;assembly=SimpleSuperbIN_472"
+    xmlns:step="clr-namespace:SimpleSuperbIN_472.Recipes.Steps;assembly=SimpleSuperbIN_472"
+    Name="AutoRun"
+    Version="1.0">
+
+	<!-- 1) Flow Start -->
+	<step:FlowStep Command="Start" WaitTimeMs="10"/>
+
+	<!-- 2) Laser 前置：等效 AddLaserShutdownTask（但以腳本形式） -->
+	<step:LaserStep ActionText="Energy"
+					Mode="SetEnergyLevel"
+					ValueStr="OFF"
+					WaitTimeMs="300"
+					Description="Start Setup, Laser OFF"/>
+	<step:LaserStep ActionText="PGConfig"
+					Mode="SetPGConfig"
+					ValueStr="532nm"
+					WaitTimeMs="300"
+					Description="Start Setup, Set PGConfig 532nm"/>
+	<step:LaserStep ActionText="Attenuator"
+					Mode="SetAttnValue532nm"
+					Value="0"
+					WaitTimeMs="300"
+					Description="Start Setup, Attn=0"/>
+
+	<!-- 3) Laser Run + Warmup -->
+	<step:LaserStep ActionText="Run"
+					Mode="RunStop"
+					ValueStr="Run"
+					WaitTimeMs="100"
+					Description="Laser Run"/>
+	<step:LaserStep ActionText="Wait"
+					Mode="Wait"
+					WaitTimeMs="5000"
+					Description="Warmup 5s"/>
+
+	<!-- 4) 設定 Burst/Attn/Mode（你可在外部調整） -->
+	<step:LaserStep ActionText="Burst"
+					Mode="SetBurstLength"
+					ValueStr="3"
+					WaitTimeMs="100"
+					Description="Set Burst Count=3"/>
+	<step:LaserStep ActionText="Attenuator"
+					Mode="SetAttnValue532nm"
+					Value="20"
+					WaitTimeMs="200"
+					Description="Set Attn=20"/>
+	<step:LaserStep ActionText="Burst"
+					Mode="SetBurstMode"
+					ValueStr="Continuous"
+					WaitTimeMs="100"
+					Description="Set BurstMode=Continuous"/>
+
+	<!-- 5) 你要的：可插入多段 MoveTo_Position_Axes -->
+	<step:MoveAxesStep X="10" Y="20" WaitUntilStop="True" ExtraDelayMs="200"/>
+	<step:MoveAxesStep X="12" Y="20" WaitUntilStop="True" ExtraDelayMs="0"/>
+	<step:DelayStep Milliseconds="300"/>
+
+	<!-- 6) Set Velocity（如果你要完全由程式計算 velX/velY，也可以不寫這段） -->
+	<!--step:SetVelocityStep VelX="200" VelY="200" WaitUntilStop="True" ExtraDelayMs="0"/-->
+	<step:MotionStep CommandText="Set_Velocity" X="200" Y="200" WaitUntilStop="True" ExtraDelayMs="0"/>
+	
+	<!-- 7) 跑 Path（從 RecipeManagerList 展點，點已含 LaserOffset，由你的 pathProvider 負責加） -->
+	<step:MovePathStep Source="RecipeManagerList"
+					   WaitUntilStop="True"
+					   MoveDelayMs="0"
+					   CornerAngleThresholdDeg="15"
+					   CornerExtraDelayMs="1000"/>
+
+	<!-- 8) 收尾 Laser OFF -->
+	<step:LaserStep ActionText="Energy"
+					Mode="SetEnergyLevel"
+					ValueStr="OFF"
+					WaitTimeMs="300"
+					Description="Finish, Laser OFF"/>
+
+	<!-- 9) Flow Stop / Reset -->
+	<step:FlowStep Command="Stop" WaitTimeMs="10"/>
+	<step:FlowStep Command="Reset" WaitTimeMs="10"/>
+
+</rcp:RecipeDefinition>

@@ -15,15 +15,6 @@ using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472.FlowControl
 {
-    public enum FlowControlTaskCommand
-    {
-        Start,
-        Stop,
-        Reset,
-        UpgradeProcess,
-        Unknown = 3
-    }
-
     public class TaskFlowControl
     {
         public TaskFlowControl(IMessenger messenger = null)
@@ -279,87 +270,6 @@ namespace SimpleSuperbIN_472.FlowControl
                 _Messenger?.Send(new TaskFlowControlMessage("FlowControl", fcSender.Action, msgData));
             }
         }
-    }
-
-    public class FlowTask : IDeviceTask
-    {
-        public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
-        public FlowControlTaskCommand Action { get; }
-        public DeviceTaskType TaskType => DeviceTaskType.FlowControl;
-        public string Description { get; private set; }
-        public double TakeTime { get; set; }
-        public int WaitTime { get; private set; } = 1000;
-
-        public FlowTask(FlowControlTaskCommand action, string description = "", int waitTime = 1000)
-        {
-            Action = action;
-            Description = description;
-            WaitTime = waitTime;
-        }
-
-        public async Task ExecuteAsync(CancellationToken token)
-        {
-            var sw = Stopwatch.StartNew();
-            bool isSuccess = false;
-            string message = "Done";
-            try
-            {
-                switch (Action)
-                {
-                    case FlowControlTaskCommand.Reset:
-                        Description = "Flow Control Reset Task";
-                        // 執行 Reset 任務的邏輯
-                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                        break;
-                    case FlowControlTaskCommand.Start:
-                        Description = "Flow Control Start Task";
-                        // 執行 Reset 任務的邏輯
-                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                        break;
-                    case FlowControlTaskCommand.Stop:
-                        Description = "Flow Control Stop Task";
-                        // 執行 Reset 任務的邏輯
-                        await Task.Delay(WaitTime, token); // 模擬任務執行時間
-                        break;
-                    default:
-                        message = $"Unknown action: {Action}";
-                        break;
-                }
-                isSuccess = true;
-            }
-            catch (OperationCanceledException)
-            {
-                message = "Canceled";
-                throw;
-            }
-            catch (Exception ex)
-            {
-                message = ex.Message;
-                throw;
-            }
-            finally
-            {
-                TakeTime = sw.Elapsed.TotalMilliseconds;
-                OnTaskCompleted(isSuccess, message);
-            }
-        }
-
-        protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)
-        {
-            TaskCompleted?.Invoke(this, new TaskCompletedEventArgs(isSuccess, errorMessage));
-        }
-    }
-
-    public class TaskFlowControlMessage : BaseDeviceTaskCommandMessage
-    {
-        public TaskFlowControlMessage(string sourceModule, FlowControlTaskCommand taskCommand, Dictionary<string, string> parameters = null) : base(sourceModule)
-        {
-            Instruction = taskCommand;
-            if (parameters != null) Parameters = parameters;
-        }
-        public FlowControlTaskCommand Instruction { get; }
-        public override string CommandType => "FlowControlTaskCommand";
-        public Dictionary<string, string> Parameters { get; set; } = new Dictionary<string, string>();
     }
 }
 

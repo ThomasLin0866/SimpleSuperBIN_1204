@@ -115,7 +115,11 @@
     <Compile Include="Enum\LaserControlEnum.cs" />
     <Compile Include="Event\IOMessage.cs" />
     <Compile Include="FlowControl\FlowControl.cs" />
-    <Compile Include="FlowControl\RecipeTaskFactory.cs" />
+    <Compile Include="FlowControl\FlowTask.cs" />
+    <Compile Include="FlowControl\FlowTaskControlMessage.cs" />
+    <Compile Include="Recipes\RecipeFactory.cs" />
+    <Compile Include="Recipes\RecipeManagerService.cs" />
+    <Compile Include="Recipes\Steps\FlowStep.cs" />
     <Compile Include="Framework\AlertTowerControl.cs" />
     <Compile Include="Framework\ButtonTemplateExtension.cs" />
     <Compile Include="Framework\FlatButtonExtension.cs" />
@@ -124,6 +128,8 @@
     <Compile Include="Framework\TextBoxTemplateBaseExtension.cs" />
     <Compile Include="Framework\ToggleSwitchControl.cs" />
     <Compile Include="Model\RecipeManager.cs" />
+    <Compile Include="Recipes\RecipeDefinition.cs" />
+    <Compile Include="Recipes\RecipeRuntimeContext.cs" />
     <Compile Include="ViewModel\CanvasPageModel.cs" />
     <Compile Include="ViewModel\ControlModel\AlertTowerControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\ClockControlModel.cs" />
@@ -176,6 +182,9 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <None Include="Recipes\AutoRun.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </None>
     <Page Include="Theme\Images.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

@@ -1,0 +1,351 @@
+﻿using ACS.SPiiPlusNET;
+using SimpleSuperbIN_472.FlowControl;
+using System;
+using System.Collections.Generic;
+using Win_ACSController_472.Model;
+using Win_LaserControl_DLL.Model;
+using Win_SuperBBase_DLL.DeviceTask;
+
+namespace SimpleSuperbIN_472.Recipes.Steps
+{
+    public sealed class FlowStep : RecipeStep
+    {
+        public FlowControlTaskCommand Command { get; set; }
+        public int WaitTimeMs { get; set; } = 10;
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            yield return new FlowTask(Command, $"Flow {Command}", TimeSpan.FromMilliseconds(WaitTimeMs));
+        }
+    }
+
+    public sealed class DelayStep : RecipeStep
+    {
+        public int Milliseconds { get; set; } = 1000;
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+            yield return new DelayTask(Milliseconds);
+        }
+    }
+
+    public sealed class MovePathStep : RecipeStep
+    {
+        public PathSource Source { get; set; } = PathSource.RecipeManagerList;
+
+        public bool WaitUntilStop { get; set; } = true;
+
+        public int MoveDelayMs { get; set; } = 0;
+
+        public double CornerAngleThresholdDeg { get; set; } = 15;
+
+        public int CornerExtraDelayMs { get; set; } = 1000;
+
+        public int ExtraDelayMsPerPoint { get; set; } = 0;
+
+        // 可選：描述
+        public string Description { get; set; } = "MovePath";
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+            if (ctx.PathProvider == null) yield break;
+
+            var pts = ctx.PathProvider(Source);
+            if (pts == null || pts.Count == 0) yield break;
+
+            for (int i = 0; i < pts.Count; i++)
+            {
+                if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+                var p = pts[i];
+
+                yield return new AcsMoveTask(
+                    ctx.Acs,
+                    ctx.AxisX, ctx.AxisY,
+                    MotionTaskCommand.MoveTo_Position_Axes,
+                    p.X, p.Y,
+                    WaitUntilStop,
+                    description: $"{Description} #{i} -> ({p.X:0.###},{p.Y:0.###})",
+                    pollTimeout: default,
+                    moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
+                    extraTimeout: TimeSpan.FromMilliseconds(MoveDelayMs + ExtraDelayMsPerPoint));
+            }
+        }
+    }
+
+    public sealed class MoveAxesStep : RecipeStep
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+
+        public bool WaitUntilStop { get; set; } = true;
+        public int MoveDelayMs { get; set; } = 0;
+        public int ExtraDelayMs { get; set; } = 0;
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            yield return new AcsMoveTask(
+                ctx.Acs,
+                ctx.AxisX, ctx.AxisY,
+                MotionTaskCommand.MoveTo_Position_Axes,
+                X, Y,
+                WaitUntilStop,
+                description: $"Move XY -> ({X:0.###},{Y:0.###})",
+                pollTimeout: default,
+                moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
+                extraTimeout: TimeSpan.FromMilliseconds(ExtraDelayMs));
+        }
+    }
+
+    public sealed class MotionStep : RecipeStep
+    {
+        // 1) 用字串，避免 XAML enum 解析失敗；不認得可 fallback
+        public string CommandText { get; set; }
+
+        // 2) 軸選擇：Axes / Single axis / Wait/Halt 都可以用 Axis + DependencyAxis
+        //    - Axes 模式（MoveTo_Position_Axes / Set_Velocity）通常用 X/Y
+        //    - Single 模式（MoveTo_Position）用 Axis
+        public string Axis { get; set; }              // e.g. "X","Y","Z","R","T1","T2"
+        public string DependencyAxis { get; set; }    // optional
+
+        // 3) 參數：對於 MoveTo_Position_Axes -> (X,Y)；對於 Set_Velocity -> (VelX,VelY)
+        public double X { get; set; }                 // 或 Position
+        public double Y { get; set; }                 // 或 DependencyPosition
+
+        // 4) 行為控制
+        public bool WaitUntilStop { get; set; }
+        public int MoveDelayMs { get; set; }          // 對應你以前 AddMoveToPositionTasks 的 moveDelay 概念
+        public int ExtraDelayMs { get; set; }         // 對應 AcsMoveTask extraTimeout
+
+        // 5) 可選：描述
+        public string Description { get; set; }
+
+        // 6) 可選：遇到 Unknown command 是否視為錯誤
+        public bool FailOnUnknown { get; set; }
+
+        public MotionStep()
+        {
+            CommandText = "";
+            Axis = "X";
+            DependencyAxis = "Y";
+            WaitUntilStop = true;
+            MoveDelayMs = 0;
+            ExtraDelayMs = 0;
+            Description = "";
+            FailOnUnknown = false;
+        }
+
+        public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
+        {
+            if (string.IsNullOrWhiteSpace(CommandText))
+                yield return "MotionStep.CommandText is required.";
+
+            // 只有某些命令需要軸
+            // MoveTo_Position / Halt / Wait_* 需要 Axis；Axes 類通常用 X/Y
+            // 這裡先不做太嚴格，避免限制你擴充；必要時再加規則
+        }
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx != null && ctx.IsAbortRequested != null && ctx.IsAbortRequested())
+                yield break;
+
+            var cmd = ParseMotionCommand(CommandText);
+            if (cmd == MotionTaskCommand.Unknown)
+            {
+                if (FailOnUnknown)
+                    throw new InvalidOperationException("Unknown MotionTaskCommand: " + CommandText);
+
+                // 不做任何事（直接忽略此 step）
+                yield break;
+            }
+
+            // 將 Axis 字串轉 ACS Axis enum
+            // 若 XAML 沒填 Axis/DependencyAxis，Axes 模式預設用 ctx.AxisX/ctx.AxisY
+            var ax = string.IsNullOrWhiteSpace(Axis) ? ACS.SPiiPlusNET.Axis.ACSC_NONE : ParseAxis(Axis, ctx);
+            var dep = string.IsNullOrWhiteSpace(DependencyAxis) ? ACS.SPiiPlusNET.Axis.ACSC_NONE : ParseAxis(DependencyAxis, ctx);
+
+            // 決定要用哪個 constructor 參數組合：
+            // AcsMoveTask(acs, axis, depAxis, action, position, depPosition, waitUntilAxisStop, description, pollTimeout, moveTimeout, extraTimeout)
+            // 你 ACSTask.cs 的建構子就是這個形狀。[1](blob:https://www.microsoft365.com/dae43f4f-272b-4bd8-837d-269f3e178c7d)
+            string desc = string.IsNullOrWhiteSpace(Description)
+                ? ("Motion " + cmd.ToString())
+                : Description;
+
+            // moveTimeout：你原本大多用預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
+            TimeSpan moveTimeout = TimeSpan.FromSeconds(ctx.DefaultTimeoutSec);
+            TimeSpan extraTimeout = TimeSpan.FromMilliseconds(ExtraDelayMs);
+
+            // 注意：AcsMoveTask 裡本身會做 WaitAxesSettled/Stop 的處理。[1](blob:https://www.microsoft365.com/dae43f4f-272b-4bd8-837d-269f3e178c7d)
+            switch (cmd)
+            {
+                case MotionTaskCommand.MoveTo_Position_Axes:
+                case MotionTaskCommand.Set_Velocity:
+                    {
+                        // Axes 模式：若 XAML 沒指定 Axis/DependencyAxis，就用 ctx.AxisX/ctx.AxisY
+                        var ax2 = (ax == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisX : ax;
+                        var dep2 = (dep == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisY : dep;
+
+                        yield return new AcsMoveTask(
+                            ctx.Acs,
+                            ax2, dep2,
+                            cmd,
+                            X, Y,
+                            WaitUntilStop,
+                            desc,
+                            default(TimeSpan),
+                            moveTimeout,
+                            extraTimeout
+                        );
+                        yield break;
+                    }
+
+                case MotionTaskCommand.MoveTo_Position:
+                    {
+                        // Single axis：用 Axis 當主軸，Position 用 X
+                        var ax1 = (ax == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisX : ax;
+
+                        yield return new AcsMoveTask(
+                            ctx.Acs,
+                            ax1, ACS.SPiiPlusNET.Axis.ACSC_NONE,
+                            cmd,
+                            X, 0.0,
+                            WaitUntilStop,
+                            desc,
+                            default(TimeSpan),
+                            moveTimeout,
+                            extraTimeout
+                        );
+                        yield break;
+                    }
+
+                case MotionTaskCommand.Wait_Until_Stop:
+                case MotionTaskCommand.Wait_Until_Position:
+                case MotionTaskCommand.Wait_Until_Settled:
+                case MotionTaskCommand.Halt:
+                    {
+                        // Wait/Halt：可以等單軸或雙軸，看你 Axis/DependencyAxis 有沒有填
+                        // 若都沒填，就用 ctx.AxisX/ctx.AxisY 當預設雙軸
+                        Axis axW = (ax == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisX : ax;
+                        Axis depW = (dep == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisY : dep;
+
+                        yield return new AcsMoveTask(
+                            ctx.Acs,
+                            axW, depW,
+                            cmd,
+                            0.0, 0.0,
+                            WaitUntilStop,
+                            desc,
+                            default(TimeSpan),
+                            moveTimeout,
+                            extraTimeout
+                        );
+                        yield break;
+                    }
+
+                default:
+                    // 如果 MotionTaskCommand 之後新增更多命令，先忽略/或當 Unknown
+                    yield break;
+            }
+        }
+
+        private static MotionTaskCommand ParseMotionCommand(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s))
+                return MotionTaskCommand.Unknown;
+
+            MotionTaskCommand cmd;
+            if (System.Enum.TryParse(s, true, out cmd))
+                return cmd;
+
+            return MotionTaskCommand.Unknown;
+        }
+
+        private static Axis ParseAxis(string axisName, RecipeRuntimeContext ctx)
+        {
+            if (string.IsNullOrWhiteSpace(axisName))
+                return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+
+            switch (axisName.Trim().ToUpperInvariant())
+            {
+                case "X": return ctx.AxisX; // 指定 AxisX = AXIS_0
+                case "Y": return ctx.AxisY; // 指定 AxisY = AXIS_1
+                case "Z": return ACS.SPiiPlusNET.Axis.ACSC_AXIS_2;
+                case "R": return ACS.SPiiPlusNET.Axis.ACSC_AXIS_3;
+                case "T1": return ACS.SPiiPlusNET.Axis.ACSC_AXIS_4;
+                case "T2": return ACS.SPiiPlusNET.Axis.ACSC_AXIS_5;
+                default: return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+            }
+        }
+    }
+
+    public sealed class LaserStep : RecipeStep
+    {
+        public string ActionText { get; set; }
+        public string Mode { get; set; }
+        public string ValueStr { get; set; }
+        public double Value { get; set; }
+        public int WaitTimeMs { get; set; }
+        public string Description { get; set; }
+        public bool FailOnUnknown { get; set; } = false;
+
+        public LaserStep()
+        {
+            ActionText = "Unknown";
+            Mode = "";
+            ValueStr = "";
+            Value = 0;
+            WaitTimeMs = 100;
+            Description = "";
+        }
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx != null && ctx.IsAbortRequested != null && ctx.IsAbortRequested())
+                yield break;
+
+            var action = ParseLaserCommand(ActionText);
+
+            if (action == LaserTaskCommand.Unknown && FailOnUnknown)
+                yield return new DelayTask(0);
+
+            // LaserTask 本身支援 Unknown，遇到 Unknown 會走 default message = "Unknown action: ..."
+            yield return new LaserTask(
+                ctx.Laser,
+                action,
+                Mode,
+                ValueStr,
+                Value,
+                string.IsNullOrEmpty(Description) ? ("Laser " + action) : Description,
+                WaitTimeMs);
+        }
+
+        private static LaserTaskCommand ParseLaserCommand(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s))
+                return LaserTaskCommand.Unknown; // enum 內有 Unknown
+
+            // 允許更彈性：Run / RUN / run
+            LaserTaskCommand cmd;
+            if (System.Enum.TryParse<LaserTaskCommand>(s, true, out cmd))
+                return cmd;
+
+
+            // 也允許你用一些 alias（如果你想加更多可在這裡擴）
+            switch (s.Trim().ToUpperInvariant())
+            {
+                case "PG":
+                case "PGCONFIG":
+                    return LaserTaskCommand.PGConfig;
+                case "ATTN":
+                case "ATTENUATOR":
+                    return LaserTaskCommand.Attenuator;
+                default:
+                    return LaserTaskCommand.Unknown;
+            }
+        }
+    }
+}

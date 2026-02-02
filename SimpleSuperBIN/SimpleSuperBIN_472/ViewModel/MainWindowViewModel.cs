@@ -860,14 +860,49 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 MotionDashboardViewModel.SetAxisDataAsDefault();
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
-                //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, velX, velY, false, "", TimeSpan.FromMilliseconds(0)));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 DXFVM.IsUseSpotLight = true;
 
                 #endregion
 
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "連續流程", "FlowControl", "添加相關任務"));
+                Func<Recipes.PathSource, IList<Recipes.XY>> pathProvider = (src) =>
+                {
+                    var pts = new List<Recipes.XY>();
+                    if (src == Recipes.PathSource.RecipeManagerList)
+                    {
+                        foreach (var cell in RecipeManagerList)
+                            foreach (var seg in cell.RecipeDxfPathInfos)
+                                foreach (var v in seg.Vertices)
+                                {
+                                    double x = v.X + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_x : 0);
+                                    double y = v.Y + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_y : 0);
+                                    pts.Add(new Recipes.XY(x, y));
+                                }
+                    }
+                    return pts;
+                };
+
+                // 4) 建立 runtime context
+                var ctx = new Recipes.RecipeRuntimeContext();
+                ctx.Acs = _AcsControllerService;
+                ctx.Laser = LaserControlVM.CurrentLaser;
+                ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+                ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+                ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
+                ctx.PathProvider = pathProvider;
+
+                // 5) Load XAML + Validate + Compile + Enqueue
+                var recipeFactory = new Recipes.RecipeFactory();
+                var xamlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "Recipes", "AutoRun.xaml");
+                var recipe = recipeFactory.LoadFromXaml(xamlPath);
+
+                var errors = recipeFactory.Validate(recipe, ctx);
+                if (errors != null && errors.Count > 0)
+                    throw new Exception(string.Join("\r\n", errors));
+
+                foreach (var task in recipeFactory.Compile(recipe, ctx))
+                    _FlowControl.AddTask(task);
+
 
                 if (isUseLaser)
                 {
@@ -988,150 +1023,13 @@ namespace SimpleSuperbIN_472.ViewModel
                     0.0, 0.0,
                     true, "", default, TimeSpan.FromMilliseconds(delayValue), default));
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
             }, _ => !IsBusy);
 
             FlowControlAutoRunCommand = new RelayCommand(_ =>
             {
-                _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
-
-                #region Set Parameters
-
-                _FlowControlAbort = false;
-                _FlowControlRunningAbort = false;
-                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
-                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
-                StatusAlertWindowVM.ButtonType = 1;
-                if (RecipeManagerList.Count <= 0)
-                {
-                    StatusAlertWindowVM.ButtonType = 0;
-                    StatusAlertWindowVM.AlertMessage = $"製程未選取，請選擇製程";
-                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
-                    alertWindow.Owner = Application.Current.MainWindow; ;
-                    alertWindow.ShowDialog();
-                    return;
-                }
-                FlowControlHistory.Clear();
-
-                var laserService = LaserControlVM.CurrentLaser;
-                var laserSetting = SelectedLaserSettingItem?.Clone();
-                var delayValue = RecipeManagePageVM.RP_Delay_Value;
-                var isUseLaser = RecipeManagePageVM.IsUseLaser;
-                var burstCount = laserSetting.LaserBurstCount;
-                var laserDelayAfterTrigger = 1.0 * 1000 / laserSetting.LaserRepetitionRate;
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", $"Parameter", $"Burst單發間隔 : {laserDelayAfterTrigger}"));
-                var laserDelayAfterTriggerBurstCount = (burstCount + 1) * 1000 / laserSetting.LaserRepetitionRate;// + 50;
-                if (burstCount > 1)
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Parameter", $"Burst {burstCount} 發間隔: {laserDelayAfterTriggerBurstCount}"));
-                var isUseMotion = true;
-                var isUseBeamView = false;
-                var isUseEnergyMax = false;
-                var motionPositionsSnapshot = MotionPositionsDatas.Select(x => x.Clone()).ToList();
-                var motion_T1_Position_P1 = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P1")?.Position_t1 ?? 0.0;
-                var motion_T1_Position_P0 = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0;
-                var motion_XY_LaserOffset = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
-                var currentVelX = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisX).Velocity;
-                var currentVelY = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisY).Velocity;
-                double velX = Math.Abs(RecipeManagePageVM.RP_PitchX_Value) / laserDelayAfterTriggerBurstCount * 1000;
-                double velY = Math.Abs(RecipeManagePageVM.RP_PitchY_Value) / laserDelayAfterTriggerBurstCount * 1000;
-
-                #endregion
-
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Device", "確認設備連線狀態"));
-
-                #region Check Device Status
-
-                if (!CheckDeviceConnections(isUseMotion, isUseLaser, isUseBeamView, isUseEnergyMax, out string errorMsg))
-                {
-                    StatusAlertWindowVM.AlertMessage = $"{errorMsg}，請確認設備狀態或按下OK繼續";
-                    var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
-                    alertWindow.Owner = Application.Current.MainWindow; ;
-                    alertWindow.ShowDialog();
-                    if (!StatusAlertWindowVM.IsOKPressed)
-                    {
-                        return;
-                    }
-                }
-                MotionDashboardViewModel.SetAxisDataAsDefault();
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
-                //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Set_Velocity, velX, velY));
-                MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
-                DXFVM.IsUseSpotLight = true;
-
-                //double pulseWidthMs = 0.5;
-                //string xArrayVar = "PEG_ARRAY_X";
-                //var xPoints = RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Select(v => v.X + motion_XY_LaserOffset.Position_x).ToArray();
-                //_AcsControllerService.WritePegXPoints(xPoints, xArrayVar);
-                //_AcsControllerService.StartPeg(AxisX);
-
-                #endregion
-
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "FlowControl", "添加相關任務"));
-
-                if (isUseLaser) 
-                {
-                    AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
-                }
-                if (Math.Abs(MotionDashboardViewModel.StagePosT1Value) >= 0.1)
-                    _FlowControl.AddTask(new AcsMoveTask(
-                        _AcsControllerService,
-                        AxisT1, ACS.SPiiPlusNET.Axis.ACSC_NONE,
-                        MotionTaskCommand.MoveTo_Position,
-                        motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0, 0.0,
-                        true, "", default, TimeSpan.FromMilliseconds(delayValue), default));
-
-                if (isUseLaser)
-                {
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstLength", burstCount.ToString("0"), 0, $"Change Burst Count", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{laserSetting.Name}", laserSetting.Name, laserSetting.AttnValue, $"Set AttnValue to {laserSetting.AttnValue}", 100));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Burst", 0, $"Change trigger mode to Burst", 1000));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Burst, "SetBurstMode", "Trigger", 0, $"Change trigger mode to Trigger", 1000));
-                    _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
-                }
-                AddMoveToPositionTasks(
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y, 
-                    true, delayValue, delayValue);
-                foreach (var cell in RecipeManagerList)
-                {
-                    if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                    foreach (var segment in cell.RecipeDxfPathInfos)
-                    {
-                        if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                        foreach (var vertex in segment.Vertices)
-                        {
-                            if (_FlowControlAbort || _FlowControlRunningAbort) break;
-                            AddMoveToPositionTasks(
-                                vertex.X + motion_XY_LaserOffset.Position_x, 
-                                vertex.Y + motion_XY_LaserOffset.Position_y, 
-                                true, delayValue, (int)laserDelayAfterTrigger);
-                            if (isUseLaser)
-                            {
-                                _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Fire, "SetBurstMode", "Trigger", 0, $"Soft Trigger {burstCount} Take {laserDelayAfterTriggerBurstCount} ms", (int)laserDelayAfterTriggerBurstCount));
-                            }
-                        }
-                    }
-                }
-                AddMoveToPositionTasks(
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].X + motion_XY_LaserOffset.Position_x,
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].Y + motion_XY_LaserOffset.Position_y, 
-                    true, delayValue, delayValue);
-                _FlowControl.AddTask(new AcsMoveTask(
-                    _AcsControllerService,
-                    AxisX, AxisY,
-                    MotionTaskCommand.Wait_Until_Position,
-                    0.0, 0.0,
-                    true, "", default, TimeSpan.FromMilliseconds(delayValue), default));
-
-                if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
+                FlowControl_Insert_AutoRun();
             }, _ => !IsBusy);
 
             LaserMeasurementAutoCommand = new RelayCommand(_ =>
@@ -1179,7 +1077,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 MotionDashboardViewModel.SetAxisDataAsDefault();
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", TimeSpan.FromMilliseconds(10)));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 PFCDataSeries.Clear();
 
@@ -1220,8 +1118,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     _FlowControl.AddTask(new EnergyMaxTask(EnergyMaxControlVM.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", delayValue));
                 }
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
             }, _ => !_IsBusy);
 
             LaserContinueTriggerCommand = new RelayCommand(_ =>
@@ -1269,7 +1167,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                     }
                     MotionDashboardViewModel.SetAxisDataAsDefault();
-                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
+                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", TimeSpan.FromMilliseconds(10)));
                     MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                     PFCDataSeries.Clear();
 
@@ -1296,8 +1194,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 1000));
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Adjustment", 0, "Measurement Energy Maximum", delayValue));
                     }
-                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
-                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
+                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
+                    _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
                 }
             }, _ => !_IsBusy);
 
@@ -1343,7 +1241,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 MotionDashboardViewModel.SetAxisDataAsDefault();
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", TimeSpan.FromMilliseconds(10)));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
                 PFCDataSeries.Clear();
 
@@ -1384,8 +1282,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 #endregion
 
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", 10));
-                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", 10));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
+                _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
             }, _ => !_IsBusy);
 
             SaveLogFileCommand = new RelayCommand(_ =>
@@ -5736,9 +5634,127 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #endregion
 
+        #region Command Flow
+
+        public void FlowControl_Insert_AutoRun()
+        {
+            _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
+
+            #region Set Parameters
+
+            _FlowControlAbort = false;
+            _FlowControlRunningAbort = false;
+            if (RecipeManagerList.Count <= 0)
+            {
+                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                StatusAlertWindowVM.ButtonType = 0;
+                StatusAlertWindowVM.AlertMessage = $"製程未選取，請選擇製程";
+                var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                alertWindow.Owner = Application.Current.MainWindow; ;
+                alertWindow.ShowDialog();
+                return;
+            }
+
+            var laserService = LaserControlVM.CurrentLaser;
+            var laserSetting = SelectedLaserSettingItem?.Clone();
+            var delayValue = RecipeManagePageVM.RP_Delay_Value;
+            var isUseLaser = RecipeManagePageVM.IsUseLaser;
+            var burstCount = laserSetting.LaserBurstCount;
+            var laserDelayAfterTrigger = 1.0 * 1000 / laserSetting.LaserRepetitionRate;
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", $"Parameter", $"Burst單發間隔 : {laserDelayAfterTrigger}"));
+            var laserDelayAfterTriggerBurstCount = (burstCount + 1) * 1000 / laserSetting.LaserRepetitionRate;// + 50;
+            if (burstCount > 1)
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Parameter", $"Burst {burstCount} 發間隔: {laserDelayAfterTriggerBurstCount}"));
+            var isUseMotion = true;
+            var isUseBeamView = false;
+            var isUseEnergyMax = false;
+            var motionPositionsSnapshot = MotionPositionsDatas.Select(x => x.Clone()).ToList();
+            var motion_T1_Position_P1 = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P1")?.Position_t1 ?? 0.0;
+            var motion_T1_Position_P0 = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0;
+            var motion_XY_LaserOffset = motionPositionsSnapshot.FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+            var currentVelX = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisX).Velocity;
+            var currentVelY = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisY).Velocity;
+            double velX = Math.Abs(RecipeManagePageVM.RP_PitchX_Value) / laserDelayAfterTriggerBurstCount * 1000;
+            double velY = Math.Abs(RecipeManagePageVM.RP_PitchY_Value) / laserDelayAfterTriggerBurstCount * 1000;
+
+            #endregion
+
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "自動流程", "Device", "確認設備連線狀態"));
+
+            #region Check Device Status
+
+            if (!CheckDeviceConnections(isUseMotion, isUseLaser, isUseBeamView, isUseEnergyMax, out string errorMsg))
+            {
+                StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+                StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+                StatusAlertWindowVM.ButtonType = 1;
+                StatusAlertWindowVM.AlertMessage = $"{errorMsg}，請確認設備狀態或按下OK繼續";
+                var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                alertWindow.Owner = Application.Current.MainWindow; ;
+                alertWindow.ShowDialog();
+                if (!StatusAlertWindowVM.IsOKPressed)
+                {
+                    return;
+                }
+            }
+            MotionDashboardViewModel.SetAxisDataAsDefault();
+            MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
+            DXFVM.IsUseSpotLight = true;
+
+            #endregion
+
+            // 清空 FlowControl 任務 ---
+            FlowControlHistory.Clear();
+
+            Func<Recipes.PathSource, IList<Recipes.XY>> pathProvider = (src) =>
+            {
+                var pts = new List<Recipes.XY>();
+                if (src == Recipes.PathSource.RecipeManagerList)
+                {
+                    foreach (var cell in RecipeManagerList)
+                        foreach (var seg in cell.RecipeDxfPathInfos)
+                            foreach (var v in seg.Vertices)
+                            {
+                                double x = v.X + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_x : 0);
+                                double y = v.Y + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_y : 0);
+                                pts.Add(new Recipes.XY(x, y));
+                            }
+                }
+                return pts;
+            };
+
+            // 建立 runtime context
+            var ctx = new Recipes.RecipeRuntimeContext();
+            ctx.Acs = _AcsControllerService;
+            ctx.Laser = LaserControlVM.CurrentLaser;
+            ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+            ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+            ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
+            ctx.PathProvider = pathProvider;
+
+            // Load XAML + Validate + Compile + Enqueue
+            var recipeFactory = new Recipes.RecipeFactory();
+            var xamlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "Recipes", "AutoRun.xaml");
+            var recipe = recipeFactory.LoadFromXaml(xamlPath);
+
+            var errors = recipeFactory.Validate(recipe, ctx);
+            if (errors != null && errors.Count > 0)
+                throw new Exception(string.Join("\r\n", errors));
+
+            foreach (var task in recipeFactory.Compile(recipe, ctx))
+                _FlowControl.AddTask(task);
+        }
+
+        #endregion
+
+        #region Math
+
         public static int Clamp(int value, int min, int max)
         {
             return value < min ? min : (value > max ? max : value);
         }
+
+        #endregion
     }
 }
