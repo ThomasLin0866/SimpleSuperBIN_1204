@@ -35,6 +35,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
         public bool WaitUntilStop { get; set; } = true;
 
+        public int PreMoveDelayMs { get; set; } = 0;
+
         public int MoveDelayMs { get; set; } = 0;
 
         public double CornerAngleThresholdDeg { get; set; } = 15;
@@ -45,6 +47,10 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
         // 可選：描述
         public string Description { get; set; } = "MovePath";
+
+        public bool TriggerAfterEachPoint { get; set; } = false;
+        public int TriggerWaitMs { get; set; } = 0;
+        public string TriggerDescription { get; set; } = "Trigger";
 
         public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
         {
@@ -69,7 +75,18 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                     description: $"{Description} #{i} -> ({p.X:0.###},{p.Y:0.###})",
                     pollTimeout: default,
                     moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
-                    extraTimeout: TimeSpan.FromMilliseconds(MoveDelayMs + ExtraDelayMsPerPoint));
+                    extraTimeout: TimeSpan.FromMilliseconds(MoveDelayMs + ExtraDelayMsPerPoint),
+                    preMoveTimeout: TimeSpan.FromMilliseconds(PreMoveDelayMs));
+
+                if (TriggerAfterEachPoint)
+                {
+                    yield return new LaserTask(
+                        ctx.Laser,
+                        LaserTaskCommand.Fire,
+                        "", "", 0,
+                        TriggerDescription,
+                        TriggerWaitMs);
+                }
             }
         }
     }
@@ -80,6 +97,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         public double Y { get; set; }
 
         public bool WaitUntilStop { get; set; } = true;
+        public int PreMoveDelayMs { get; set; } = 0;
         public int MoveDelayMs { get; set; } = 0;
         public int ExtraDelayMs { get; set; } = 0;
 
@@ -96,7 +114,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 description: $"Move XY -> ({X:0.###},{Y:0.###})",
                 pollTimeout: default,
                 moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
-                extraTimeout: TimeSpan.FromMilliseconds(ExtraDelayMs));
+                extraTimeout: TimeSpan.FromMilliseconds(ExtraDelayMs),
+                preMoveTimeout: TimeSpan.FromMilliseconds(PreMoveDelayMs));
         }
     }
 
@@ -117,6 +136,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
         // 4) 行為控制
         public bool WaitUntilStop { get; set; }
+        public int PreMoveDelayMs { get; set; }        // 可選：對應 AcsMoveTask preMoveTimeout
         public int MoveDelayMs { get; set; }          // 對應你以前 AddMoveToPositionTasks 的 moveDelay 概念
         public int ExtraDelayMs { get; set; }         // 對應 AcsMoveTask extraTimeout
 
@@ -132,6 +152,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
             Axis = "X";
             DependencyAxis = "Y";
             WaitUntilStop = true;
+            PreMoveDelayMs = 0;
             MoveDelayMs = 0;
             ExtraDelayMs = 0;
             Description = "";
@@ -176,6 +197,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 : Description;
 
             // moveTimeout：你原本大多用預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
+            TimeSpan preMoveTimeout = TimeSpan.FromMilliseconds(PreMoveDelayMs);
             TimeSpan moveTimeout = TimeSpan.FromSeconds(ctx.DefaultTimeoutSec);
             TimeSpan extraTimeout = TimeSpan.FromMilliseconds(ExtraDelayMs);
 
@@ -198,7 +220,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                             desc,
                             default(TimeSpan),
                             moveTimeout,
-                            extraTimeout
+                            extraTimeout,
+                            preMoveTimeout
                         );
                         yield break;
                     }
@@ -217,7 +240,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                             desc,
                             default(TimeSpan),
                             moveTimeout,
-                            extraTimeout
+                            extraTimeout,
+                            preMoveTimeout
                         );
                         yield break;
                     }
@@ -241,7 +265,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                             desc,
                             default(TimeSpan),
                             moveTimeout,
-                            extraTimeout
+                            extraTimeout,
+                            preMoveTimeout
                         );
                         yield break;
                     }

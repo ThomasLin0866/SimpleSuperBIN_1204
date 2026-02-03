@@ -1,0 +1,254 @@
+﻿<Window x:Class="SimpleSuperbIN_472.View.RecipeEditorView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:SimpleSuperbIN_472.View"
+        xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+        xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:od="clr-namespace:System.Windows.Data;assembly=PresentationFramework"
+        xmlns:recipes="clr-namespace:SimpleSuperbIN_472.Recipes"
+        xmlns:step="clr-namespace:SimpleSuperbIN_472.Recipes.Steps"
+        mc:Ignorable="d"
+        Title="RecipeEditorView" Height="450" Width="800"
+        Background="{StaticResource BrushBlue-2}">
+    <Window.Resources>
+        <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image x:Name="PART_Image" Grid.Column="0" Stretch="Uniform" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Source="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <TextBlock x:Name="PART_Text" Grid.Column="1"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=Button}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ImageOnlyButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource ImageTextButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource ImageOnlyButtonStyle}">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        
+        <!--<ObjectDataProvider x:Key="FlowCmdValues"
+                            MethodName="GetValues"
+                            ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="SimpleSuperbIN_472+FlowControl+FlowControlTaskCommand"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+
+        <ObjectDataProvider x:Key="PathSourceValues"
+                            MethodName="GetValues"
+                            ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="SimpleSuperbIN_472.Recipes.PathSource"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>-->
+        
+        <DataTemplate DataType="{x:Type step:LaserStep}">
+            <StackPanel>
+                <TextBlock Text="Laser Step" FontWeight="Bold"/>
+                <TextBox Text="{Binding ActionText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Mode, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding ValueStr, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding WaitTimeMs, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type step:MoveAxesStep}">
+            <StackPanel>
+                <TextBlock Text="Move Axes Step" FontWeight="Bold"/>
+                <TextBox Text="{Binding X, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding WaitUntilStop, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding ExtraDelayMs, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type step:DelayStep}">
+            <StackPanel>
+                <TextBlock Text="Delay Step" FontWeight="Bold"/>
+                <TextBox Text="{Binding Milliseconds, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type step:MotionStep}">
+            <StackPanel>
+                <TextBlock Text="Motion Step" FontWeight="Bold"/>
+                <TextBox Text="{Binding CommandText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding X, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding WaitUntilStop, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding ExtraDelayMs, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type step:FlowStep}">
+            <StackPanel>
+                <TextBlock Text="Flow Step" FontWeight="Bold"/>
+                <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding WaitTimeMs, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Row="0" Grid.Column="2" HorizontalAlignment="Left">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Button Command="{Binding LoadCommand}" Content="Load" Grid.Column="0" Grid.Row="0" Margin="2" Width="100"/>
+            <Button Command="{Binding ValidateCommand}" Content="Validate" Grid.Column="1" Grid.Row="0" Margin="2" Width="100"/>
+            <Button Command="{Binding ApplyCommand}" Content="Apply" Grid.Column="2" Grid.Row="0" Margin="2" Width="100"/>
+            <Button Command="{Binding SaveCommand}" Content="Save" Grid.Column="3" Grid.Row="0" Margin="2" Width="100"/>
+            <Button Command="{Binding SaveAsCommand}" Content="Save As" Grid.Column="4" Grid.Row="0" Margin="2" Width="100"/>
+            <TextBlock Text="{Binding StatusMessage}" Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="1" Margin="2"/>
+            <TextBox Text="{Binding XamlText, UpdateSourceTrigger=PropertyChanged}"
+                     Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="2"
+                     AcceptsReturn="True" AcceptsTab="True"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas"
+                     TextWrapping="NoWrap"
+                     Margin="2"/>
+            <DockPanel Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="3">
+                <TextBlock DockPanel.Dock="Top" Text="Diagnostics" FontWeight="Bold" Margin="2"/>
+                <TextBox Text="{Binding ErrorText}" IsReadOnly="True" Margin="2"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         TextWrapping="Wrap"/>
+                <CheckBox DockPanel.Dock="Bottom" Content="IsValid" IsChecked="{Binding IsValid}" IsEnabled="False" Margin="2"/>
+            </DockPanel>
+
+        </Grid>
+        <Grid Grid.Row="1" Grid.Column="0">
+            <ListBox ItemsSource="{Binding RecipeSteps}"
+                 SelectedItem="{Binding SelectedRecipeStep, Mode=TwoWay}"
+                 HorizontalAlignment="Stretch"
+                 VerticalAlignment="Stretch"
+                 Margin="4"/>
+        </Grid>
+        <Border Grid.Row="1" Grid.Column="0" Background="Transparent">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="8">
+                    <TextBlock Text="Steps" FontWeight="Bold" DockPanel.Dock="Left"/>
+                    <TextBlock Text="{Binding IsDirty, StringFormat=Dirty: {0}}" DockPanel.Dock="Right"/>
+                </DockPanel>
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Steps}"
+                         SelectedItem="{Binding SelectedStep, Mode=TwoWay}"
+                         Margin="8"/>
+            </Grid>
+        </Border>
+        <Border Grid.Row="1" Grid.Column="2" Margin="8" BorderBrush="#444" BorderThickness="1" CornerRadius="4">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Margin="8" FontWeight="Bold" Text="Step Editor"/>
+                <ContentControl Grid.Row="1" Content="{Binding SelectedStep}" Margin="8"/>
+            </Grid>
+
+
+        </Border>
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="4" HorizontalAlignment="Stretch"/>
+        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Margin="8"
+                   Foreground="{StaticResource BrushWhite}"
+                   Text="Tip: 修改任一欄位會標記 Dirty。Save/Save As 會寫出 XAML 腳本檔。"/>
+    </Grid>
+</Window>

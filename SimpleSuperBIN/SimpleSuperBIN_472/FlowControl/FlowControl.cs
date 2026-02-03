@@ -91,8 +91,7 @@ namespace SimpleSuperbIN_472.FlowControl
                         case DeviceTaskType.Laser:
                             if (task is LaserTask lcTask)
                             {
-                                if (lcTask.Action == LaserTaskCommand.Attenuator)
-                                    lcTask.TaskCompleted += OnTaskCompleted;
+                                lcTask.TaskCompleted += OnTaskCompleted;
                             }
                             break;
                         // 其他類型...

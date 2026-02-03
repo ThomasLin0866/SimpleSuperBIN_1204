@@ -1,11 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xaml;
+using System.Xml;
 using Win_SuperBBase_DLL.DeviceTask;
 
 namespace SimpleSuperbIN_472.Recipes
 {
-    public class RecipeFactory
+    public partial class RecipeFactory
     {
         public RecipeDefinition LoadFromXaml(string filePath)
         {
@@ -22,6 +24,28 @@ namespace SimpleSuperbIN_472.Recipes
                         throw new InvalidDataException("Invalid recipe root. Expect RecipeDefinition.");
                     return recipe;
                 }
+            }
+        }
+
+        public RecipeDefinition LoadFromXamlText(string xamlText)
+        {
+            if (string.IsNullOrWhiteSpace(xamlText))
+                throw new ArgumentException("XAML text is empty.", nameof(xamlText));
+
+            var settings = new XamlXmlReaderSettings
+            {
+                LocalAssembly = typeof(RecipeDefinition).Assembly
+            };
+
+            using (var sr = new StringReader(xamlText))
+            using (var xr = XmlReader.Create(sr, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit }))
+            using (var reader = new XamlXmlReader(xr, settings))
+            {
+                var obj = XamlServices.Load(reader);
+                var recipe = obj as RecipeDefinition;
+                if (recipe == null)
+                    throw new InvalidDataException("Invalid recipe root. Expect RecipeDefinition.");
+                return recipe;
             }
         }
 
@@ -51,6 +75,36 @@ namespace SimpleSuperbIN_472.Recipes
 
                 foreach (var task in step.BuildTasks(ctx))
                     yield return task;
+            }
+        }
+
+        public bool TryLoadFromXamlText(string xamlText,
+                                       out RecipeDefinition recipe,
+                                       out string error,
+                                       out int lineNumber,
+                                       out int linePosition)
+        {
+            recipe = null;
+            error = null;
+            lineNumber = 0;
+            linePosition = 0;
+
+            try
+            {
+                recipe = LoadFromXamlText(xamlText);
+                return true;
+            }
+            catch (XamlParseException xpe)
+            {
+                error = xpe.Message;
+                lineNumber = xpe.LineNumber;
+                linePosition = xpe.LinePosition;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
             }
         }
     }

@@ -138,6 +138,7 @@
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
+    <Compile Include="ViewModel\RecipeEditorViewModel.cs" />
     <Compile Include="ViewModel\RecipeManagePageModel.cs" />
     <Compile Include="ViewModel\StatusAlertWindowViewModel.cs" />
     <Compile Include="View\ErrorCodeAlertWindow.xaml.cs">
@@ -154,6 +155,9 @@
     </Compile>
     <Compile Include="View\Pages\RecipeManagePage.xaml.cs">
       <DependentUpon>RecipeManagePage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="View\RecipeEditorView.xaml.cs">
+      <DependentUpon>RecipeEditorView.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\StatusAlertWindow.xaml.cs">
       <DependentUpon>StatusAlertWindow.xaml</DependentUpon>
@@ -210,6 +214,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="View\Pages\RecipeManagePage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="View\RecipeEditorView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
