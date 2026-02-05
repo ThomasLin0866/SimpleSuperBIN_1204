@@ -70,7 +70,10 @@
 					   CornerExtraDelayMs="1000"
 					   TriggerAfterEachPoint="True"
 					   TriggerWaitMs="10"
-					   TriggerDescription="Fire per point"/>
+					   TriggerDescription="Fire per point"
+					   ApplyPointAttenuator="True"
+					   AttenuatorMode="SetAttnValue532nm"
+					   AttenuatorWaitMs="0"/>
 
 	<!-- 8) 收尾 Laser OFF -->
 	<step:LaserStep ActionText="Energy"

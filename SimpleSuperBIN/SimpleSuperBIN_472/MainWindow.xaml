@@ -1068,7 +1068,7 @@
                                                                             <ColumnDefinition Width="60"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBlock Text="Current Energy (mJ) : " Grid.Column="0" HorizontalAlignment="Right" Margin="4"/>
-                                                                        <TextBox Text="{Binding LaserCurrentEnergy,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4"/>
+                                                                        <TextBox Text="{Binding LaserCurrentEnergy,FallbackValue=1}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="4" Cursor="Hand"/>
                                                                     </Grid>
                                                                     <Grid Grid.Row="1" Margin="4">
                                                                         <Grid.ColumnDefinitions>

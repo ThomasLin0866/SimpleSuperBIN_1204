@@ -52,6 +52,18 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         public int TriggerWaitMs { get; set; } = 0;
         public string TriggerDescription { get; set; } = "Trigger";
 
+        public bool ApplyPointAttenuator { get; set; } = true;
+
+        // 與現有 LaserTask 寫入模式一致：Attenuator case 用 WriteAsync(Mode, token, Value.ToString())
+        public string AttenuatorMode { get; set; } = "SetAttnValue532nm";
+
+        // 預設不等待 => 0ms
+        public int AttenuatorWaitMs { get; set; } = 0;
+
+        // 範圍限制（0~100）
+        public double AttenuatorMin { get; set; } = 0.0;
+        public double AttenuatorMax { get; set; } = 100.0;
+
         public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
         {
             if (ctx.IsAbortRequested?.Invoke() == true) yield break;
@@ -60,12 +72,44 @@ namespace SimpleSuperbIN_472.Recipes.Steps
             var pts = ctx.PathProvider(Source);
             if (pts == null || pts.Count == 0) yield break;
 
+            int? lastAttnQ = null; // 上一次已送出的 Attenuator（量化後）
+
             for (int i = 0; i < pts.Count; i++)
             {
                 if (ctx.IsAbortRequested?.Invoke() == true) yield break;
-
                 var p = pts[i];
 
+                // (1) Move 前：若此點有 Attenuator 且變化 => 送 LaserTask(Attenuator)
+                if (ApplyPointAttenuator && p.Attenuator.HasValue && ctx.Laser != null)
+                {
+                    // clamp 到 0~100（符合你的規格）
+                    double attn = p.Attenuator.Value;
+                    if (attn < AttenuatorMin) attn = AttenuatorMin;
+                    if (attn > AttenuatorMax) attn = AttenuatorMax;
+
+                    // 量化到 0.01（*100 四捨五入）
+                    int attnQ = (int)Math.Round(attn * 100.0, MidpointRounding.AwayFromZero);
+
+                    // 只有在「量化值不同」時才送，避免冗餘
+                    if (!lastAttnQ.HasValue || attnQ != lastAttnQ.Value)
+                    {
+                        double attnQuantized = attnQ / 100.0;
+
+                        yield return new LaserTask(
+                            ctx.Laser,
+                            LaserTaskCommand.Attenuator,
+                            AttenuatorMode,          // e.g. SetAttnValue532nm
+                            valueStr: "",
+                            value: attnQuantized,
+                            description: $"Set Attn={attnQuantized:0.00} before point #{i}",
+                            waitTime: AttenuatorWaitMs // 預設 0ms
+                        );
+
+                        lastAttnQ = attnQ;
+                    }
+                }
+
+                // (2) Move
                 yield return new AcsMoveTask(
                     ctx.Acs,
                     ctx.AxisX, ctx.AxisY,
@@ -78,6 +122,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                     extraTimeout: TimeSpan.FromMilliseconds(MoveDelayMs + ExtraDelayMsPerPoint),
                     preMoveTimeout: TimeSpan.FromMilliseconds(PreMoveDelayMs));
 
+                // (3) 每點觸發
                 if (TriggerAfterEachPoint)
                 {
                     yield return new LaserTask(

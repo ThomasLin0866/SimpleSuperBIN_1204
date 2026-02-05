@@ -1,9 +1,17 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Win32;
+using Newtonsoft.Json;
+using OxyPlot;
 using SimpleSuperbIN_472.Model;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Windows;
+using System.Windows.Media;
 using Win_DXFConverter_DLL.ViewModel;
 using Win_LaserControl.ViewModel;
 using Win_SuperBBase_DLL.Helpers;
@@ -23,7 +31,14 @@ namespace SimpleSuperbIN_472.ViewModel
             _Messenger = messenger;
             LaserSettingDatas = laserSettingModels;
             if (LaserSettingsNames.Count > 0)
-                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
+            {
+                SelectedLaserSetting = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"));
+                SelectedLaserSettingName = SelectedLaserSetting.Name; 
+            }
+
+            PFCDataSeries = new ObservableCollection<DataPoint>();
+            if (!string.IsNullOrWhiteSpace(SelectedLaserSetting.PfcFile))
+                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", SelectedLaserSetting.PfcFile));
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -78,24 +93,111 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
                     }
+                    List<SnakeRowResult> rows = new List<SnakeRowResult>();
+                    List<double> attenuators = new List<double>();
+                    double tmpAttenuator = 0;
+                    if (LaserSettingsNames.Count > 0)
+                        SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
                     switch (sampleRecipeIndex)
                     {
                         case "SType":
                             TabSampleRecipeSelectedIndex = 0;
-                            //RP_Diameter_Value = 200.0;
-                            //RP_PitchX_Value = 10.0;
-                            //RP_PitchY_Value = 10.0;
-                            if (LaserSettingsNames.Count > 0)
-                                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
-                            positionArray = WaferPathGenerator.GenerateCenterSnakePath(RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value);
-                            DXFVM.AddDXFPath(positionArray.ToList());
+                            tmpAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSetting.LaserEnergy), 2);
+                            // 1) 依 wafer/pitch 計算：每 row 一條 polyline + per-point Attenuators
+                            rows = WaferPathGenerator.GenerateCenterSnakeRowsWithAttenuators(
+                                RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value,
+                                defaultAttenuator: tmpAttenuator,
+                                defaultEnergy: SelectedLaserSetting.LaserEnergy,
+                                defaultBurstCount: SelectedLaserSetting.LaserBurstCount);
+
+                            // 2) 用 ProcessingUnitBuilder 把每 row 變成一個加工單位（RecipeManager）
+                            //    每個 RecipeManager 內：RecipeDxfPathInfos = 1 條 polyline、Attenuators = per-point（與 vertices 對齊）
+                            GeneratedRecipeManagers = ProcessingUnitBuilder.BuildRowUnitsAsRecipeManagers(
+                                rows,
+                                SelectedLaserSetting,
+                                recipeName: "SnakeRowUnits",        // 可以換成 UI 的 RecipeName
+                                laserControlType: LaserControlType.FixedBeam);
+
+                            // 3) DXFVM Preview：顯示多條 PolyLine（每 row 一條）
+                            //    保留並加上逐 row Add
+                            foreach (var row in rows)
+                            {
+                                if (row?.Points != null && row.Points.Count >= 2)
+                                    DXFVM.AddDXFPath(row.Points);
+                            }
+
+                            // 4) 若需要「總 Attenuators」debug，可把各 row 串起來
+                            //    已改成「每 row 一個 RecipeManager」，通常不再需要 LastSnakeAttenuators。
+                            LastSnakeAttenuators = rows.SelectMany(r => r.Attenuators).ToList();
+                            LaserSnakeEnerties = rows.SelectMany(r => r.Energies).ToList();
                             break;
                         case "UType":
                             TabSampleRecipeSelectedIndex = 1;
-                            //RP_Diameter_Value = 10.0;
-                            //RP_PitchX_Value = 10.0;
-                            //RP_PitchY_Value = 10.0;
+
+                            // 目標：2 條水平線（下邊與上邊），各自一個加工單位
+                            // 座標：以 (0,0) 為左下角，寬 = PitchX，高 = PitchY
+                            double x0 = 0.0;
+                            double x1 = RP_PitchX_Value;
+                            double y0 = 0.0;
+                            double y1 = RP_PitchY_Value;
+
+                            // 1) 建兩條水平線 points（注意第二條反向）
+                            var row0Pts = new List<Point> { new Point(x0, y0), new Point(x1, y0) }; // 下行 L->R
+                            var row1Pts = new List<Point> { new Point(x1, y1), new Point(x0, y1) }; // 上行 R->L
+
+                            // 2) 轉成 row results（per-point Attenuators 先預設同值）
+                            tmpAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSetting.LaserEnergy), 2);
+                            rows = new List<SnakeRowResult>
+                            {
+                                new SnakeRowResult
+                                {
+                                    RowIndex = 0,
+                                    RowY = y0,
+                                    Points = row0Pts,
+                                    Attenuators = Enumerable.Repeat(tmpAttenuator, row0Pts.Count).ToList(),
+                                    Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row0Pts.Count).ToList(),
+                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList()
+                                },
+                                new SnakeRowResult
+                                {
+                                    RowIndex = 1,
+                                    RowY = y1,
+                                    Points = row1Pts,
+                                    Attenuators = Enumerable.Repeat(tmpAttenuator, row1Pts.Count).ToList(),
+                                    Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row0Pts.Count).ToList(),
+                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList()
+                                }
+                            };
+
+                            // 3) 生成加工單位（2 個 RecipeManager），供 MainWindowVM 接手到 RecipeManagerList
+                            GeneratedRecipeManagers = ProcessingUnitBuilder.BuildRowUnitsAsRecipeManagers(
+                                SnakeRows.ToList(),
+                                SelectedLaserSetting,
+                                recipeName: "UTypeRowUnits",
+                                laserControlType: LaserControlType.FixedBeam);
+
+                            // 4) DXFVM Preview：顯示 2 條 polyline
+                            DXFVM.AddDXFPath(row0Pts); // 第一條水平線
+                            DXFVM.AddDXFPath(row1Pts); // 第二條水平線
+
+                            // 可選：如果還要維持舊的 LastSnakeAttenuators debug 值（非必要）
+                            LastSnakeAttenuators = SnakeRows.SelectMany(r => r.Attenuators).ToList();
+                            break;
+                        case "SType_Backup":
+                            TabSampleRecipeSelectedIndex = 0;
+                            if (LaserSettingsNames.Count > 0)
+                                SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
+
+                            var result = WaferPathGenerator.GenerateCenterSnakePathWithAttenuators(
+                                RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value,
+                                defaultAttenuator: SelectedLaserSetting.AttnValue);
+
+                            LastSnakeAttenuators = result.Attenuators.ToList();
+                            DXFVM.AddDXFPath(result.Points.ToList());
+                            break;
+                        case "UType_Backup":
+                            TabSampleRecipeSelectedIndex = 1;
                             if (LaserSettingsNames.Count > 0)
                                 SelectedLaserSettingName = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532")).Name;
 
@@ -109,6 +211,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         default:
                             break;
                     }
+                    SnakeRows = new ObservableCollection<SnakeRowResult>(rows);
                     OnPropertyChanged(nameof(RP_PositionX_Value));
                     OnPropertyChanged(nameof(RP_PositionY_Value));
                     OnPropertyChanged(nameof(RP_Delay_Value));
@@ -145,8 +248,171 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 double attnValue = SelectedLaserSetting.AttnValue;
                 int burstLength = SelectedLaserSetting.LaserBurstCount;
-                LCM.CurrentLaser.ApplyConfigAsync(wvLength, attnValue, burstLength);
+                //LCM.CurrentLaser.ApplyConfigAsync(wvLength, attnValue, burstLength);
             });
+
+            RecipeToolsCommand = new RelayCommand(_ =>
+            {
+                if (_ is string flag)
+                {
+                    switch (flag)
+                    {
+                        case "Apply":
+                            ApplyRecipe();
+                            break;
+                        case "Save":
+                            SaveRecipe();
+                            break;
+                        case "SaveAs":
+                            SaveRecipeAs();
+                            break;
+                        case "Load":
+                            LoadRecipe();
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            });
+        }
+
+        private double TransferLaserEnergyToAttenuator(double energy)
+        {
+            if (energy <= 0) return 0.0;
+            // 只剩一點時直接回傳該點 Attenuator
+            if (PFCDataSeries.Count == 1)
+                return PFCDataSeries[0].X;
+
+            // 依 Energy 升冪排序（如有需要）
+            var points = PFCDataSeries.OrderBy(p => p.Y).ToList();
+
+            // 若 energy 小於最小 energy，回傳最小 Attenuator
+            if (energy <= points[0].Y)
+                return points[0].X;
+
+            // 若 energy 大於最大 energy，回傳最大 Attenuator
+            if (energy >= points[points.Count - 1].Y)
+                return points[points.Count - 1].X;
+
+            for (int i = 0; i < PFCDataSeries.Count - 1; i++)
+            {
+                var p1 = PFCDataSeries[i];
+                var p2 = PFCDataSeries[i + 1];
+                if ((energy >= p1.Y && energy <= p2.Y) || (energy >= p2.Y && energy <= p1.Y))
+                {
+                    double denominator = p2.Y - p1.Y;
+                    if (Math.Abs(denominator) < 1e-8)
+                    {
+                        // 分母為0，回傳p1.X或p2.X皆可
+                        return p1.X;
+                    }
+                    double att = p1.X + (p2.X - p1.X) * (energy - p1.Y) / denominator;
+                    return att;
+                }
+            }
+            return 0.0;
+        }
+
+        public void LoadPFCFile(string PathDFCFile)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(PathDFCFile) || !System.IO.File.Exists(PathDFCFile))
+                    return;
+
+                var points = new ObservableCollection<DataPoint>();
+                var lines = System.IO.File.ReadAllLines(PathDFCFile, Encoding.UTF8);
+
+                foreach (var line in lines)
+                {
+                    var parts = line.Split('\t');
+                    if (parts.Length >= 2 &&
+                        double.TryParse(parts[0], out double x) &&
+                        double.TryParse(parts[1], out double y))
+                    {
+                        points.Add(new DataPoint(Math.Round(x, 3), Math.Round(y, 3)));
+                    }
+                }
+                PFCDataSeries = points;
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入失敗", PathDFCFile, ex.Message));
+            }
+        }
+
+        private void ApplyRecipe()
+        {
+            GeneratedRecipeManagers = ProcessingUnitBuilder.BuildRowUnitsAsRecipeManagers(
+                SnakeRows.ToList(),
+                SelectedLaserSetting,
+                recipeName: "SnakeRowUnits",
+                laserControlType: LaserControlType.FixedBeam
+            );
+        }
+
+        private void SaveRecipe(string path)
+        {
+            var json = JsonConvert.SerializeObject(SnakeRows, Formatting.Indented);
+            File.WriteAllText(path, json, Encoding.UTF8);
+            _LastRecipePath = path;
+        }
+
+        private void SaveRecipeAs()
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Recipe Files (*.para)|*.para",
+                DefaultExt = ".para"
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                SaveRecipe(dlg.FileName);
+            }
+        }
+
+        private void SaveRecipe()
+        {
+            if (!string.IsNullOrEmpty(_LastRecipePath))
+            {
+                SaveRecipe(_LastRecipePath);
+            }
+            else
+            {
+                SaveRecipeAs();
+            }
+        }
+
+        private void LoadRecipe()
+        {
+            var dlg = new OpenFileDialog
+            {
+                Filter = "Recipe Files (*.para)|*.para",
+                DefaultExt = ".para"
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                var json = File.ReadAllText(dlg.FileName, Encoding.UTF8);
+                var loaded = JsonConvert.DeserializeObject<ObservableCollection<SnakeRowResult>>(json);
+                if (loaded != null)
+                {
+                    SnakeRows = loaded;
+                    _LastRecipePath = dlg.FileName;
+                }
+                ApplyRecipe();
+
+                DXFVM.AllParsedModels.Clear();
+                DXFVM.SelectpathsToDraw.Clear();
+                DXFVM.SelectedPathList.Clear();
+                foreach (var row in SnakeRows)
+                {
+                    if (row?.Points != null && row.Points.Count >= 2)
+                        DXFVM.AddDXFPath(row.Points);
+                }
+                DXFVM.UpdateDisplay(true, true);
+                DXFVM.ResetView();
+                OnPropertyChanged(nameof(DXFVM));
+            }
         }
 
         #region Fields
@@ -154,18 +420,59 @@ namespace SimpleSuperbIN_472.ViewModel
         private LaserControlModel _LCM;
         private DxfCanvasUserControlModel _DXFVM;
 
+        private ObservableCollection<DataPoint> _PFCDataSeries;
+
         private ObservableCollection<LaserSettingModel> _LaserSettingDatas;
+
+        private string _SelectedLaserSettingName;
+
+        private LaserSettingModel _selectedLaserSetting;
+
+        private int _SelectedIndexLaserSettingsNames = 0;
+
+        private int _TabMainSelectedIndex = 0;
+        private int _TabSampleRecipeSelectedIndex = 0;
+
+        private double _RP_Diameter_Value = 200.0;
+        private double _RP_PitchX_Value = 10.0;
+        private double _RP_PitchY_Value = 10.0;
+        private double _RP_PositionX_Value = 0.0;
+        private double _RP_PositionY_Value = 0.0;
+        private int _RP_Delay_Value = 1000;
+
+        private bool _IsUseLaser = true;
+        private int _Laser_WavelengthSelectedIndex = 0;
+
+        private ObservableCollection<RecipeManager> _GeneratedRecipeManagers = new ObservableCollection<RecipeManager>();
+        private ObservableCollection<SnakeRowResult> _SnakeRows = new ObservableCollection<SnakeRowResult>();
+        private SnakeRowResult _SelectedSnakeRowsItem = null;
+
+        private string _LastRecipePath = null;
+
+        #endregion
+
+        #region Properties
+
+        public ObservableCollection<DataPoint> PFCDataSeries
+        {
+            get => _PFCDataSeries;
+            set
+            {
+                _PFCDataSeries = value;
+                OnPropertyChanged(nameof(PFCDataSeries));
+            }
+        }
+
         public ObservableCollection<LaserSettingModel> LaserSettingDatas
-        { 
-            get => _LaserSettingDatas; 
-            set 
+        {
+            get => _LaserSettingDatas;
+            set
             {
                 _LaserSettingDatas = value;
                 OnPropertyChanged(nameof(LaserSettingDatas));
             }
         }
 
-        private string _SelectedLaserSettingName;
         public string SelectedLaserSettingName
         {
             get => _SelectedLaserSettingName;
@@ -180,7 +487,6 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private LaserSettingModel _selectedLaserSetting;
         public LaserSettingModel SelectedLaserSetting
         {
             get => _selectedLaserSetting;
@@ -194,7 +500,6 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private int _SelectedIndexLaserSettingsNames = 0;
         public int SelectedIndexLaserSettingsNames
         {
             get => _SelectedIndexLaserSettingsNames;
@@ -216,22 +521,51 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private int _TabMainSelectedIndex = 0;
-        private int _TabSampleRecipeSelectedIndex = 0;
+        public ObservableCollection<RecipeManager> GeneratedRecipeManagers
+        {
+            get => _GeneratedRecipeManagers;
+            set
+            {
+                _GeneratedRecipeManagers = value;
+                OnPropertyChanged(nameof(GeneratedRecipeManagers));
 
-        private double _RP_Diameter_Value = 200.0;
-        private double _RP_PitchX_Value = 10.0;
-        private double _RP_PitchY_Value = 10.0;
-        private double _RP_PositionX_Value = 0.0;
-        private double _RP_PositionY_Value = 0.0;
-        private int _RP_Delay_Value = 1000;
+            }
+        }
 
-        private bool _IsUseLaser = false;
-        private int _Laser_WavelengthSelectedIndex = 0;
+        public ObservableCollection<SnakeRowResult> SnakeRows
+        {
+            get => _SnakeRows;
+            set
+            {
+                _SnakeRows = value;
+                OnPropertyChanged(nameof(SnakeRows));
+            }
+        }
 
-        #endregion
+        public SnakeRowResult SelectedSnakeRowsItem
+        {
+            get => _SelectedSnakeRowsItem;
+            set
+            {
+                try
+                {
+                    _SelectedSnakeRowsItem = value;
+                    OnPropertyChanged(nameof(SelectedSnakeRowsItem));
+                    DXFVM.UpdateDisplay(false, true);
+                    if (null != _SelectedSnakeRowsItem)
+                    {
+                        DXFVM.HighLightObject(_SelectedSnakeRowsItem.RowIndex, Brushes.Yellow);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"SelectedSnakeRowsItem Exception:{ex.Message}");
+                }
+            }
+        }
 
-        #region Properties
+        public List<double> LastSnakeAttenuators { get; private set; } = new List<double>();
+        public List<double> LaserSnakeEnerties { get; private set; } = new List<double>();
 
         public LaserControlModel LCM
         {
@@ -487,6 +821,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand SampleRecipeSnakeMotionCommand { get; private set; }
         public RelayCommand UpdatePathCommand { get; private set; }
         public RelayCommand ApplyCommand { get; private set; }
+        public RelayCommand RecipeToolsCommand { get; private set; }
 
         #endregion
     }

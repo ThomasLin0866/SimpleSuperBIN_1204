@@ -53,6 +53,9 @@
     <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.8.0.0\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
     </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="OxyPlot, Version=2.2.0.0, Culture=neutral, PublicKeyToken=638079a8f0bd61e9, processorArchitecture=MSIL">
       <HintPath>..\packages\OxyPlot.Core.2.2.0\lib\net462\OxyPlot.dll</HintPath>
     </Reference>
@@ -117,6 +120,7 @@
     <Compile Include="FlowControl\FlowControl.cs" />
     <Compile Include="FlowControl\FlowTask.cs" />
     <Compile Include="FlowControl\FlowTaskControlMessage.cs" />
+    <Compile Include="Model\ProcessingUnitBuilder.cs" />
     <Compile Include="Recipes\RecipeFactory.cs" />
     <Compile Include="Recipes\RecipeManagerService.cs" />
     <Compile Include="Recipes\Steps\FlowStep.cs" />

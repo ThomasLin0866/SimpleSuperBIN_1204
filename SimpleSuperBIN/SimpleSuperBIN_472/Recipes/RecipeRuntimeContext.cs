@@ -16,11 +16,13 @@ namespace SimpleSuperbIN_472.Recipes
     {
         public double X { get; set; }
         public double Y { get; set; }
+        public double? Attenuator { get; set; }
 
         public XY(double x, double y)
         {
             X = x;
             Y = y;
+            Attenuator = null;
         }
     }
 
@@ -31,8 +33,6 @@ namespace SimpleSuperbIN_472.Recipes
 
         public Axis AxisX { get; set; }
         public Axis AxisY { get; set; }
-
-        // VM 注入：依 Source 取得點序列（你會提供「已含 offset」的 points）
         public Func<PathSource, IList<XY>> PathProvider { get; set; }
 
         // 對接 _FlowControlAbort / _FlowControlRunningAbort

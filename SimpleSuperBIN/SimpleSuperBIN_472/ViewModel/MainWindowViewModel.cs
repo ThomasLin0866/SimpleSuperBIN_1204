@@ -330,16 +330,36 @@ namespace SimpleSuperbIN_472.ViewModel
                 DXFVM.UpdateDisplay(false, true);
                 SelectedDXFControl = DXFVM;
                 DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
+                var hasGalvo = LaserSettingDatas.Any(x => x.Name.Contains("Galvo"));
+                var hasFixedBeam = LaserSettingDatas.Any(x => x.Name.Contains("FixedBeam"));
                 foreach (var cell in DXFSegmentsListItems)
                 {
-                    if (cell.Bounds.Width <= 35 && cell.Bounds.Height < 35)
+                    if (hasGalvo && hasFixedBeam)
+                    {
+                        if (cell.Bounds.Width <= 40 && cell.Bounds.Height < 40)
+                        {
+                            cell.ControlParameter = "Galvo";
+                            cell.LaserParameter = SelectedLaserSettingItem.Name;
+                        }
+                        else
+                        {
+                            cell.ControlParameter = "FixedBeam";
+                            cell.LaserParameter = SelectedLaserSettingItem.Name;
+                        }
+                    }
+                    else if (hasGalvo)
                     {
                         cell.ControlParameter = "Galvo";
                         cell.LaserParameter = SelectedLaserSettingItem.Name;
                     }
+                    else if (hasFixedBeam)
+                    {
+                        cell.ControlParameter = "FixedBeam";
+                        cell.LaserParameter = SelectedLaserSettingItem.Name;
+                    }
                     else
                     {
-                        cell.ControlParameter = "FixBeam";
+                        cell.ControlParameter = SelectedLaserSettingItem.WaveLength;
                         cell.LaserParameter = SelectedLaserSettingItem.Name;
                     }
                     cell.LayerName = $"{cell.ControlParameter}_{cell.LaserParameter}";
@@ -356,11 +376,23 @@ namespace SimpleSuperbIN_472.ViewModel
                     LaserControl = LaserControlType.FixedBeam,
                     LaserSettingName = SelectedLaserSettingItem,
                     RecipeName = SelectedRecipeItem,
-                    RecipeDxfPathInfos = _DXFSegmentsListItems
+                    RecipeDxfPathInfos = _DXFSegmentsListItems,
+                    Attenuators = RecipeManagePageVM.LastSnakeAttenuators ?? new List<double>()
                 };
 
                 RecipeManagerList.Add(tempRecipeManager);
                 OnDxfCanvasesUpdated?.Invoke("Add");
+            }
+            if (e.PropertyName == nameof(RecipeManagePageVM.GeneratedRecipeManagers))
+            {
+                RecipeManagerList.Clear();
+                foreach (var rm in RecipeManagePageVM.GeneratedRecipeManagers)
+                    RecipeManagerList.Add(rm);
+
+                // 如果你 UI 還需要 DXFSegmentsListItems（列表顯示），可以展平
+                DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(
+                    RecipeManagerList.SelectMany(rm => rm.RecipeDxfPathInfos));
+                return;
             }
         }
 
@@ -871,13 +903,22 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (src == Recipes.PathSource.RecipeManagerList)
                     {
                         foreach (var cell in RecipeManagerList)
+                        {
+                            int idx = 0;
                             foreach (var seg in cell.RecipeDxfPathInfos)
                                 foreach (var v in seg.Vertices)
                                 {
                                     double x = v.X + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_x : 0);
                                     double y = v.Y + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_y : 0);
-                                    pts.Add(new Recipes.XY(x, y));
+
+                                    double? attn = null;
+                                    if (cell.Attenuators != null && idx < cell.Attenuators.Count)
+                                        attn = cell.Attenuators[idx];
+
+                                    pts.Add(new Recipes.XY(x, y) { Attenuator = attn });
+                                    idx++;
                                 }
+                        }
                     }
                     return pts;
                 };
@@ -1552,7 +1593,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 errorCodeAlertWindow.Owner = Application.Current.MainWindow; ;
                 if (!IsErrorCodeAlertWindowOpen)
                 {
-                    errorCodeAlertWindow.ShowDialog();
+                    errorCodeAlertWindow.Show();
                 }
                 if (_FlowControlAbort)
                 {
@@ -1651,7 +1692,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     var Bits = DOPorts.Where(cell => cell.Port == port.Port).ToList();
                     foreach (var bit in Bits)
                     {
-                        if(bit.Value) value |= (byte)(1 << bit.Bit);
+                        if (bit.Value) value |= (byte)(1 << bit.Bit);
                     }
                     IOManager.Get("PCIE-1756H").DoSetByte(port.Port, value);
                     port.Value = ((value >> port.Bit) & 0x01) != 0;
@@ -4545,7 +4586,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         DXFVM.HighLightObject(_SelectedDXFSegment.Handle, Brushes.Yellow);
                         SelectedDXFSegmentName = _SelectedDXFSegment.SegmentName;
-                        SelectedLaserControlItem = LaserSettingDatas.FirstOrDefault(x => x.Name == _SelectedDXFSegment.ControlParameter).Name ?? LaserSettingDatas.FirstOrDefault().Name;
+                        SelectedLaserControlItem = LaserSettingDatas.FirstOrDefault(
+                            x => _SelectedDXFSegment.ControlParameter != null && x.Name.Contains(_SelectedDXFSegment.ControlParameter))?.Name 
+                            ?? LaserSettingDatas.FirstOrDefault()?.Name;
                         SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name == _SelectedDXFSegment.LaserParameter) ?? LaserSettingDatas.FirstOrDefault();
                         SelectedDXFSegmentOffsetX = _SelectedDXFSegment.Offset.X;
                         SelectedDXFSegmentOffsetY = _SelectedDXFSegment.Offset.Y;
@@ -4864,6 +4907,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(RecipeManagerList));
             }
         }
+
+        public RecipeManager CurrentRecipeManager => RecipeManagerList.FirstOrDefault();
 
         public DxfCanvasUserControlModel SelectedDXFControl
         {

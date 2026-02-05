@@ -9,7 +9,6 @@
       xmlns:DXF_Controls="clr-namespace:Win_DXFConverter_DLL.View.UserControls;assembly=Win_DXFConverter_DLL"
       mc:Ignorable="d" >
     <UserControl.Resources>
-        
         <ControlTemplate x:Key="ImageTextButtonTemplate" TargetType="{x:Type Button}">
             <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
                 <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
@@ -126,10 +125,17 @@
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
 
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
-        
+
+        <Style TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="{StaticResource BrushBlue-3}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
     </UserControl.Resources>
     <Grid Background="{StaticResource BrushBlue-3}">
         <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
@@ -143,15 +149,25 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="0" Content="Sample" Width="126" Height="50" Grid.Column="0"/>
+            <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="0" Content="Sample" Width="126" Height="50" Grid.Column="0" IsEnabled="False"/>
             <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="1" Content="Customize" Width="126" Height="50" Grid.Column="1" Visibility="Collapsed"/>
+            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Load" Content="Load" Width="100" Height="50" Grid.Column="2"/>
         </Grid>
-        <Grid Grid.Row="1" Grid.Column="1" Grid.RowSpan="2">
-            <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Width="640" Height="480" Grid.Row="1" Background="Black"/>
+        <Grid ToolTip="RecipeTools" Grid.Row="0" Grid.Column="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Apply" Content="Apply" Width="100" Height="50" Grid.Column="0"/>
+            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Save" Content="Save" Width="100" Height="50" Grid.Column="1"/>
+            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="SaveAs" Content="Save As" Width="100" Height="50" Grid.Column="2"/>
         </Grid>
-        <Grid Grid.Row="1" Grid.Column="0" Height="240">
+        <Grid Grid.Row="1" Grid.Column="0" Grid.RowSpan="2">
             <TabControl SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=0}" Background="Transparent">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
@@ -164,29 +180,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46" Grid.Column="0"
-                                         CommandParameter="SType"
-                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
-                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
-                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource SnakeArrowIconDrawingImageForPressed}"
-                                         GroupName="SampleRecipe" Margin="16 4"
-                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                            <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46" Grid.Column="1"
-                                         CommandParameter="UType"
-                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
-                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
-                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"
-                                         GroupName="SampleRecipe" Margin="4"
-                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
-                            <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed" Cursor="Hand"/>
-                        </Grid>
-                        <Grid Grid.Row="1" Margin="2"
+                        <Grid Grid.Row="0" Margin="2"
                               Visibility="{Binding IsShowRPSettings,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
                             <Grid.Resources>
                                 <Style TargetType="TextBlock">
@@ -194,6 +188,8 @@
                                 </Style>
                             </Grid.Resources>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -258,7 +254,126 @@
                                 <TextBlock Text="LaserSettingName" Grid.Column="0"/>
                                 <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1"/>
                             </Grid>
-                            
+                            <Grid Grid.Row="7" Margin="4 2 0 2">
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                                    </Style>
+                                </Grid.Resources>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="2 0 2 2" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="LaserSettingName" Grid.Column="0"/>
+                                    <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1" SelectedIndex="{Binding SelectedIndexLaserSettingsNames}"/>
+                                </Grid>
+                                <Grid Grid.Row="1" Margin="2 2 0 2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Wavelength" Grid.Column="0"/>
+                                    <ComboBox SelectedIndex="{Binding SelectedLaserSetting.LaserTriggerType,FallbackValue=1}" Grid.Column="1">
+                                        <ComboBoxItem Content="355 nm"/>
+                                        <ComboBoxItem Content="532 nm"/>
+                                        <ComboBoxItem Content="1064 nm"/>
+                                    </ComboBox>
+                                </Grid>
+                                <Grid Grid.Row="2" Margin="2 0 2 2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Energy (mJ)" Grid.Column="0"/>
+                                    <TextBox Text="{Binding SelectedLaserSetting.LaserEnergy}" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Grid.Row="3" Margin="2 0 2 2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Attenuator (%)" Grid.Column="0"/>
+                                    <TextBox Text="{Binding SelectedLaserSetting.AttnValue}" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Grid.Row="4" Margin="2 0 2 2" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Pulse Duration (ns)" Grid.Column="0"/>
+                                    <TextBox Text="{Binding SelectedLaserSetting.LaserPulseDuration}" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Grid.Row="5" Margin="2 0 2 2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Repetition Rate (Hz)" Grid.Column="0"/>
+                                    <TextBlock Text="{Binding SelectedLaserSetting.LaserRepetitionRate}" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Grid.Row="6" Margin="2 0 2 2" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Burst Type" Grid.Column="0"/>
+                                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstType}" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Grid.Row="7" Margin="2 0 2 2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="156"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Burst Count" Grid.Column="0"/>
+                                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstCount}" Grid.Column="1"/>
+                                </Grid>
+                                <Button Command="{Binding ApplyCommand}" Visibility="Collapsed" CommandParameter="0" Content="Apply" Grid.Row="8" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <Grid Grid.Row="8" Margin="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="100"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Profile Name" Grid.Column="0"/>
+                                <TextBlock Text="{Binding SelectedLaserSetting.PfcFile}" Grid.Column="1" TextWrapping="Wrap" Height="48"/>
+                            </Grid>
+                        </Grid>
+                        <Grid Grid.Row="1" Margin="2" HorizontalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="8">
+                                <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46"
+                                         CommandParameter="SType"
+                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource SnakeArrowIconDrawingImageForPressed}"
+                                         GroupName="SampleRecipe" Margin="16 4"
+                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                            </Grid>
+                            <Grid Grid.Column="1" Margin="8">
+                                <RadioButton Command="{Binding SampleRecipeSnakeMotionCommand}" Width="46"
+                                         CommandParameter="UType"
+                                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
+                                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"
+                                         GroupName="SampleRecipe" Margin="4"
+                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                            </Grid>
+                            <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed" Cursor="Hand"/>
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -266,93 +381,56 @@
                 </TabItem>
             </TabControl>
         </Grid>
-        <Grid Grid.Row="2" Grid.Column="0" Height="240">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="2">
-                <CheckBox Content="Use Laser" IsChecked="{Binding IsUseLaser}" Margin="16 4"
-                          Style="{StaticResource MainCheckBoxStyle}"/>
-            </Grid>
-            <Grid Grid.Row="1" Margin="2" Visibility="{Binding IsUseLaser,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
-                <Grid.Resources>
-                    <Style TargetType="TextBlock">
+        <Grid Grid.Row="1" Grid.Column="2" Grid.RowSpan="2">
+            <ListView ItemsSource="{Binding SnakeRows}" SelectedItem="{Binding SelectedSnakeRowsItem, Mode=TwoWay}" Background="Transparent">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
                         <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                        <Setter Property="Background" Value="{StaticResource BrushBlue-2}"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{StaticResource BrushBlue-1}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BrushBlack}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="{StaticResource BrushBlue-1}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BrushBlack}"/>
+                            </Trigger>
+                        </Style.Triggers>
                     </Style>
-                </Grid.Resources>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="2" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="LaserSettingName" Grid.Column="0"/>
-                    <ComboBox ItemsSource="{Binding LaserSettingsNames}" SelectedItem="{Binding SelectedLaserSettingName,Mode=TwoWay}" Grid.Column="1" SelectedIndex="{Binding SelectedIndexLaserSettingsNames}"/>
-                </Grid>
-                <Grid Grid.Row="1" Margin="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Wavelength" Grid.Column="0"/>
-                    <ComboBox SelectedIndex="{Binding SelectedLaserSetting.LaserTriggerType,FallbackValue=0}" Grid.Column="1">
-                        <ComboBoxItem Content="355 nm"/>
-                        <ComboBoxItem Content="532 nm"/>
-                        <ComboBoxItem Content="1064 nm"/>
-                    </ComboBox>
-                </Grid>
-                <Grid Grid.Row="2" Margin="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Attenuator (%)" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.AttnValue}" Grid.Column="1"/>
-                </Grid>
-                <Grid Grid.Row="3" Margin="2" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Pulse Duration (ns)" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.LaserPulseDuration}" Grid.Column="1"/>
-                </Grid>
-                <Grid Grid.Row="4" Margin="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Repetition Rate (Hz)" Grid.Column="0"/>
-                    <TextBlock Text="{Binding SelectedLaserSetting.LaserRepetitionRate}" Grid.Column="1"/>
-                </Grid>
-                <Grid Grid.Row="5" Margin="2" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Burst Type" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstType}" Grid.Column="1"/>
-                </Grid>
-                <Grid Grid.Row="6" Margin="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="160"/>
-                        <ColumnDefinition Width="100"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Burst Count" Grid.Column="0"/>
-                    <TextBox Text="{Binding SelectedLaserSetting.LaserBurstCount}" Grid.Column="1"/>
-                </Grid>
-                <Button Command="{Binding ApplyCommand}" CommandParameter="0" Content="Apply" Grid.Row="7" HorizontalAlignment="Right"/>
-            </Grid>
+                </ListView.ItemContainerStyle>
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="Row Index" DisplayMemberBinding="{Binding RowIndex}"/>
+                        <GridViewColumn Header="Position Y" DisplayMemberBinding="{Binding RowY}"/>
+                        <GridViewColumn Header="Points數量" DisplayMemberBinding="{Binding Points.Count}"/>
+                        <GridViewColumn Header="Attenuators">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding FirstAttenuator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="Energies">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding FirstEnergy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="BurstCounts">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding FirstBurstCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Grid>
+        <Grid Grid.Row="1" Grid.Column="1" Grid.RowSpan="2">
+            <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Width="640" Height="480" Grid.Row="1" Background="Black"/>
         </Grid>
     </Grid>
 </UserControl>
