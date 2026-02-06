@@ -17,12 +17,14 @@ namespace SimpleSuperbIN_472.Recipes
         public double X { get; set; }
         public double Y { get; set; }
         public double? Attenuator { get; set; }
+        public int? BurstCount { get; set; }
 
         public XY(double x, double y)
         {
             X = x;
             Y = y;
             Attenuator = null;
+            BurstCount = null;
         }
     }
 
@@ -38,13 +40,13 @@ namespace SimpleSuperbIN_472.Recipes
         // 對接 _FlowControlAbort / _FlowControlRunningAbort
         public Func<bool> IsAbortRequested { get; set; }
 
-        public double DefaultTimeoutSec { get; set; }
+        public double DefaultTimeoutMs { get; set; }
 
         public RecipeRuntimeContext()
         {
             AxisX = Axis.ACSC_AXIS_0;
             AxisY = Axis.ACSC_AXIS_1;
-            DefaultTimeoutSec = 10;
+            DefaultTimeoutMs = 10;
         }
     }
 }

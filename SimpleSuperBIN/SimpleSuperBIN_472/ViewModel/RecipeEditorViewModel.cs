@@ -322,7 +322,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private readonly RecipeRuntimeContext _DesignTimeCtx = new RecipeRuntimeContext
         {
             // 這裡可放一些預設/假 service，或保持 null 只做基本檢查
-            DefaultTimeoutSec = 10
+            DefaultTimeoutMs = 10
         };
 
         private RecipeDefinition _ParsedRecipeCache;

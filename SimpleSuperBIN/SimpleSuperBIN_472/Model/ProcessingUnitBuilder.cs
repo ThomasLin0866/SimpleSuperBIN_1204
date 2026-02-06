@@ -46,7 +46,9 @@ namespace SimpleSuperbIN_472.Model
                     LaserSettingName = laserSetting,
                     RecipeName = recipeName,
                     RecipeDxfPathInfos = new ObservableCollection<DxfPathInfo> { pathInfo },
-                    Attenuators = row.Attenuators
+                    Attenuators = row.Attenuators,
+                    Energies = row.Energies,
+                    BurstCounts = row.BurstCounts
                 };
 
                 list.Add(rm);

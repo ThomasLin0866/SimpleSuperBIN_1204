@@ -85,6 +85,10 @@ namespace SimpleSuperbIN_472.FlowControl
                             {
                                 acsMoveTask.TaskCompleted += OnTaskCompleted;
                             }
+                            if (task is AcsRunBufferTask acsRunBufferTask)
+                            {
+                                acsRunBufferTask.TaskCompleted += OnTaskCompleted;
+                            }
                             break;
                         case DeviceTaskType.LighControl:
                             break;
@@ -260,6 +264,13 @@ namespace SimpleSuperbIN_472.FlowControl
                 msgData.Add("DependencyPosition", acsSender.DependencyPosition.ToString());
                 msgData.Add("TakeTime", acsSender.TakeTime.ToString());
                 _Messenger?.Send(new ACSTaskCommandMessage("ACSController", acsSender.Action, msgData));
+            }
+            if (sender is AcsRunBufferTask acsRunBufferSender)
+            {
+                acsRunBufferSender.TaskCompleted -= OnTaskCompleted;
+                msgData.Add("IsSuccess", e.IsSuccess.ToString());
+                msgData.Add("ProgramBuffer", acsRunBufferSender.ProgramBuffer.ToString());
+                _Messenger?.Send(new ACSTaskCommandMessage("ACSController", MotionTaskCommand.Run_Buffer, msgData));
             }
             if (sender is FlowTask fcSender)
             {

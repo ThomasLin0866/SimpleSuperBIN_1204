@@ -37,20 +37,20 @@
 
 	<!-- 4) 設定 Burst/Attn/Mode（你可在外部調整） -->
 	<step:LaserStep ActionText="Burst"
-					Mode="SetBurstLength"
-					ValueStr="3"
+					Mode="SetBurstMode"
+					ValueStr="Burst"
 					WaitTimeMs="100"
-					Description="Set Burst Count=3"/>
-	<step:LaserStep ActionText="Attenuator"
-					Mode="SetAttnValue532nm"
-					Value="20"
-					WaitTimeMs="200"
-					Description="Set Attn=20"/>
+					Description="Set BurstMode=Burst"/>
 	<step:LaserStep ActionText="Burst"
+					Mode="SetBurstMode"
+					ValueStr="Trigger"
+					WaitTimeMs="100"
+					Description="Set BurstMode=Trigger"/>
+	<!--step:LaserStep ActionText="Burst"
 					Mode="SetBurstMode"
 					ValueStr="Continuous"
 					WaitTimeMs="100"
-					Description="Set BurstMode=Continuous"/>
+					Description="Set BurstMode=Continuous"/-->
 
 	<!-- 5) 你要的：可插入多段 MoveTo_Position_Axes -->
 	<!--step:MoveAxesStep X="10" Y="20" WaitUntilStop="True" ExtraDelayMs="200"/-->

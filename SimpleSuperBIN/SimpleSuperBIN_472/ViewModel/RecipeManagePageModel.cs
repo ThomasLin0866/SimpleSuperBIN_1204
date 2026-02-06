@@ -212,6 +212,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             break;
                     }
                     SnakeRows = new ObservableCollection<SnakeRowResult>(rows);
+                    InjectEnergyToAttenuatorFunc();
                     OnPropertyChanged(nameof(RP_PositionX_Value));
                     OnPropertyChanged(nameof(RP_PositionY_Value));
                     OnPropertyChanged(nameof(RP_Delay_Value));
@@ -274,6 +275,14 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
             });
+        }
+
+        private void InjectEnergyToAttenuatorFunc()
+        {
+            foreach (var row in SnakeRows)
+            {
+                row.EnergyToAttenuatorFunc = TransferLaserEnergyToAttenuator;
+            }
         }
 
         private double TransferLaserEnergyToAttenuator(double energy)
@@ -398,6 +407,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     SnakeRows = loaded;
                     _LastRecipePath = dlg.FileName;
+                    InjectEnergyToAttenuatorFunc();
                 }
                 ApplyRecipe();
 

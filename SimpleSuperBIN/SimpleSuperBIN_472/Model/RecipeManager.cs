@@ -1,11 +1,12 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Security.RightsManagement;
 using System.Windows;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
+using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperbIN_472.Model
 {
@@ -22,11 +23,13 @@ namespace SimpleSuperbIN_472.Model
         public List<double> Attenuators { get; set; } = new List<double>();
     }
 
-    public class SnakeRowResult
+    public class SnakeRowResult : NotifyObjectBase
     {
+        public override string ModelName { get; set; } = "SnakeRowResult";
         public int RowIndex { get; set; }
         public double RowY { get; set; }
         public List<Point> Points { get; set; } = new List<Point>();
+
         public List<double> Attenuators { get; set; } = new List<double>();
         public double FirstAttenuator
         {
@@ -44,23 +47,33 @@ namespace SimpleSuperbIN_472.Model
                 }
             }
         }
+
+        [JsonIgnore]
+        public Func<double, double> EnergyToAttenuatorFunc { get; set; }
         public List<double> Energies { get; set; } = new List<double>();
         public double FirstEnergy
         {
             get => (Energies != null && Energies.Count > 0) ? Energies[0] : 0;
             set
             {
-                if (Energies == null)
-                    Energies = new List<double>();
-                if (Energies.Count == 0)
-                    Energies.Add(value);
+                if (Energies == null) Energies = new List<double>();
+                if (Energies.Count == 0) Energies.Add(value);
                 else
                 {
                     for (int i = 0; i < Energies.Count; i++)
                         Energies[i] = value;
                 }
+                if (EnergyToAttenuatorFunc != null)
+                {
+                    double att = EnergyToAttenuatorFunc(value);
+                    if (Attenuators == null) Attenuators = new List<double>();
+                    if (Attenuators.Count == 0) Attenuators.Add(att);
+                    else for (int i = 0; i < Attenuators.Count; i++) Attenuators[i] = att;
+                    OnPropertyChanged(nameof(FirstAttenuator));
+                }
             }
         }
+
         public List<int> BurstCounts { get; set; } = new List<int>();
         public int FirstBurstCount
         {

@@ -857,7 +857,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var laserSetting = SelectedLaserSettingItem?.Clone();
                 var delayValue = RecipeManagePageVM.RP_Delay_Value;
                 var isUseLaser = RecipeManagePageVM.IsUseLaser;
-                var burstCount = laserSetting.LaserBurstCount;
+                int burstCount = laserSetting.LaserBurstCount;
                 var laserDelayAfterTrigger = 1.0 * 1000 / laserSetting.LaserRepetitionRate;
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "連續流程", $"Parameter", $"Burst單發間隔 : {laserDelayAfterTrigger}"));
                 var laserDelayAfterTriggerBurstCount = (burstCount) * 1000 / laserSetting.LaserRepetitionRate + 50;
@@ -915,7 +915,11 @@ namespace SimpleSuperbIN_472.ViewModel
                                     if (cell.Attenuators != null && idx < cell.Attenuators.Count)
                                         attn = cell.Attenuators[idx];
 
-                                    pts.Add(new Recipes.XY(x, y) { Attenuator = attn });
+                                    int? burstLength = null;
+                                    if (cell.BurstCounts != null && idx < cell.BurstCounts.Count)
+                                        burstLength = cell.BurstCounts[idx];
+
+                                    pts.Add(new Recipes.XY(x, y) { Attenuator = attn, BurstCount = burstLength });
                                     idx++;
                                 }
                         }
@@ -1449,6 +1453,22 @@ namespace SimpleSuperbIN_472.ViewModel
                         ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
                         ErrorListDatas.Remove(errorData);
                     }
+                    if (!_IsMotorHomeAxisXBuffer)
+                    {
+                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15303));
+                        if (null != errorData)
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                        else
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisX尚未回Home"));
+                    }
+                    if (!_IsMotorHomeAxisYBuffer)
+                    {
+                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15313));
+                        if (null != errorData)
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                        else
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisY尚未回Home"));
+                    }
                     foreach (var axis in MotionDashboardViewModel.AxisDatas)
                     {
                         //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
@@ -1588,13 +1608,19 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (!IsErrorCodeAlertWindowOpen && needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
             {
-                //errorCodeVM.Add
-                var errorCodeAlertWindow = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
-                errorCodeAlertWindow.Owner = Application.Current.MainWindow; ;
-                if (!IsErrorCodeAlertWindowOpen)
+                if (_ErrorCodeAlertWindowSingleton == null || !_ErrorCodeAlertWindowSingleton.IsVisible)
                 {
-                    errorCodeAlertWindow.Show();
+                    _ErrorCodeAlertWindowSingleton = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
+                    _ErrorCodeAlertWindowSingleton.Owner = Application.Current.MainWindow;
+                    _ErrorCodeAlertWindowSingleton.Closed += (s, e) => _ErrorCodeAlertWindowSingleton = null;
+                    _ErrorCodeAlertWindowSingleton.Show();
                 }
+                else
+                {
+                    // 若已存在，BringToFront 或更新內容即可
+                    _ErrorCodeAlertWindowSingleton.Activate();
+                }
+
                 if (_FlowControlAbort)
                 {
                     FlowControlStopCommand.Execute(null);
@@ -3667,6 +3693,9 @@ namespace SimpleSuperbIN_472.ViewModel
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardControlModel _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
+
+        private ErrorCodeAlertWindow _ErrorCodeAlertWindowSingleton;
+
         private ErrorCodeAlertWindowViewModel _ErrorCodeAlertWindowVM;
         public ErrorCodeAlertWindowViewModel ErrorCodeAlertWindowVM
         {
@@ -3836,6 +3865,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(IsZAxisEnabled));
             }
         }
+
+        private bool _IsMotorHomeAxisXBuffer = false;
+        private bool _IsMotorHomeAxisYBuffer = false;
 
         /*
         private bool _IsFlowControlPaused = false;
@@ -5600,6 +5632,15 @@ namespace SimpleSuperbIN_472.ViewModel
                         randMode: 0);
                         break;
                     }
+                case MotionTaskCommand.Run_Buffer:
+                    {
+                        var programBuffer = message.Parameters.ContainsKey("ProgramBuffer") ? (ACS.SPiiPlusNET.ProgramBuffer)System.Enum.Parse(typeof(ACS.SPiiPlusNET.ProgramBuffer), message.Parameters["ProgramBuffer"]) : ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE;
+                        if (programBuffer == ProgramBuffer.ACSC_BUFFER_0)
+                            _IsMotorHomeAxisXBuffer = true;
+                        if (programBuffer == ProgramBuffer.ACSC_BUFFER_1)
+                            _IsMotorHomeAxisYBuffer = true;
+                        break;
+                    }
             }
         }
 
@@ -5758,13 +5799,27 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (src == Recipes.PathSource.RecipeManagerList)
                 {
                     foreach (var cell in RecipeManagerList)
+                    {
+
+                        int idx = 0;
                         foreach (var seg in cell.RecipeDxfPathInfos)
                             foreach (var v in seg.Vertices)
                             {
                                 double x = v.X + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_x : 0);
                                 double y = v.Y + (motion_XY_LaserOffset != null ? motion_XY_LaserOffset.Position_y : 0);
-                                pts.Add(new Recipes.XY(x, y));
+
+                                double? attn = null;
+                                if (cell.Attenuators != null && idx < cell.Attenuators.Count)
+                                    attn = cell.Attenuators[idx];
+
+                                int? burstLength = null;
+                                if (cell.BurstCounts != null && idx < cell.BurstCounts.Count)
+                                    burstLength = cell.BurstCounts[idx];
+
+                                pts.Add(new Recipes.XY(x, y) { Attenuator = attn, BurstCount = burstLength });
+                                idx++;
                             }
+                    }
                 }
                 return pts;
             };

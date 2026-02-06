@@ -43,7 +43,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
         public int CornerExtraDelayMs { get; set; } = 1000;
 
-        public int ExtraDelayMsPerPoint { get; set; } = 0;
+        public int ExtraDelayMs { get; set; } = 0;
 
         // 可選：描述
         public string Description { get; set; } = "MovePath";
@@ -73,28 +73,24 @@ namespace SimpleSuperbIN_472.Recipes.Steps
             if (pts == null || pts.Count == 0) yield break;
 
             int? lastAttnQ = null; // 上一次已送出的 Attenuator（量化後）
+            int? lastBurstCountQ = null; // 上一次已送出的 BurstCount（量化後）
 
             for (int i = 0; i < pts.Count; i++)
             {
                 if (ctx.IsAbortRequested?.Invoke() == true) yield break;
                 var p = pts[i];
 
-                // (1) Move 前：若此點有 Attenuator 且變化 => 送 LaserTask(Attenuator)
                 if (ApplyPointAttenuator && p.Attenuator.HasValue && ctx.Laser != null)
                 {
-                    // clamp 到 0~100（符合你的規格）
+                    // clamp 到 0~100
                     double attn = p.Attenuator.Value;
                     if (attn < AttenuatorMin) attn = AttenuatorMin;
                     if (attn > AttenuatorMax) attn = AttenuatorMax;
-
-                    // 量化到 0.01（*100 四捨五入）
                     int attnQ = (int)Math.Round(attn * 100.0, MidpointRounding.AwayFromZero);
 
-                    // 只有在「量化值不同」時才送，避免冗餘
                     if (!lastAttnQ.HasValue || attnQ != lastAttnQ.Value)
                     {
                         double attnQuantized = attnQ / 100.0;
-
                         yield return new LaserTask(
                             ctx.Laser,
                             LaserTaskCommand.Attenuator,
@@ -104,8 +100,26 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                             description: $"Set Attn={attnQuantized:0.00} before point #{i}",
                             waitTime: AttenuatorWaitMs // 預設 0ms
                         );
-
                         lastAttnQ = attnQ;
+                    }
+                }
+
+                if (ApplyPointAttenuator && p.BurstCount.HasValue && ctx.Laser != null)
+                {
+                    int burstCountQ = p.BurstCount.Value;
+                    if (!lastBurstCountQ.HasValue || burstCountQ != lastBurstCountQ.Value)
+                    {
+                        int burstCount = p.BurstCount ?? 1;
+                        yield return new LaserTask(
+                            ctx.Laser,
+                            LaserTaskCommand.Burst,
+                            mode: "SetBurstLength",
+                            valueStr: burstCount.ToString("0"),
+                            value: burstCount,
+                            description: $"Set BurstCount={burstCount} before point #{i}",
+                            waitTime: AttenuatorWaitMs // 預設 0ms
+                        );
+                        lastBurstCountQ = burstCount;
                     }
                 }
 
@@ -118,8 +132,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                     WaitUntilStop,
                     description: $"{Description} #{i} -> ({p.X:0.###},{p.Y:0.###})",
                     pollTimeout: default,
-                    moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
-                    extraTimeout: TimeSpan.FromMilliseconds(MoveDelayMs + ExtraDelayMsPerPoint),
+                    moveTimeout: TimeSpan.FromMilliseconds(MoveDelayMs),//MoveDelayMs ctx.DefaultTimeoutSec
+                    extraTimeout: TimeSpan.FromMilliseconds(ctx.DefaultTimeoutMs),
                     preMoveTimeout: TimeSpan.FromMilliseconds(PreMoveDelayMs));
 
                 // (3) 每點觸發
@@ -131,6 +145,11 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                         "", "", 0,
                         TriggerDescription,
                         TriggerWaitMs);
+                }
+
+                if (ExtraDelayMs > 0)
+                {
+                    yield return new DelayTask(ExtraDelayMs);
                 }
             }
         }
@@ -158,7 +177,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 WaitUntilStop,
                 description: $"Move XY -> ({X:0.###},{Y:0.###})",
                 pollTimeout: default,
-                moveTimeout: TimeSpan.FromSeconds(ctx.DefaultTimeoutSec),
+                moveTimeout: TimeSpan.FromSeconds(MoveDelayMs),
                 extraTimeout: TimeSpan.FromMilliseconds(ExtraDelayMs),
                 preMoveTimeout: TimeSpan.FromMilliseconds(PreMoveDelayMs));
         }
@@ -236,17 +255,17 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
             // 決定要用哪個 constructor 參數組合：
             // AcsMoveTask(acs, axis, depAxis, action, position, depPosition, waitUntilAxisStop, description, pollTimeout, moveTimeout, extraTimeout)
-            // 你 ACSTask.cs 的建構子就是這個形狀。[1](blob:https://www.microsoft365.com/dae43f4f-272b-4bd8-837d-269f3e178c7d)
+            // ACSTask.cs 的建構子就是這個形狀。
             string desc = string.IsNullOrWhiteSpace(Description)
                 ? ("Motion " + cmd.ToString())
                 : Description;
 
             // moveTimeout：你原本大多用預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
             TimeSpan preMoveTimeout = TimeSpan.FromMilliseconds(PreMoveDelayMs);
-            TimeSpan moveTimeout = TimeSpan.FromSeconds(ctx.DefaultTimeoutSec);
+            TimeSpan moveTimeout = TimeSpan.FromSeconds(MoveDelayMs);
             TimeSpan extraTimeout = TimeSpan.FromMilliseconds(ExtraDelayMs);
 
-            // 注意：AcsMoveTask 裡本身會做 WaitAxesSettled/Stop 的處理。[1](blob:https://www.microsoft365.com/dae43f4f-272b-4bd8-837d-269f3e178c7d)
+            // 注意：AcsMoveTask 裡本身會做 WaitAxesSettled/Stop 的處理。
             switch (cmd)
             {
                 case MotionTaskCommand.MoveTo_Position_Axes:
@@ -296,7 +315,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 case MotionTaskCommand.Wait_Until_Settled:
                 case MotionTaskCommand.Halt:
                     {
-                        // Wait/Halt：可以等單軸或雙軸，看你 Axis/DependencyAxis 有沒有填
+                        // Wait/Halt：可以等單軸或雙軸，看 Axis/DependencyAxis 有沒有填
                         // 若都沒填，就用 ctx.AxisX/ctx.AxisY 當預設雙軸
                         Axis axW = (ax == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisX : ax;
                         Axis depW = (dep == ACS.SPiiPlusNET.Axis.ACSC_NONE) ? ctx.AxisY : dep;
