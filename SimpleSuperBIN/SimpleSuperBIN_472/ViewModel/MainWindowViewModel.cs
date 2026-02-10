@@ -1455,7 +1455,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                     if (!_IsMotorHomeAxisXBuffer)
                     {
-                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15303));
+                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15309));
                         if (null != errorData)
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
                         else
@@ -1463,89 +1463,92 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                     if (!_IsMotorHomeAxisYBuffer)
                     {
-                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15313));
+                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15319));
                         if (null != errorData)
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
                         else
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisY尚未回Home"));
                     }
-                    foreach (var axis in MotionDashboardViewModel.AxisDatas)
+                    if (_IsMotorHomeAxisXBuffer && _IsMotorHomeAxisYBuffer)
                     {
-                        //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
-                        string targetAxis = "";
-                        int basicCode = 0;
-                        switch (axis.MotionAxis)
+                        foreach (var axis in MotionDashboardViewModel.AxisDatas)
                         {
-                            case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
-                            case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
-                            case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
-                            case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
-                            case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
-                            case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
-                            default: break;
-                        }
+                            //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                            string targetAxis = "";
+                            int basicCode = 0;
+                            switch (axis.MotionAxis)
+                            {
+                                case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
+                                case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
+                                case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
+                                case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
+                                case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
+                                case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
+                                default: break;
+                            }
 
-                        MotionSettingModel msm = null;
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
-                        if (null != msm)
-                        {
-                            msm.Value = axis.RightLimit;
-                            if (msm.Value)
+                            MotionSettingModel msm = null;
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
+                            if (null != msm)
                             {
-                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
+                                msm.Value = axis.RightLimit;
+                                if (msm.Value)
+                                {
+                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
+                                    if (null != errorData)
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                    else
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
+                                }
                             }
-                        }
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
-                        if (null != msm)
-                        {
-                            msm.Value = axis.LeftLimit;
-                            if (msm.Value)
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
+                            if (null != msm)
                             {
-                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
+                                msm.Value = axis.LeftLimit;
+                                if (msm.Value)
+                                {
+                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
+                                    if (null != errorData)
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                    else
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
+                                }
                             }
-                        }
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
-                        if (null != msm)
-                        {
-                            msm.Value = axis.SoftwareRightLimit;
-                            if (msm.Value)
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
+                            if (null != msm)
                             {
-                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
+                                msm.Value = axis.SoftwareRightLimit;
+                                if (msm.Value)
+                                {
+                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
+                                    if (null != errorData)
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                    else
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
+                                }
                             }
-                        }
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
-                        if (null != msm)
-                        {
-                            msm.Value = axis.SoftwareLeftLimit;
-                            if (msm.Value)
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
+                            if (null != msm)
                             {
-                                errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
+                                msm.Value = axis.SoftwareLeftLimit;
+                                if (msm.Value)
+                                {
+                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
+                                    if (null != errorData)
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                                    else
+                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
+                                }
                             }
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
+                            if (null != msm) msm.Value = axis.IsAccelerating;
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
+                            if (null != msm) msm.Value = axis.IsEnable;
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
+                            if (null != msm) msm.Value = axis.IsInPosition;
+                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
+                            if (null != msm) msm.Value = axis.IsMoving;
                         }
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
-                        if (null != msm) msm.Value = axis.IsAccelerating;
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
-                        if (null != msm) msm.Value = axis.IsEnable;
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
-                        if (null != msm) msm.Value = axis.IsInPosition;
-                        msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
-                        if (null != msm) msm.Value = axis.IsMoving;
                     }
                 }
                 else

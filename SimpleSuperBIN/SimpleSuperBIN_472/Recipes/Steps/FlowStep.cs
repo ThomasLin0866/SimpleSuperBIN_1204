@@ -80,6 +80,25 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 if (ctx.IsAbortRequested?.Invoke() == true) yield break;
                 var p = pts[i];
 
+                if (ApplyPointAttenuator && p.BurstCount.HasValue && ctx.Laser != null)
+                {
+                    int burstCountQ = p.BurstCount.Value;
+                    if (!lastBurstCountQ.HasValue || burstCountQ != lastBurstCountQ.Value)
+                    {
+                        int burstCount = p.BurstCount ?? 1;
+                        yield return new LaserTask(
+                            ctx.Laser,
+                            LaserTaskCommand.Burst,
+                            mode: "SetBurstLength",
+                            valueStr: burstCount.ToString("0"),
+                            value: burstCount,
+                            description: $"Set BurstCount={burstCount} before point #{i}",
+                            waitTime: AttenuatorWaitMs // 預設 0ms
+                        );
+                        lastBurstCountQ = burstCount;
+                    }
+                }
+
                 if (ApplyPointAttenuator && p.Attenuator.HasValue && ctx.Laser != null)
                 {
                     // clamp 到 0~100
@@ -104,25 +123,6 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                     }
                 }
 
-                if (ApplyPointAttenuator && p.BurstCount.HasValue && ctx.Laser != null)
-                {
-                    int burstCountQ = p.BurstCount.Value;
-                    if (!lastBurstCountQ.HasValue || burstCountQ != lastBurstCountQ.Value)
-                    {
-                        int burstCount = p.BurstCount ?? 1;
-                        yield return new LaserTask(
-                            ctx.Laser,
-                            LaserTaskCommand.Burst,
-                            mode: "SetBurstLength",
-                            valueStr: burstCount.ToString("0"),
-                            value: burstCount,
-                            description: $"Set BurstCount={burstCount} before point #{i}",
-                            waitTime: AttenuatorWaitMs // 預設 0ms
-                        );
-                        lastBurstCountQ = burstCount;
-                    }
-                }
-
                 // (2) Move
                 yield return new AcsMoveTask(
                     ctx.Acs,
@@ -144,7 +144,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                         LaserTaskCommand.Fire,
                         "", "", 0,
                         TriggerDescription,
-                        TriggerWaitMs);
+                        TriggerWaitMs * (p.BurstCount ?? 1));
                 }
 
                 if (ExtraDelayMs > 0)

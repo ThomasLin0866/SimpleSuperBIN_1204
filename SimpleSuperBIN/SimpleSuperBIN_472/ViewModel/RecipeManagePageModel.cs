@@ -104,6 +104,8 @@ namespace SimpleSuperbIN_472.ViewModel
                             TabSampleRecipeSelectedIndex = 0;
 
                             tmpAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSetting.LaserEnergy), 2);
+                            SelectedLaserSetting.AttnValue = tmpAttenuator;
+
                             // 1) 依 wafer/pitch 計算：每 row 一條 polyline + per-point Attenuators
                             rows = WaferPathGenerator.GenerateCenterSnakeRowsWithAttenuators(
                                 RP_PitchX_Value, RP_PitchY_Value, RP_Diameter_Value,
@@ -148,6 +150,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                             // 2) 轉成 row results（per-point Attenuators 先預設同值）
                             tmpAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSetting.LaserEnergy), 2);
+                            SelectedLaserSetting.AttnValue = tmpAttenuator;
                             rows = new List<SnakeRowResult>
                             {
                                 new SnakeRowResult
