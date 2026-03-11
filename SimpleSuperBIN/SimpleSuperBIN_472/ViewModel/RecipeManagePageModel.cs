@@ -12,7 +12,9 @@ using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
+using Win_ACSController_472.Model;
 using Win_DXFConverter_DLL.ViewModel;
+using Win_IOController_DLL.Event;
 using Win_LaserControl.ViewModel;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
@@ -222,6 +224,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     DXFVM.UpdateDisplay(true, true);
                     DXFVM.ResetView();
                     OnPropertyChanged(nameof(DXFVM));
+                    RecipeParameterChanged = true;
                 }
             });
 
@@ -278,6 +281,26 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
             });
+
+            RecipePageVacumnCommand = new RelayCommand(_ =>
+            {
+                if (_ is string flag)
+                {
+                    _Messenger?.Send(new IOControlEventData() { Port = 2, Bit = 0, Status = flag == "ON", Direction = Win_IOController_DLL.Enum.IOControlDirection.Output });
+                }
+            });
+
+            RecipePageStageCommand = new RelayCommand(_ =>
+            {
+                if (_ is string flag)
+                {
+                    if (MessageBox.Show("是否移動 Stage 到 Unload 位置 ?", "警告", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                    {
+                        _Messenger?.Send(new AxisEventData() { _msg = flag });
+                    }
+                }
+            });
+
         }
 
         private void InjectEnergyToAttenuatorFunc()
@@ -361,13 +384,14 @@ namespace SimpleSuperbIN_472.ViewModel
                 recipeName: "SnakeRowUnits",
                 laserControlType: LaserControlType.FixedBeam
             );
+            RecipeParameterChanged = false;
         }
 
         private void SaveRecipe(string path)
         {
             var json = JsonConvert.SerializeObject(SnakeRows, Formatting.Indented);
             File.WriteAllText(path, json, Encoding.UTF8);
-            _LastRecipePath = path;
+            LastRecipePath = path;
         }
 
         private void SaveRecipeAs()
@@ -409,7 +433,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (loaded != null)
                 {
                     SnakeRows = loaded;
-                    _LastRecipePath = dlg.FileName;
+                    LastRecipePath = dlg.FileName;
                     InjectEnergyToAttenuatorFunc();
                 }
                 ApplyRecipe();
@@ -425,6 +449,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 DXFVM.UpdateDisplay(true, true);
                 DXFVM.ResetView();
                 OnPropertyChanged(nameof(DXFVM));
+                RecipeParameterChanged = true;
             }
         }
 
@@ -439,7 +464,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private string _SelectedLaserSettingName;
 
-        private LaserSettingModel _selectedLaserSetting;
+        private LaserSettingModel _SelectedLaserSetting;
 
         private int _SelectedIndexLaserSettingsNames = 0;
 
@@ -460,11 +485,49 @@ namespace SimpleSuperbIN_472.ViewModel
         private ObservableCollection<SnakeRowResult> _SnakeRows = new ObservableCollection<SnakeRowResult>();
         private SnakeRowResult _SelectedSnakeRowsItem = null;
 
-        private string _LastRecipePath = null;
+        private string _LastRecipePath = string.Empty;
+        private bool _VacumnStatus = false;
+        private bool _RecipeParameterChanged = false;
 
         #endregion
 
         #region Properties
+
+        public bool RecipeParameterChanged
+        {
+            get => _RecipeParameterChanged;
+            set
+            {
+                SetProperty(ref _RecipeParameterChanged, value);
+                OnPropertyChanged(nameof(RecipeParameterChanged));
+            }
+        }
+
+        public bool VacumnStatus
+        {
+            get => _VacumnStatus;
+            set
+            {
+                SetProperty(ref _VacumnStatus, value);
+                OnPropertyChanged(nameof(VacumnStatus));
+                OnPropertyChanged(nameof(VacumnStatusText));
+            }
+        }
+
+        public string VacumnStatusText
+        {
+            get => VacumnStatus ? "Vacuum ON" : "Vacuum OFF";
+        }
+
+        public string LastRecipePath
+        {
+            get => _LastRecipePath;
+            set
+            {
+                SetProperty(ref _LastRecipePath, value);
+                OnPropertyChanged(nameof(LastRecipePath));
+            }
+        }
 
         public ObservableCollection<DataPoint> PFCDataSeries
         {
@@ -493,22 +556,24 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_SelectedLaserSettingName != value)
                 {
-                    _SelectedLaserSettingName = value;
+                    SetProperty(ref _SelectedLaserSettingName, value);
                     OnPropertyChanged(nameof(SelectedLaserSettingName));
                     SelectedLaserSetting = LaserSettingDatas.FirstOrDefault(x => x.Name == value);
+                    RecipeParameterChanged = true;
                 }
             }
         }
 
         public LaserSettingModel SelectedLaserSetting
         {
-            get => _selectedLaserSetting;
+            get => _SelectedLaserSetting;
             set
             {
-                if (_selectedLaserSetting != value)
+                if (_SelectedLaserSetting != value)
                 {
-                    _selectedLaserSetting = value;
+                    SetProperty(ref _SelectedLaserSetting, value);
                     OnPropertyChanged(nameof(SelectedLaserSetting));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -520,8 +585,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_SelectedIndexLaserSettingsNames != value)
                 {
-                    _SelectedIndexLaserSettingsNames = value;
+                    SetProperty(ref _SelectedIndexLaserSettingsNames, value);
                     OnPropertyChanged(nameof(SelectedIndexLaserSettingsNames));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -562,13 +628,14 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 try
                 {
-                    _SelectedSnakeRowsItem = value;
+                    SetProperty(ref _SelectedSnakeRowsItem, value);
                     OnPropertyChanged(nameof(SelectedSnakeRowsItem));
                     DXFVM.UpdateDisplay(false, true);
                     if (null != _SelectedSnakeRowsItem)
                     {
                         DXFVM.HighLightObject(_SelectedSnakeRowsItem.RowIndex, Brushes.Yellow);
                     }
+                    RecipeParameterChanged = true;
                 }
                 catch (Exception ex)
                 {
@@ -607,8 +674,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_TabMainSelectedIndex != value)
                 {
-                    _TabMainSelectedIndex = value;
+                    SetProperty(ref _TabMainSelectedIndex, value);
                     OnPropertyChanged(nameof(TabMainSelectedIndex));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -620,7 +688,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_TabSampleRecipeSelectedIndex != value)
                 {
-                    _TabSampleRecipeSelectedIndex = value;
+                    SetProperty(ref _TabSampleRecipeSelectedIndex, value);
                     OnPropertyChanged(nameof(TabSampleRecipeSelectedIndex));
                     OnPropertyChanged(nameof(IsShowRPSettings));
                     OnPropertyChanged(nameof(RP_Diameter_Title));
@@ -628,7 +696,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     OnPropertyChanged(nameof(RP_PitchY_Title));
                     OnPropertyChanged(nameof(RP_PositionX_Title));
                     OnPropertyChanged(nameof(RP_PositionY_Title));
-                    OnPropertyChanged(nameof(RP_Delay_Title)); 
+                    OnPropertyChanged(nameof(RP_Delay_Title));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -729,8 +798,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_Diameter_Value != value)
                 {
-                    _RP_Diameter_Value = value;
+                    SetProperty(ref _RP_Diameter_Value, value);
                     OnPropertyChanged(nameof(RP_Diameter_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -742,8 +812,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_PitchX_Value != value)
                 {
-                    _RP_PitchX_Value = value;
+                    SetProperty(ref _RP_PitchX_Value, value);
                     OnPropertyChanged(nameof(RP_PitchX_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -755,8 +826,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_PitchY_Value != value)
                 {
-                    _RP_PitchY_Value = value;
+                    SetProperty(ref _RP_PitchY_Value, value);
                     OnPropertyChanged(nameof(RP_PitchY_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -768,8 +840,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_PositionX_Value != value)
                 {
-                    _RP_PositionX_Value = value;
+                    SetProperty(ref _RP_PositionX_Value, value);
                     OnPropertyChanged(nameof(RP_PositionX_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -781,8 +854,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_PositionY_Value != value)
                 {
-                    _RP_PositionY_Value = value;
+                    SetProperty(ref _RP_PositionY_Value, value);
                     OnPropertyChanged(nameof(RP_PositionY_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -794,8 +868,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_RP_Delay_Value != value)
                 {
-                    _RP_Delay_Value = value;
+                    SetProperty(ref _RP_Delay_Value, value);
                     OnPropertyChanged(nameof(RP_Delay_Value));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -807,8 +882,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_IsUseLaser != value)
                 {
-                    _IsUseLaser = value;
+                    SetProperty(ref _IsUseLaser, value);
                     OnPropertyChanged(nameof(IsUseLaser));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -820,8 +896,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (_Laser_WavelengthSelectedIndex != value)
                 {
-                    _Laser_WavelengthSelectedIndex = value;
+                    SetProperty(ref _Laser_WavelengthSelectedIndex, value);
                     OnPropertyChanged(nameof(Laser_WavelengthSelectedIndex));
+                    RecipeParameterChanged = true;
                 }
             }
         }
@@ -835,6 +912,8 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand UpdatePathCommand { get; private set; }
         public RelayCommand ApplyCommand { get; private set; }
         public RelayCommand RecipeToolsCommand { get; private set; }
+        public RelayCommand RecipePageVacumnCommand { get; private set; }
+        public RelayCommand RecipePageStageCommand { get; private set; }
 
         #endregion
     }

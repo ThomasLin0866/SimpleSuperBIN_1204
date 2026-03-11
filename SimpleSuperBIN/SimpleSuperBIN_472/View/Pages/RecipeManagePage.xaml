@@ -125,6 +125,7 @@
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
 
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        <conv:InverseBoolConverter x:Key="InverseBoolConverter"/>
 
         <Style TargetType="GridViewColumnHeader">
             <Setter Property="Background" Value="{StaticResource BrushBlue-3}"/>
@@ -136,11 +137,11 @@
     <Grid Background="{StaticResource BrushBlue-3}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="640"/>
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="54"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -156,6 +157,9 @@
             <Button Command="{Binding TabMainSelectedIndexCommand}" CommandParameter="1" Content="Customize" Width="126" Height="50" Grid.Column="1" Visibility="Collapsed"/>
             <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Load" Content="Load" Width="100" Height="50" Grid.Column="2"/>
         </Grid>
+        <Grid ToolTip="CurrentRecipeName" Grid.Row="0" Grid.Column="1">
+            <TextBlock Text="{Binding LastRecipePath,FallbackValue=LastRecipePath}" Foreground="{StaticResource BrushWhite}" FontSize="14" VerticalAlignment="Center" Margin="8" TextWrapping="Wrap"/>
+        </Grid>
         <Grid ToolTip="RecipeTools" Grid.Row="0" Grid.Column="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -163,7 +167,7 @@
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Apply" Content="Apply" Width="100" Height="50" Grid.Column="0"/>
+            <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Apply" Content="Apply" Width="100" Height="50" Grid.Column="0" IsEnabled="{Binding RecipeParameterChanged,FallbackValue=false}"/>
             <Button Command="{Binding RecipeToolsCommand}" CommandParameter="Save" Content="Save" Width="100" Height="50" Grid.Column="1"/>
             <Button Command="{Binding RecipeToolsCommand}" CommandParameter="SaveAs" Content="Save As" Width="100" Height="50" Grid.Column="2"/>
         </Grid>
@@ -431,6 +435,25 @@
         </Grid>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowSpan="2">
             <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Width="640" Height="480" Grid.Row="1" Background="Black"/>
+        </Grid>
+        <Grid Grid.Row="3" Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="2">
+                <Button Command="{Binding RecipePageStageCommand}" CommandParameter="XY_Pos_Unload" Content="UnLoad Pos" Width="120" Height="50"/>
+            </Grid>
+            <Grid Grid.Row="1" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding VacumnStatusText,FallbackValue=Vacumn OFF}" FontSize="16" Margin="2" HorizontalAlignment="Center" VerticalAlignment="Center" Grid.Column="0" Foreground="{StaticResource BrushWhite}"/>
+                <Button Command="{Binding RecipePageVacumnCommand}" CommandParameter="ON" Content="ON" Width="60" Height="50" Grid.Column="1" FontSize="16" Margin=" 8 2" IsEnabled="{Binding VacumnStatus,Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Command="{Binding RecipePageVacumnCommand}" CommandParameter="OFF" Content="OFF" Width="60" Height="50" Grid.Column="2" FontSize="16" Margin="8 2" IsEnabled="{Binding VacumnStatus}"/>
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

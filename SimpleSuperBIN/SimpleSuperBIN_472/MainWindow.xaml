@@ -247,6 +247,7 @@
         </Style>
         <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        <conv:InverseBoolConverter x:Key="InverseBoolConverter"/>
 
         <Style x:Key="CheckBoxCircleStyle" TargetType="CheckBox">
             <Setter Property="Template">
@@ -308,6 +309,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource User_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource User_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_User}"
+                             Visibility="{Binding SpPageVisible_User,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
                              CommandParameter="{x:Static pgTypes:PageEnum.Recipe}"
@@ -315,6 +317,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Recipe_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Recipe_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Recipe}"
+                             Visibility="{Binding SpPageVisible_Recipe,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -324,6 +327,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Home_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Home_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Home}"
+                             Visibility="{Binding SpPageVisible_Home,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -332,6 +336,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Eng_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Eng_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Engineer}"
+                             Visibility="{Binding SpPageVisible_Engineer,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -340,6 +345,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Dxf_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Dxf_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Canvas}"
+                             Visibility="{Binding SpPageVisible_Canvas,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -348,6 +354,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Manual_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Manual_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Manual}"
+                             Visibility="{Binding SpPageVisible_Manual,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -356,6 +363,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Analysis_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Analysis_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Analysis}"
+                             Visibility="{Binding SpPageVisible_Analysis,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -364,6 +372,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Log_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Log_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Log}"
+                             Visibility="{Binding SpPageVisible_Log,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -372,6 +381,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Error_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Error_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Errors}"
+                             Visibility="{Binding SpPageVisible_Errors,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -380,6 +390,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Status_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Status_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Status}"
+                             Visibility="{Binding SpPageVisible_Status,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -388,6 +399,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Process_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Process_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_Process}"
+                             Visibility="{Binding SpPageVisible_Process,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -396,6 +408,7 @@
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource DataBase_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource DataBase_on}"
                              GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled_DB}"
+                             Visibility="{Binding SpPageVisible_DB,FallbackValue=Visible,Converter={StaticResource BoolToVisibilityConverter}}"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}">
                 </RadioButton>
                 <RadioButton Command="{Binding SelectPageTypeCommand}"
@@ -403,7 +416,7 @@
                              framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource Exit_off}"
                              framework:RadioButtonImageExtension.OffImageSource="{StaticResource Exit_off}"
                              framework:RadioButtonImageExtension.OnImageSource="{StaticResource Exit_on}"
-                             GroupName="PageTypeGroup" Margin="2" IsEnabled="{Binding SpPageEnabled}"
+                             GroupName="PageTypeGroup" Margin="2"
                              Style="{StaticResource ImageOnlyRadioButtonStyle}" Cursor="">
                 </RadioButton>
             </StackPanel>
@@ -542,6 +555,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <Button Command="{Binding FlowControlAutoRunCommand}" Content="AUTO RUN" Width="126" Height="50" Grid.Column="0" HorizontalAlignment="Center"
+                                            IsEnabled="{Binding IsBusy,Converter={StaticResource InverseBoolConverter}}"
                                             framework:ButtonImageExtension.OffImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.DisabledImageSource="{StaticResource StagePlayIconDrawingImageForDisabled}"
                                             framework:ButtonImageExtension.OnImageSource="{StaticResource StagePlayIconDrawingImageForPressed}" Cursor="Hand"/>

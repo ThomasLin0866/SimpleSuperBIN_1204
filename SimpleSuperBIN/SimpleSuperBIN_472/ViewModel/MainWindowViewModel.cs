@@ -36,6 +36,7 @@ using Win_DXFConverter_DLL.ViewModel;
 using Win_EnergyMax_DLL.Model;
 using Win_EnergyMax_DLL.ViewModel.ControlModel;
 using Win_IOController_DLL.Enum;
+using Win_IOController_DLL.Event;
 using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
@@ -85,6 +86,8 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<LaserTaskCommandMessage>(this, HandleLaserTaskCommandMessage);
             messenger.Register<ACSTaskCommandMessage>(this, HandleACSTaskCommandMessage);
             messenger.Register<TaskFlowControlMessage>(this, HandleTaskFlowControlMessage);
+            messenger.Register<IOControlEventData>(this, HandleIOControlEventMessage);
+            messenger.Register<AxisEventData>(this, HandleAxisEventDataMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -94,8 +97,19 @@ namespace SimpleSuperbIN_472.ViewModel
             DispatcherTimer busySyncTimer = new DispatcherTimer();
             busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
             busySyncTimer.Tick += (s, e) => 
-            { 
-                IsBusy = _FlowControl.IsBusy;
+            {
+                if (_FlowControl.IsBusy)
+                {
+                    IsBusy = true;
+                    _LastBusyTimeStamp = DateTime.Now;
+                }
+                else if (IsBusy)
+                {
+                    if ((DateTime.Now - _LastBusyTimeStamp).TotalMilliseconds > 1000)
+                    {
+                        IsBusy = false;
+                    }
+                }
             };
             busySyncTimer.Start();
 
@@ -1070,12 +1084,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Finish, Laser Off");
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
-            }, _ => !IsBusy);
+            });
 
             FlowControlAutoRunCommand = new RelayCommand(_ =>
             {
                 FlowControl_Insert_AutoRun();
-            }, _ => !IsBusy);
+            });
 
             LaserMeasurementAutoCommand = new RelayCommand(_ =>
             {
@@ -1726,6 +1740,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     IOManager.Get("PCIE-1756H").DoSetByte(port.Port, value);
                     port.Value = ((value >> port.Bit) & 0x01) != 0;
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{port.Name}", $"{port.Value}"));
+                    RecipeManagePageVM.VacumnStatus = DOPorts[16].Value; // CHUCK吸真空
                 });
                 DOPorts.Add(port);
 
@@ -2911,6 +2926,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     int idxAdmin = reader.GetOrdinal("Admin");
                     int idxEngineer = reader.GetOrdinal("Engineer");
                     int idxOperator = reader.GetOrdinal("Operator");
+                    int idxVisible = reader.GetOrdinal("Visible");
                     while (reader.Read())
                     {
                         try
@@ -2920,7 +2936,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Item = !reader.IsDBNull(idxItem) ? reader.GetString(idxItem) : "",
                                 Admin = !reader.IsDBNull(idxAdmin) ? Convert.ToBoolean(reader.GetValue(idxAdmin)) : false,
                                 Engineer = !reader.IsDBNull(idxEngineer) ? Convert.ToBoolean(reader.GetValue(idxEngineer)) : false,
-                                Operator = !reader.IsDBNull(idxOperator) ? Convert.ToBoolean(reader.GetValue(idxOperator)) : false
+                                Operator = !reader.IsDBNull(idxOperator) ? Convert.ToBoolean(reader.GetValue(idxOperator)) : false,
+                                Visible = !reader.IsDBNull(idxVisible) ? Convert.ToBoolean(reader.GetValue(idxVisible)) : true
                             };
                             rtnAuthorityByUserLevelModel.Add(cell);
                         }
@@ -3786,6 +3803,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(IsBusy));
             }
         }
+        private DateTime _LastBusyTimeStamp = DateTime.Now;
 
         private double _TaskProgress = 0;
         public double TaskProgress
@@ -3846,6 +3864,20 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool SpPageEnabled_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Admin; }
         public bool SpPageEnabled_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Admin; }
         public bool SpPageEnabled_SuperbCON { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "SuperbCON btn").Admin; }
+
+        public bool SpPageVisible_User { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "User btn").Visible; }
+        public bool SpPageVisible_Recipe { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Recipe btn").Visible; }
+        public bool SpPageVisible_Home { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Home btn").Visible; }
+        public bool SpPageVisible_Engineer { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Engineer btn").Visible; }
+        public bool SpPageVisible_Canvas { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Canvas btn").Visible; }
+        public bool SpPageVisible_Manual { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Manual btn").Visible; }
+        public bool SpPageVisible_Analysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Visible; }
+        public bool SpPageVisible_Log { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Log btn").Visible; }
+        public bool SpPageVisible_Errors { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Errors btn").Visible; }
+        public bool SpPageVisible_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Visible; }
+        public bool SpPageVisible_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Visible; }
+        public bool SpPageVisible_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Visible; }
+        public bool SpPageVisible_SuperbCON { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "SuperbCON btn").Visible; }
 
         private bool _IsEngStageSubPageDeleteEnabled = true;
         public bool IsEngStageSubPageDeleteEnabled
@@ -5664,7 +5696,6 @@ namespace SimpleSuperbIN_472.ViewModel
                     //ExtraTimeSec = _RefProcessTimeMs;
                     break;
                 case FlowControlTaskCommand.Reset:
-                    OnPropertyChanged(nameof(IsBusy));
                     DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
                     DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
                     MotionDashboardViewModel.SetAxisDataAsDefault();
@@ -5702,6 +5733,29 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private void HandleIOControlEventMessage(object recipient, IOControlEventData message)
+        {
+            if (message.Direction == IOControlDirection.Output)
+            {
+                var diosettingVM = DOPorts.FirstOrDefault(d => d.Port == message.Port && d.Bit == message.Bit);
+                if (null != diosettingVM)
+                {
+                    diosettingVM.Value = message.Status;
+                    RecipeManagePageVM.VacumnStatus = message.Status;
+                }
+            }
+        }
+
+        private void HandleAxisEventDataMessage(object recipient, AxisEventData message)
+        {
+            MotionPositionsModel motionPositionsModel = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == message._msg);
+            if (null != motionPositionsModel)
+            {
+                _AcsControllerService.MoveAxesToPoint(new ACS.SPiiPlusNET.Axis[] { AxisX, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE }, new double[] { motionPositionsModel.Position_x, motionPositionsModel.Position_y, 0 });
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "HandleAcsMoveTaskMessage", "GO", $"({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue}) > ({motionPositionsModel.Position_x}, {motionPositionsModel.Position_y})"));
+            }
+        }
+
         #endregion
 
         #region SPDA01
@@ -5728,6 +5782,20 @@ namespace SimpleSuperbIN_472.ViewModel
         public void FlowControl_Insert_AutoRun()
         {
             _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
+
+            StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+            StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+            StatusAlertWindowVM.ButtonType = 1;
+            StatusAlertWindowVM.AlertMessage = $"即將開始自動流程，按下OK後繼續，依序檢查製程與設備狀態";
+            {
+                var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+                alertWindow.Owner = Application.Current.MainWindow; ;
+                alertWindow.ShowDialog();
+                if (!StatusAlertWindowVM.IsOKPressed)
+                {
+                    return;
+                }
+            }
 
             #region Set Parameters
 
