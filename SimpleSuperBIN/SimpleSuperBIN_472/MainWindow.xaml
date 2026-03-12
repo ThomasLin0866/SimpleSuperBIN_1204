@@ -97,13 +97,13 @@
                 </Grid>
             </Border>
             <ControlTemplate.Triggers>
-                <Trigger Property="IsChecked" Value="True">
+                <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
                     <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
                     <Setter TargetName="PART_Image" Property="Source"
                             Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
                 </Trigger>
-                <Trigger Property="IsPressed" Value="True">
+                <Trigger Property="IsChecked" Value="True">
                     <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
                     <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
                     <Setter TargetName="PART_Image" Property="Source"
@@ -126,6 +126,59 @@
         </ControlTemplate>
         <Style x:Key="RadioButtonStyle" TargetType="{x:Type RadioButton}">
             <Setter Property="Template" Value="{StaticResource ImageTextRadioButtonTemplate}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="4"/>
+        </Style>
+        
+        <ControlTemplate x:Key="TextRadioButtonTemplate" TargetType="{x:Type RadioButton}">
+            <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="4">
+                <Grid Background="{Binding Background}" Cursor="Hand" Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="PART_Text" Grid.Column="0"
+                           Margin="6,0,0,0" VerticalAlignment="Center" TextAlignment="Center"
+                           Text="{TemplateBinding Content}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Pressed-Fore}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="TextRadioButtonStyle" TargetType="{x:Type RadioButton}">
+            <Setter Property="Template" Value="{StaticResource TextRadioButtonTemplate}"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -179,18 +232,18 @@
                     <Setter TargetName="PART_Image" Property="Source"
                             Value="{Binding Path=(framework:ButtonImageExtension.OnImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
                 </Trigger>
+                <Trigger Property="IsPressed" Value="False">
+                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
+                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
+                    <Setter TargetName="PART_Image" Property="Source"
+                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
+                </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
                     <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
                     <Setter TargetName="PART_Image" Property="Source"
                             Value="{Binding Path=(framework:ButtonImageExtension.DisabledImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
                     <Setter Property="Opacity" Value="0.5"/>
-                </Trigger>
-                <Trigger Property="IsPressed" Value="False">
-                    <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource BrushButton-Disabled-Back}"/>
-                    <Setter TargetName="PART_Text" Property="Foreground" Value="{StaticResource BrushButton-Disabled-Fore}"/>
-                    <Setter TargetName="PART_Image" Property="Source"
-                            Value="{Binding Path=(framework:ButtonImageExtension.OffImageSource), RelativeSource={RelativeSource TemplatedParent}}"/>
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -709,39 +762,39 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <StackPanel Grid.Row="0" Width="150">
-                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}"
+                                    <RadioButton Command="{Binding SelectEngPageTypeCommand}" IsChecked="True"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.MotionController}"
-                                                 Content="Stage" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
+                                                 Content="Stage" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Vision}"
-                                                 Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.BeamView}"
-                                                 Content="BeamView" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="BeamView" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.EnergyMax}"
-                                                 Content="EnergyMax" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="EnergyMax" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
-                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}" Cursor="Hand"/>
+                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}" Visibility="Collapsed"
-                                                 Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.LCIGalvo}" Visibility="Collapsed"
-                                                 Content="LCI &amp; Galvo" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="LCI &amp; Galvo" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.DIO}"
-                                                 Content="Digital IO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="Digital IO" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Mappting2D}" Visibility="Collapsed"
-                                                 Content="2D Mapping" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="2D Mapping" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.System}" Visibility="Collapsed"
-                                                 Content="System" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="System" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.SuperbCON2}" Visibility="Collapsed"
-                                                 Content="SuperbCON2.0" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource RadioButtonStyle}"/>
+                                                 Content="SuperbCON2.0" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}" Cursor="Hand"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="2" Visibility="Collapsed">
                                     <Button Command="{Binding SetAndSaveCommand}" Content="SET &amp; SAVE" Width="150" Height="50"/>
