@@ -59,7 +59,7 @@ namespace SimpleSuperbIN_472.FlowControl
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
             _FinishedTaskCount = 0;
 
-            while (_tasks.Count >= 0 && _isRunning && !_cts.Token.IsCancellationRequested)
+            while (_isRunning && !_cts.Token.IsCancellationRequested)
             {
                 if (_tasks.Count == 0)
                 {
@@ -67,59 +67,13 @@ namespace SimpleSuperbIN_472.FlowControl
                     continue;
                 }
                 await Task.Delay(10, _cts.Token);
-                //Debug.WriteLine($"_tasks.Count : {_tasks.Count}");
                 _IsBusy = true;
                 var task = _tasks.Dequeue();
                 _currentTask = task;
-                //Debug.WriteLine($"Dequeue {task.Description}");
-                DateTime waitStopStart = DateTime.Now;
+
+                SubscribeTaskCompleted(task);
                 try
                 {
-                    switch (task.TaskType)
-                    {
-                        case DeviceTaskType.Vision:
-                            // 處理 Vision 任務（可加 log 或 UI 標示）
-                            break;
-                        case DeviceTaskType.Motion:
-                            if (task is AcsMoveTask acsMoveTask)
-                            {
-                                acsMoveTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            if (task is AcsRunBufferTask acsRunBufferTask)
-                            {
-                                acsRunBufferTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            break;
-                        case DeviceTaskType.LighControl:
-                            break;
-                        case DeviceTaskType.Laser:
-                            if (task is LaserTask lcTask)
-                            {
-                                lcTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            break;
-                        // 其他類型...
-                        case DeviceTaskType.RemoteControl:
-                            if (task is RemoteControlRecipeTask rcTask)
-                            {
-                                rcTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            break;
-                        case DeviceTaskType.BeamView:
-                            break;
-                        case DeviceTaskType.EnergyMax:
-                            if (task is EnergyMaxTask emTask)
-                            {
-                                emTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            break;
-                        case DeviceTaskType.FlowControl:
-                            if (task is FlowTask fcTask)
-                            {
-                                fcTask.TaskCompleted += OnTaskCompleted;
-                            }
-                            break;
-                    }
                     TaskStarted?.Invoke(task);
                     await task.ExecuteAsync(_cts.Token);
                     TaskCompleted?.Invoke(task);
@@ -137,14 +91,15 @@ namespace SimpleSuperbIN_472.FlowControl
                     // 若遇到錯誤是否繼續執行下一個任務，可依需求決定
                     // break; // 若要遇錯即停，可加這行
                 }
-                //var waitStopTakeTime1 = DateTime.Now - waitStopStart;
+                finally
+                {
+                    UnsubscribeTaskCompleted(task);
+                }
                 while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
                 {
                     await Task.Delay(10, _cts.Token);
                 }
-                var waitStopTakeTime2 = DateTime.Now - waitStopStart;
-                //if (waitStopTakeTime2.TotalMilliseconds > 290)
-                    Debug.WriteLine($"{task.Description} : waitStopTakeTime2:{waitStopTakeTime2.TotalMilliseconds}");
+
                 _FinishedTaskCount++;
                 _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess, new Dictionary<string, string> { { "FinishedTaskCount", _FinishedTaskCount.ToString() },{ "QueueTaskCount", _QueueTaskCount.ToString()} }));
                 if (task is FlowTask fcTaskExtra)
@@ -163,6 +118,65 @@ namespace SimpleSuperbIN_472.FlowControl
             _tasks.Clear();
             _cts?.Dispose();
             _cts = null;
+        }
+
+        private void SubscribeTaskCompleted(IDeviceTask task)
+        {
+            switch (task.TaskType)
+            {
+                case DeviceTaskType.Motion:
+                    if (task is AcsMoveTask acsMoveTask)
+                        acsMoveTask.TaskCompleted += OnTaskCompleted;
+                    if (task is AcsRunBufferTask acsRunBufferTask)
+                        acsRunBufferTask.TaskCompleted += OnTaskCompleted;
+                    break;
+                case DeviceTaskType.Laser:
+                    if (task is LaserTask lcTask)
+                        lcTask.TaskCompleted += OnTaskCompleted;
+                    break;
+                case DeviceTaskType.RemoteControl:
+                    if (task is RemoteControlRecipeTask rcTask)
+                        rcTask.TaskCompleted += OnTaskCompleted;
+                    break;
+                case DeviceTaskType.EnergyMax:
+                    if (task is EnergyMaxTask emTask)
+                        emTask.TaskCompleted += OnTaskCompleted;
+                    break;
+                case DeviceTaskType.FlowControl:
+                    if (task is FlowTask fcTask)
+                        fcTask.TaskCompleted += OnTaskCompleted;
+                    break;
+                    // Vision / LighControl / BeamView 目前無需訂閱
+            }
+        }
+
+        private void UnsubscribeTaskCompleted(IDeviceTask task)
+        {
+            switch (task.TaskType)
+            {
+                case DeviceTaskType.Motion:
+                    if (task is AcsMoveTask acsMoveTask)
+                        acsMoveTask.TaskCompleted -= OnTaskCompleted;
+                    if (task is AcsRunBufferTask acsRunBufferTask)
+                        acsRunBufferTask.TaskCompleted -= OnTaskCompleted;
+                    break;
+                case DeviceTaskType.Laser:
+                    if (task is LaserTask lcTask)
+                        lcTask.TaskCompleted -= OnTaskCompleted;
+                    break;
+                case DeviceTaskType.RemoteControl:
+                    if (task is RemoteControlRecipeTask rcTask)
+                        rcTask.TaskCompleted -= OnTaskCompleted;
+                    break;
+                case DeviceTaskType.EnergyMax:
+                    if (task is EnergyMaxTask emTask)
+                        emTask.TaskCompleted -= OnTaskCompleted;
+                    break;
+                case DeviceTaskType.FlowControl:
+                    if (task is FlowTask fcTask)
+                        fcTask.TaskCompleted -= OnTaskCompleted;
+                    break;
+            }
         }
 
         public void Pause()
@@ -236,26 +250,22 @@ namespace SimpleSuperbIN_472.FlowControl
             var msgData = new Dictionary<string, string>();
             if (sender is RemoteControlRecipeTask rcSender)
             {
-                rcSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new RemoteControlTaskCommandMessage("RemoteControl", rcSender.Action, msgData));
             }
             if (sender is EnergyMaxTask emSender)
             {
-                emSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new EnergyMaxTaskCommandMessage("EnergyMax", emSender.Action, msgData));
             }
             if (sender is LaserTask lcSender)
             {
-                lcSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 msgData.Add("Value", lcSender.Value.ToString());
                 _Messenger?.Send(new LaserTaskCommandMessage("LaserControl", lcSender.Action, msgData));
             }
             if (sender is AcsMoveTask acsSender)
             {
-                acsSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 msgData.Add("Axis", acsSender.Axis.ToString());
                 msgData.Add("Action", acsSender.Action.ToString());
@@ -267,14 +277,12 @@ namespace SimpleSuperbIN_472.FlowControl
             }
             if (sender is AcsRunBufferTask acsRunBufferSender)
             {
-                acsRunBufferSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 msgData.Add("ProgramBuffer", acsRunBufferSender.ProgramBuffer.ToString());
                 _Messenger?.Send(new ACSTaskCommandMessage("ACSController", MotionTaskCommand.Run_Buffer, msgData));
             }
             if (sender is FlowTask fcSender)
             {
-                fcSender.TaskCompleted -= OnTaskCompleted;
                 msgData.Add("Action", fcSender.Action.ToString());
                 msgData.Add("IsSuccess", e.IsSuccess.ToString());
                 _Messenger?.Send(new TaskFlowControlMessage("FlowControl", fcSender.Action, msgData));
