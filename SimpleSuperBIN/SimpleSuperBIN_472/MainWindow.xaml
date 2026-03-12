@@ -503,7 +503,14 @@
                                 </Grid.RowDefinitions>
                                 <v_RealSense:RealSenseControl Visibility="{Binding UseEagleView,Converter={StaticResource BoolToVisibilityConverter}}" DataContext="{Binding RealSenseControlVM}" Background="Black" Grid.Row="0" Height="304" Width="456" Margin="2" IsEnabled="{Binding IsRealsenseConnected}"/>
                                 <Grid x:Name="BeamViewport" Grid.Row="0" Visibility="{Binding UseBeamView,Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <Viewbox Stretch="Uniform" Margin="2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="{Binding BeamViewFileName,FallbackValue=BeamViewFileName}" Foreground="{StaticResource BrushWhite}" FontSize="14" Margin="2" Grid.Row="0"/>
+                                    <TextBlock Text="{Binding BeamViewFileDateTime,FallbackValue=BeamViewFileDateTime}" Foreground="{StaticResource BrushWhite}" FontSize="14" Margin="2" Grid.Row="1"/>
+                                    <Viewbox Stretch="Uniform" Margin="2" Grid.Row="2">
                                         <Grid>
                                             <Canvas x:Name="XProfileCanvas" HorizontalAlignment="Left" VerticalAlignment="Bottom" Height="80" Width="{Binding ElementName=BeamImage, Path=ActualWidth}" Background="Transparent" Panel.ZIndex="5"/>
                                             <Canvas x:Name="YProfileCanvas" VerticalAlignment="Stretch" HorizontalAlignment="Left" Width="80" Height="{Binding ElementName=BeamImage, Path=ActualHeight}" Background="Transparent" Panel.ZIndex="5"/>
@@ -511,10 +518,17 @@
                                         </Grid>
                                     </Viewbox>
                                 </Grid>
-                                <Border Grid.Row="1" Background="{StaticResource BrushBlue-3}">
-                                    <oxy:PlotView Model="{Binding PFCPlotModel_Home}" Margin="2" IsMouseWheelEnabled="False"
+                                <Grid Grid.Row="1">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="{Binding PFCFileName,FallbackValue=PFCFileName}" Foreground="{StaticResource BrushWhite}" FontSize="14" Margin="2" Grid.Row="0"/>
+                                    <Border Grid.Row="1" Background="{StaticResource BrushBlue-3}">
+                                        <oxy:PlotView Model="{Binding PFCPlotModel_Home}" Margin="2" IsMouseWheelEnabled="False"
                                                   Background="{StaticResource BrushBlack}" Foreground="{StaticResource BrushWhite}"/>
-                                </Border>
+                                    </Border>
+                                </Grid>
                                 <GroupBox Header="Machine Status Information : " Grid.Row="1" Foreground="{StaticResource BrushWhite}" FontSize="18" Visibility="Collapsed">
                                     <StackPanel>
                                         <TextBlock Text="設備運行狀態 → Machine Status (Running / Idle / Alarm / Maintenance)" FontSize="12"/>
@@ -712,7 +726,12 @@
                                     </Grid>
                                 </Grid>
                                 <Grid Grid.Row="3">
-                                    <Viewbox Stretch="Uniform">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="{Binding RecipeFileName,FallbackValue=RecipeFileName}" Foreground="{StaticResource BrushWhite}" FontSize="14" Margin="2" Grid.Row="0" Height="40" TextWrapping="Wrap"/>
+                                    <Viewbox Stretch="Uniform" Grid.Row="1" VerticalAlignment="Top">
                                         <DXF_Controls:DxfCanvasUserControl DataContext="{Binding DXFVM}" Background="Black"/>
                                     </Viewbox>
                                 </Grid>

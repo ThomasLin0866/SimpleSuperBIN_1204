@@ -2621,6 +2621,8 @@ namespace SimpleSuperbIN_472.ViewModel
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
             BeamViewControlVM.RefreshProfileCommand.Execute(null);
             OnPropertyChanged(nameof(BeamViewImageSource));
+            OnPropertyChanged(nameof(BeamViewFileName));
+            OnPropertyChanged(nameof(BeamViewFileDateTime));
 
             CIniFile EnergyMaxFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "EnergyMax.ini"));
             EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
@@ -4830,11 +4832,23 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                 }
                 UpdateAllCharts(targetIndex);
+                PFCFileName = Path.GetFileName(PathDFCFile);
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入", PathDFCFile, $"共載入 {points.Count} 筆座標"));
             }
             catch (Exception ex)
             {
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入失敗", PathDFCFile, ex.Message));
+            }
+        }
+
+        private string _PFCFileName = string.Empty;
+        public string PFCFileName
+        {
+            get => _PFCFileName;
+            set
+            {
+                SetProperty(ref _PFCFileName, value, nameof(PFCFileName));
+                OnPropertyChanged(nameof(PFCFileName));
             }
         }
 
@@ -5048,12 +5062,31 @@ namespace SimpleSuperbIN_472.ViewModel
                 _BeamViewControlVM = value;
                 OnPropertyChanged(nameof(BeamViewControlVM));
                 OnPropertyChanged(nameof(BeamViewImageSource));
+                OnPropertyChanged(nameof(BeamViewFileName));
+                OnPropertyChanged(nameof(BeamViewFileDateTime));
             }
         }
 
         public WriteableBitmap BeamViewImageSource
         {
             get => _BeamViewControlVM.BeamViewImageSource;
+        }
+
+        public string BeamViewFileName
+        {
+            get => BeamViewControlVM.ProfileImageName;
+        }
+
+        public string BeamViewFileDateTime
+        {
+            get
+            {
+                if (System.IO.File.Exists(_BeamViewControlVM.DefaultProfileImagePath))
+                {
+                    return System.IO.File.GetLastWriteTime(_BeamViewControlVM.DefaultProfileImagePath).ToString("yyyy/MM/dd HH:mm:ss");
+                }
+                else return "N/A";
+            }
         }
 
         public EnergyMaxUserControlModel EnergyMaxControlVM
@@ -5083,7 +5116,13 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _RecipeManagePageModel = value;
                 OnPropertyChanged(nameof(RecipeManagePageVM));
+                OnPropertyChanged(nameof(RecipeFileName));
             }
+        }
+
+        public string RecipeFileName
+        {
+            get => RecipeManagePageVM.LastRecipePath;
         }
 
         public double SpotLightPosX
@@ -5128,6 +5167,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Home:
                     TabMainSelectedIndex = 1;
+                    OnPropertyChanged(nameof(RecipeFileName));
                     break;
                 case PageEnum.Engineer:
                     TabMainSelectedIndex = 2;
