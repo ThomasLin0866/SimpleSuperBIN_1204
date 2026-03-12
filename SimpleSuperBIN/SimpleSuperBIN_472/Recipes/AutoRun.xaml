@@ -81,8 +81,11 @@
 					ValueStr="OFF"
 					WaitTimeMs="300"
 					Description="Finish, Laser OFF"/>
+	
+	<!-- 9) 退料位置 -->
+	<step:MoveAxesStep X="300" Y="400" WaitUntilStop="True" ExtraDelayMs="0"/>
 
-	<!-- 9) Flow Stop / Reset -->
+	<!-- 10) Flow Stop / Reset -->
 	<step:FlowStep Command="Stop" WaitTimeMs="10"/>
 	<step:FlowStep Command="Reset" WaitTimeMs="10"/>
 

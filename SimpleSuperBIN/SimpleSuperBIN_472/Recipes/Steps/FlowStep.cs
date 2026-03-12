@@ -260,7 +260,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 ? ("Motion " + cmd.ToString())
                 : Description;
 
-            // moveTimeout：你原本大多用預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
+            // moveTimeout：預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
             TimeSpan preMoveTimeout = TimeSpan.FromMilliseconds(PreMoveDelayMs);
             TimeSpan moveTimeout = TimeSpan.FromSeconds(MoveDelayMs);
             TimeSpan extraTimeout = TimeSpan.FromMilliseconds(ExtraDelayMs);
