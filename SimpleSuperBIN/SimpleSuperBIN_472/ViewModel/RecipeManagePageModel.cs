@@ -905,6 +905,52 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #endregion
 
+        #region Fields & Properties
+
+        private string _laserState = "-";
+        public string LaserState
+        {
+            get => _laserState;
+            set { _laserState = value; OnPropertyChanged(nameof(LaserState)); }
+        }
+
+        private string _laserTempTK6SH21 = "-";
+        public string LaserTempTK6SH21
+        {
+            get => _laserTempTK6SH21;
+            set { _laserTempTK6SH21 = value; OnPropertyChanged(nameof(LaserTempTK6SH21)); }
+        }
+
+        private string _laserTempTK6SH31 = "-";
+        public string LaserTempTK6SH31
+        {
+            get => _laserTempTK6SH31;
+            set { _laserTempTK6SH31 = value; OnPropertyChanged(nameof(LaserTempTK6SH31)); }
+        }
+
+        private string _laserTempTK6SH32 = "-";
+        public string LaserTempTK6SH32
+        {
+            get => _laserTempTK6SH32;
+            set { _laserTempTK6SH32 = value; OnPropertyChanged(nameof(LaserTempTK6SH32)); }
+        }
+
+        private string _laserEnergyLevel = "-";
+        public string LaserEnergyLevel
+        {
+            get => _laserEnergyLevel;
+            set { _laserEnergyLevel = value; OnPropertyChanged(nameof(LaserEnergyLevel)); }
+        }
+
+        private string _laserInterlockStatus = "-";
+        public string LaserInterlockStatus
+        {
+            get => _laserInterlockStatus;
+            set { _laserInterlockStatus = value; OnPropertyChanged(nameof(LaserInterlockStatus)); }
+        }
+
+        #endregion
+
         #region Commands
 
         public RelayCommand TabMainSelectedIndexCommand { get; private set; }

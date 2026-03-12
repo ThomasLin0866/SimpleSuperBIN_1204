@@ -460,6 +460,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 RealSenseControlVM.Disconnect();
             }
 
+            if (_LaserControlPollingTimer != null)
+            {
+                _LaserControlPollingTimer.Stop();
+                _LaserControlPollingTimer = null;
+            }
+
             base.Dispose();
         }
 
@@ -2803,6 +2809,64 @@ namespace SimpleSuperbIN_472.ViewModel
                         return;
                 }
             });
+
+            if (_LaserControlPollingTimer != null)
+            {
+                _LaserControlPollingTimer.Stop();
+                _LaserControlPollingTimer = null;
+            }
+
+            _LaserControlPollingTimer = new DispatcherTimer();
+            _LaserControlPollingTimer.Interval = TimeSpan.FromMilliseconds(1100);
+            _LaserControlPollingTimer.Tick += async (s, e) =>
+            {
+                if (_IsLaserControlPolling) return; // 防止重疊執行
+                _IsLaserControlPolling = true;
+
+                try
+                {
+                    if (LaserControlVM == null || !LaserControlVM.IsConnected) return;
+
+                    var laser = LaserControlVM.CurrentLaser;
+                    if (laser == null) return;
+
+                    string key = _LaserPollKeys[_LaserPollIndex];
+                    _LaserPollIndex = (_LaserPollIndex + 1) % _LaserPollKeys.Length;
+
+                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2)))
+                    {
+                        var result = await laser.ReadAsync(key, cts.Token);
+                        string value = result.Code == 0 ? (result.Value ?? "-") : "-";
+
+                        // DispatcherTimer.Tick 在 UI Thread，可直接更新
+                        switch (key)
+                        {
+                            case "State": RecipeManagePageVM.LaserState = value; break;
+                            case "TK6SH2.1": RecipeManagePageVM.LaserTempTK6SH21 = value; break;
+                            case "TK6SH3.1": RecipeManagePageVM.LaserTempTK6SH31 = value; break;
+                            case "TK6SH3.2": RecipeManagePageVM.LaserTempTK6SH32 = value; break;
+                            case "EnergyLevel": RecipeManagePageVM.LaserEnergyLevel = value; break;
+                            case "InterlockStatus": RecipeManagePageVM.LaserInterlockStatus = value; break;
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // timeout，靜默略過，等下一輪
+                }
+                catch (Exception ex)
+                {
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "LaserControlPolling",
+                        "輪詢錯誤",
+                        ex.Message));
+                }
+                finally
+                {
+                    _IsLaserControlPolling = false;
+                }
+            };
         }
 
         #region FlowControl
@@ -3708,6 +3772,19 @@ namespace SimpleSuperbIN_472.ViewModel
         private LaserControlModel _LaserControlVM;
         private bool _IsLaserConnected = false;
         public bool IsLaserConnected => _LaserControlVM.IsConnected;
+
+        DispatcherTimer _LaserControlPollingTimer;
+        private bool _IsLaserControlPolling = false;
+        private int _LaserPollIndex = 0;
+        private static readonly string[] _LaserPollKeys = new[]
+        {
+            "State",
+            "TK6SH2.1",
+            "TK6SH3.1",
+            "TK6SH3.2",
+            "EnergyLevel",
+            "InterlockStatus",
+        };
 
         private BeamViewUserControlModel _BeamViewControlVM;
         private EnergyMaxUserControlModel _EnergyMaxControlVM;
@@ -5148,7 +5225,21 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
         public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
-        public int TabMainSelectedIndex { get => _TabMainSelectedIndex; set { _TabMainSelectedIndex = value; OnPropertyChanged(nameof(TabMainSelectedIndex)); } }
+        public int TabMainSelectedIndex
+        { 
+            get => _TabMainSelectedIndex; 
+            set 
+            { 
+                _TabMainSelectedIndex = value; 
+                OnPropertyChanged(nameof(TabMainSelectedIndex));
+
+                if (value == 0)
+                    _LaserControlPollingTimer?.Start();
+                else
+                    _LaserControlPollingTimer?.Stop();
+            }
+        }
+
         public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { _TabEngSelectedIndex = value; OnPropertyChanged(nameof(TabEngSelectedIndex)); } }
         public string DxfFilePath { get => _DxfFilePath; set { _DxfFilePath = value; OnPropertyChanged(nameof(DxfFilePath)); } }
         public string DxfTempFilePath { get => _DxfTempFilePath; set { _DxfTempFilePath = value; OnPropertyChanged(nameof(DxfTempFilePath)); } }
