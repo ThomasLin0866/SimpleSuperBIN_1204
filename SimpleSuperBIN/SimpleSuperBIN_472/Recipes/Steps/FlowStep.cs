@@ -260,7 +260,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
             // AcsMoveTask(acs, axis, depAxis, action, position, depPosition, waitUntilAxisStop, description, pollTimeout, moveTimeout, extraTimeout)
             // ACSTask.cs 的建構子就是這個形狀。
             string desc = string.IsNullOrWhiteSpace(Description)
-                ? ("Motion " + cmd.ToString())
+                ? $"Motion {cmd.ToString()} {Axis} {X}"
                 : Description;
 
             // moveTimeout：預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
