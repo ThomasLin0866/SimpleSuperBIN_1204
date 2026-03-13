@@ -366,6 +366,7 @@
                                          framework:RadioButtonImageExtension.OffImageSource="{StaticResource SnakeArrowIconDrawingImageForDisabled}"
                                          framework:RadioButtonImageExtension.OnImageSource="{StaticResource SnakeArrowIconDrawingImageForPressed}"
                                          GroupName="SampleRecipe" Margin="16 4"
+                                         IsChecked="{Binding TabSampleRecipeChecked_SType}"
                                          Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
                             </Grid>
                             <Grid Grid.Column="1" Margin="8">
@@ -375,7 +376,8 @@
                                          framework:RadioButtonImageExtension.OffImageSource="{StaticResource ZArrowIconDrawingImageForDisabled}"
                                          framework:RadioButtonImageExtension.OnImageSource="{StaticResource ZArrowIconDrawingImageForPressed}"
                                          GroupName="SampleRecipe" Margin="4"
-                                         Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
+                                         IsChecked="{Binding TabSampleRecipeChecked_UType}"
+                                         Style="{StaticResource ImageOnlyRadioButtonStyle}" Cursor="Hand"/>
                             </Grid>
                             <Button Command="{Binding UpdatePathCommand}" Content="Update" Width="126" Height="50" Grid.Column="2" Visibility="Collapsed" Cursor="Hand"/>
                         </Grid>
@@ -457,8 +459,8 @@
         </Grid>
         <Grid Grid.Row="3" Grid.Column="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>

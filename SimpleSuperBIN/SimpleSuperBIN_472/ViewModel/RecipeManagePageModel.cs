@@ -104,6 +104,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         case "SType":
                             TabSampleRecipeSelectedIndex = 0;
+                            TabSampleRecipeChecked_SType = true;
 
                             tmpAttenuator = Math.Round(TransferLaserEnergyToAttenuator(SelectedLaserSetting.LaserEnergy), 2);
                             SelectedLaserSetting.AttnValue = tmpAttenuator;
@@ -138,6 +139,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             break;
                         case "UType":
                             TabSampleRecipeSelectedIndex = 1;
+                            TabSampleRecipeChecked_UType = true;
 
                             // 目標：2 條水平線（下邊與上邊），各自一個加工單位
                             // 座標：以 (0,0) 為左下角，寬 = PitchX，高 = PitchY
@@ -435,6 +437,21 @@ namespace SimpleSuperbIN_472.ViewModel
                     SnakeRows = loaded;
                     LastRecipePath = dlg.FileName;
                     InjectEnergyToAttenuatorFunc();
+                    if (SnakeRows.Count == 2)
+                    {
+                        if (SnakeRows[0].Points.Count == 2 && SnakeRows[1].Points.Count == 2)
+                        {
+                            TabSampleRecipeSelectedIndex = 1; // U-Type
+                            TabSampleRecipeChecked_SType = false;
+                            TabSampleRecipeChecked_UType = true;
+                        }
+                    }
+                    else if (SnakeRows.Count > 0)
+                    {
+                        TabSampleRecipeSelectedIndex = 0; // S-Type
+                        TabSampleRecipeChecked_SType = true;
+                        TabSampleRecipeChecked_UType = false;
+                    }
                 }
                 ApplyRecipe();
 
@@ -700,6 +717,20 @@ namespace SimpleSuperbIN_472.ViewModel
                     RecipeParameterChanged = true;
                 }
             }
+        }
+
+        private bool _TabSampleRecipeChecked_SType = false;
+        public bool TabSampleRecipeChecked_SType
+        {
+            get => _TabSampleRecipeChecked_SType;
+            set { SetProperty(ref _TabSampleRecipeChecked_SType, value); OnPropertyChanged(nameof(TabSampleRecipeChecked_SType)); }
+        }
+
+        private bool _TabSampleRecipeChecked_UType = false;
+        public bool TabSampleRecipeChecked_UType
+        {
+            get => _TabSampleRecipeChecked_UType;
+            set { SetProperty(ref _TabSampleRecipeChecked_UType, value); OnPropertyChanged(nameof(TabSampleRecipeChecked_UType)); }
         }
 
         public bool IsShowRPSettings
