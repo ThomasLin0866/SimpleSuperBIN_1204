@@ -625,51 +625,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
 
                 #region Render DXF Canvas to Bitmap
-                /*
-                DXFVM.ExportCanvasCommand.Execute(null);
-                var sourceBitmap = DXFVM.CanvasBitmap;
-                if (sourceBitmap == null) return;
 
-                double scale = 2;
-                int scaledWidth = (int)(sourceBitmap.PixelWidth * scale);
-                int scaledHeight = (int)(sourceBitmap.PixelHeight * scale);
-
-                var scaledBitmap = new RenderTargetBitmap(
-                    scaledWidth, scaledHeight,
-                    sourceBitmap.DpiX, sourceBitmap.DpiY,
-                    PixelFormats.Pbgra32);
-
-                var visual = new DrawingVisual();
-                using (var context = visual.RenderOpen())
-                {
-                    // 套用縮放
-                    context.PushTransform(new ScaleTransform(scale, scale));
-                    context.DrawImage(sourceBitmap, new Rect(0, 0, sourceBitmap.PixelWidth, sourceBitmap.PixelHeight));
-                    context.Pop();
-                }
-                scaledBitmap.Render(visual);
-
-                int width = scaledBitmap.PixelWidth;
-                int height = scaledBitmap.PixelHeight;
-                int stride = width * 4;
-                byte[] pixels = new byte[height * stride];
-                scaledBitmap.CopyPixels(pixels, stride, 0);
-
-                for (int i = 0; i < pixels.Length; i += 4)
-                {
-                    byte b = pixels[i + 0];
-                    byte g = pixels[i + 1];
-                    byte r = pixels[i + 2];
-                    byte a = pixels[i + 3];
-                    if (r == 0 && g == 0 && b == 0 && a == 255)
-                    {
-                        pixels[i + 3] = 0; // 設為透明
-                    }
-                }
-
-                var writable = new WriteableBitmap(width, height, scaledBitmap.DpiX, scaledBitmap.DpiY, PixelFormats.Pbgra32, null);
-                writable.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
-                */
                 #endregion
 
                 var tempRecipeManager = new RecipeManager()
