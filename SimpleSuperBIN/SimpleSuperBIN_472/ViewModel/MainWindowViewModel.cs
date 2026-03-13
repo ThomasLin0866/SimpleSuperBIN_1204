@@ -3825,8 +3825,8 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             get => _ErrorCodeAlertWindowVM;
             set 
-            {                 
-                _ErrorCodeAlertWindowVM = value;
+            {               
+                SetProperty(ref _ErrorCodeAlertWindowVM, value, nameof(ErrorCodeAlertWindowVM));
                 OnPropertyChanged(nameof(ErrorCodeAlertWindowVM));
             }
         }
@@ -3836,7 +3836,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _StatusAlertWindowVM;
             set
             {
-                _StatusAlertWindowVM = value;
+                SetProperty(ref _StatusAlertWindowVM, value, nameof(StatusAlertWindowVM));
                 OnPropertyChanged(nameof(StatusAlertWindowVM));
             }
         }
@@ -3852,7 +3852,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsRemoteControlOpend;
             set
             {
-                _IsRemoteControlOpend = value;
+                SetProperty(ref _IsRemoteControlOpend, value);
                 OnPropertyChanged(nameof(IsRemoteControlOpend));
             }
         }
@@ -3863,7 +3863,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _RemoteControlStatus;
             set
             {
-                _RemoteControlStatus = value;
+                SetProperty(ref _RemoteControlStatus, value);
                 OnPropertyChanged(nameof(RemoteControlStatus));
             }
         }
@@ -3881,7 +3881,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _FlowControlHistory;
             set
             {
-                _FlowControlHistory = value;
+                SetProperty(ref _FlowControlHistory, value);
                 OnPropertyChanged(nameof(FlowControlHistory));
             }
         }
@@ -3892,7 +3892,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedIndexFlowControlHistory;
             set
             {
-                _SelectedIndexFlowControlHistory = value;
+                SetProperty(ref _SelectedIndexFlowControlHistory, value);
                 OnPropertyChanged(nameof(SelectedIndexFlowControlHistory));
             }
         }
@@ -3903,7 +3903,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsBusy;
             set
             {
-                _IsBusy = value;
+                SetProperty(ref _IsBusy, value);
                 OnPropertyChanged(nameof(IsBusy));
             }
         }
@@ -3915,7 +3915,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _TaskProgress;
             set
             {
-                _TaskProgress = value > 100 ? 100 : value;
+                SetProperty(ref _TaskProgress, value > 100 ? 100 : value);
                 OnPropertyChanged(nameof(TaskProgress));
             }
         }
@@ -3950,7 +3950,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _UserMode;
             set
             {
-                _UserMode = value;
+                SetProperty(ref _UserMode, value);
                 OnPropertyChanged(nameof(UserMode));
             }
         }
@@ -3989,7 +3989,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsEngStageSubPageDeleteEnabled;
             set
             {
-                _IsEngStageSubPageDeleteEnabled = value;
+                SetProperty(ref _IsEngStageSubPageDeleteEnabled, value);
                 OnPropertyChanged(nameof(IsEngStageSubPageDeleteEnabled));
             }
         }
@@ -4000,32 +4000,13 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsZAxisEnabled;
             set
             {
-                _IsZAxisEnabled = value;
+                SetProperty(ref _IsZAxisEnabled, value);
                 OnPropertyChanged(nameof(IsZAxisEnabled));
             }
         }
 
         private bool _IsMotorHomeAxisXBuffer = false;
         private bool _IsMotorHomeAxisYBuffer = false;
-
-        /*
-        private bool _IsFlowControlPaused = false;
-        public bool IsFlowControlPaused
-        {
-            get => _IsFlowControlPaused;
-            set
-            {
-                _IsFlowControlPaused = value;
-                OnPropertyChanged(nameof(PauseResumeText));
-                OnPropertyChanged(nameof(PauseResumeIcon));
-
-            }
-        }
-        public string PauseResumeText => IsFlowControlPaused ? "RESUME" : "PAUSE";
-        public ImageSource PauseResumeIcon => IsFlowControlPaused
-                ? Application.Current.FindResource("StagePlayIconDrawingImageForPressed") as ImageSource
-                : Application.Current.FindResource("StagePauseIconDrawingImageForPressed") as ImageSource;
-        */
 
         #region Serial Control
 
@@ -4037,7 +4018,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SerialControl;
             set
             {
-                _SerialControl = value;
+                SetProperty(ref _SerialControl, value);
                 OnPropertyChanged(nameof(SerialControlService));
             }
         }
@@ -4048,7 +4029,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SerialConfig;
             set
             {
-                _SerialConfig = value;
+                SetProperty(ref _SerialConfig, value);
                 OnPropertyChanged(nameof(SerialConfig));
             }
         }
@@ -4061,7 +4042,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsSerialControlOpend;
             set
             {
-                _IsSerialControlOpend = value;
+                SetProperty(ref _IsSerialControlOpend, value);
                 OnPropertyChanged(nameof(IsSerialControlOpend));
             }
         }
@@ -4072,7 +4053,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IsNeedReconnect;
             set
             {
-                _IsNeedReconnect = value;
+                SetProperty(ref _IsNeedReconnect, value);
                 OnPropertyChanged(nameof(IsNeedReconnect));
             }
         }
@@ -4084,7 +4065,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SerialControlValues;
             set
             {
-                _SerialControlValues = value;
+                SetProperty(ref _SerialControlValues, value);
                 OnPropertyChanged(nameof(SerialControlValues));
             }
         }
@@ -4095,7 +4076,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _LaserControlValues;
             set
             {
-                _LaserControlValues = value;
+                SetProperty(ref _LaserControlValues, value);
                 OnPropertyChanged(nameof(LaserControlValues));
             }
         }
@@ -4166,7 +4147,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_StartX;
             set
             {
-                _Mapping2D_StartX = value;
+                SetProperty(ref _Mapping2D_StartX, value);
                 OnPropertyChanged(nameof(Mapping2D_StartX));
             }
         }
@@ -4175,7 +4156,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_StartY;
             set
             {
-                _Mapping2D_StartY = value;
+                SetProperty(ref _Mapping2D_StartY, value);
                 OnPropertyChanged(nameof(Mapping2D_StartY));
             }
         }
@@ -4184,7 +4165,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_PitchX;
             set
             {
-                _Mapping2D_PitchX = value;
+                SetProperty(ref _Mapping2D_PitchX, value);
                 OnPropertyChanged(nameof(Mapping2D_PitchX));
             }
         }
@@ -4193,7 +4174,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_PitchY;
             set
             {
-                _Mapping2D_PitchY = value;
+                SetProperty(ref _Mapping2D_PitchY, value);
                 OnPropertyChanged(nameof(Mapping2D_PitchY));
             }
         }
@@ -4202,7 +4183,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_CountX;
             set
             {
-                _Mapping2D_CountX = value;
+                SetProperty(ref _Mapping2D_CountX, value);
                 OnPropertyChanged(nameof(Mapping2D_CountX));
             }
         }
@@ -4211,7 +4192,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_CountY;
             set
             {
-                _Mapping2D_CountY = value;
+                SetProperty(ref _Mapping2D_CountY, value);
                 OnPropertyChanged(nameof(Mapping2D_CountY));
             }
         }
@@ -4222,7 +4203,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_ZoneList;
             set
             {
-                _Mapping2D_ZoneList = value;
+                SetProperty(ref _Mapping2D_ZoneList, value);
                 OnPropertyChanged(nameof(Mapping2D_ZoneList));
             }
         }
@@ -4233,7 +4214,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_ZoneListSelectedIndex;
             set
             {
-                _Mapping2D_ZoneListSelectedIndex = value;
+                SetProperty(ref _Mapping2D_ZoneListSelectedIndex, value);
                 OnPropertyChanged(nameof(Mapping2D_ZoneListSelectedIndex));
             }
         }
@@ -4245,7 +4226,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_Current_Row;
             set
             {
-                _Mapping2D_Current_Row = value;
+                SetProperty(ref _Mapping2D_Current_Row, value);
                 OnPropertyChanged(nameof(Mapping2D_Current_Row));
             }
         }
@@ -4254,7 +4235,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_Current_Col;
             set
             {
-                _Mapping2D_Current_Col = value;
+                SetProperty(ref _Mapping2D_Current_Col, value);
                 OnPropertyChanged(nameof(Mapping2D_Current_Col));
             }
         }
@@ -4268,7 +4249,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_MapStart_Act_CanPre;
             set
             {
-                _Mapping2D_MapStart_Act_CanPre = value;
+                SetProperty(ref _Mapping2D_MapStart_Act_CanPre, value);
                 OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanPre));
             }
         }
@@ -4277,7 +4258,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_MapStart_Act_CanAbort;
             set
             {
-                _Mapping2D_MapStart_Act_CanAbort = value;
+                SetProperty(ref _Mapping2D_MapStart_Act_CanAbort, value);
                 OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanAbort));
             }
         }
@@ -4286,7 +4267,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_MapStart_Act_CanNext;
             set
             {
-                _Mapping2D_MapStart_Act_CanNext = value;
+                SetProperty(ref _Mapping2D_MapStart_Act_CanNext, value);
                 OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanNext));
             }
         }
@@ -4295,7 +4276,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _HaltMapping2DProcess;
             set
             {
-                _HaltMapping2DProcess = value;
+                SetProperty(ref _HaltMapping2DProcess, value);
                 OnPropertyChanged(nameof(HaltMapping2DProcess));
             }
         }
@@ -4306,7 +4287,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _Mapping2D_Current_Msg;
             set
             {
-                _Mapping2D_Current_Msg = value;
+                SetProperty(ref _Mapping2D_Current_Msg, value);
                 OnPropertyChanged(nameof(Mapping2D_Current_Msg));
             }
         }
@@ -4317,7 +4298,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _MotionStatus;
             set
             {
-                _MotionStatus = value;
+                SetProperty(ref _MotionStatus, value);
                 OnPropertyChanged(nameof(MotionStatus));
             }
         }
@@ -4328,7 +4309,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _MotionPositionData;
             set
             {
-                _MotionPositionData = value;
+                SetProperty(ref _MotionPositionData, value);
                 OnPropertyChanged(nameof(MotionPositionData));
             }
         }
@@ -4339,7 +4320,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _MotionToolLastMotion;
             set
             {
-                _MotionToolLastMotion = value;
+                SetProperty(ref _MotionToolLastMotion, value);
                 OnPropertyChanged(nameof(MotionToolLastMotion));
             }
         }
@@ -4359,7 +4340,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _IOManager;
             set
             {
-                _IOManager = value;
+                SetProperty(ref _IOManager, value);
                 OnPropertyChanged(nameof(IOManager));
             }
         }
@@ -4378,7 +4359,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DIPorts;
             set
             {
-                _DIPorts = value;
+                SetProperty(ref _DIPorts, value);
                 OnPropertyChanged(nameof(DIPorts));
             }
         }
@@ -4401,7 +4382,7 @@ namespace SimpleSuperbIN_472.ViewModel
             }
             set
             {
-                _DOPorts = value;
+                SetProperty(ref _DOPorts, value);
                 OnPropertyChanged(nameof(DOPorts));
             }
         }
@@ -4412,7 +4393,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DIOFlags;
             set
             {
-                _DIOFlags = value;
+                SetProperty(ref _DIOFlags, value);
                 OnPropertyChanged(nameof(DIOFlags));
             }
         }
@@ -4664,7 +4645,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedPWMeasurement;
             set
             {
-                _SelectedPWMeasurement = value;
+                SetProperty(ref _SelectedPWMeasurement, value);
                 OnPropertyChanged(nameof(SelectedPWMeasurement));
             }
         }
@@ -4675,7 +4656,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedMotionPosition;
             set
             {
-                _SelectedMotionPosition = value;
+                SetProperty(ref _SelectedMotionPosition, value);
                 OnPropertyChanged(nameof(SelectedMotionPosition));
                 OnPropertyChanged(nameof(SelectedMotionPositionType));
             }
@@ -4696,7 +4677,6 @@ namespace SimpleSuperbIN_472.ViewModel
             get => MotionPositionsDatas.FirstOrDefault(x => x.Name == "XY_Pos_PrecitechOffset");
         }
 
-        private int _SelectedMotionPositionType = 0;
         public int SelectedMotionPositionType
         {
             get
@@ -4714,7 +4694,6 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-
         #endregion
 
         #region DXF
@@ -4726,7 +4705,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DXFVM;
             set
             {
-                _DXFVM = value;
+                SetProperty(ref _DXFVM, value);
                 OnPropertyChanged(nameof(DXFVM));
             }
         }
@@ -4737,7 +4716,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DXFSegmentsListItems;
             set
             {
-                _DXFSegmentsListItems = value;
+                SetProperty(ref _DXFSegmentsListItems, value);
                 OnPropertyChanged(nameof(DXFSegmentsListItems));
             }
         }
@@ -4750,7 +4729,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 try
                 {
-                    _SelectedDXFSegment = value;
+                    SetProperty(ref _SelectedDXFSegment, value);
                     OnPropertyChanged(nameof(SelectedDXFSegment));
                     DXFVM.UpdateDisplay(false, true);
                     if (null != _SelectedDXFSegment)
@@ -4786,7 +4765,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedLaserControlItem;
             set
             {
-                _SelectedLaserControlItem = value;
+                SetProperty(ref _SelectedLaserControlItem, value);
                 OnPropertyChanged(nameof(SelectedLaserControlItem));
             }
         }
@@ -4796,7 +4775,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedLaserControlIndex;
             set
             {
-                _SelectedLaserControlIndex = value;
+                SetProperty(ref _SelectedLaserControlIndex, value);
                 OnPropertyChanged(nameof(SelectedLaserControlIndex));
             }
         }
@@ -4807,7 +4786,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedLaserSettingItem;
             set
             {
-                _SelectedLaserSettingItem = value;
+                SetProperty(ref _SelectedLaserSettingItem, value);
                 OnPropertyChanged(nameof(SelectedLaserSettingItem));
             }
         }
@@ -4818,7 +4797,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _LaserCurrentEnergy;
             set
             {
-                _LaserCurrentEnergy = value;
+                SetProperty(ref _LaserCurrentEnergy, value);
                 OnPropertyChanged(nameof(LaserCurrentEnergy));
                 OnPropertyChanged(nameof(LaserCurrentAttenuator));
             }
@@ -4835,7 +4814,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _RecipeList;
             set
             {
-                _RecipeList = value;
+                SetProperty(ref _RecipeList, value);
                 OnPropertyChanged(nameof(RecipeList));
             }
         }
@@ -4846,7 +4825,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedRecipeItem;
             set
             {
-                _SelectedRecipeItem = value;
+                SetProperty(ref _SelectedRecipeItem, value);
                 OnPropertyChanged(nameof(SelectedRecipeItem));
             }
         }
@@ -4857,7 +4836,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _PFCFileList;
             set
             {
-                _PFCFileList = value;
+                SetProperty(ref _PFCFileList, value);
                 OnPropertyChanged(nameof(PFCFileList));
             }
         }
@@ -4868,7 +4847,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedPFCFileItem;
             set
             {
-                _SelectedPFCFileItem = value;
+                SetProperty(ref _SelectedPFCFileItem, value);
                 OnPropertyChanged(nameof(SelectedPFCFileItem));
                 LoadLaserSettingPFC(_SelectedPFCFileItem, 1);
             }
@@ -4949,7 +4928,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _PFCFileName;
             set
             {
-                SetProperty(ref _PFCFileName, value, nameof(PFCFileName));
+                SetProperty(ref _PFCFileName, value);
                 OnPropertyChanged(nameof(PFCFileName));
             }
         }
@@ -4999,7 +4978,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _CurrentAttenValue;
             set
             {
-                _CurrentAttenValue = value;
+                SetProperty(ref _CurrentAttenValue, value);
                 OnPropertyChanged(nameof(CurrentAttenValue));
             }
         }
@@ -5010,7 +4989,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _PFCDataSeries;
             set
             {
-                _PFCDataSeries = value;
+                SetProperty(ref _PFCDataSeries, value);
                 OnPropertyChanged(nameof(PFCDataSeries));
             }
         }
@@ -5021,7 +5000,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _PFCDataSeries_Home;
             set
             {
-                _PFCDataSeries_Home = value;
+                SetProperty(ref _PFCDataSeries_Home, value);
                 OnPropertyChanged(nameof(PFCDataSeries_Home));
             }
         }
@@ -5054,7 +5033,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _lastAddtoChuckOffsetX;
             set 
             { 
-                _lastAddtoChuckOffsetX = Math.Round(value, 3);
+                SetProperty(ref _lastAddtoChuckOffsetX, Math.Round(value, 3));
                 OnPropertyChanged(nameof(LastAddtoChuckOffsetX));
             } 
         }
@@ -5065,7 +5044,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DXF_Count_Max;
             set
             {
-                _DXF_Count_Max = value;
+                SetProperty(ref _DXF_Count_Max, value);
                 OnPropertyChanged(nameof(DXF_Count_Max));
             }
         }
@@ -5075,7 +5054,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _DXFControlList;
             set
             {
-                _DXFControlList = value;
+                SetProperty(ref _DXFControlList, value);
                 OnPropertyChanged(nameof(DXFControlList));
                 SelectedDXFControl = _DXFControlList.LastOrDefault();
             }
@@ -5086,7 +5065,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _RecipeManagerList;
             set
             {
-                _RecipeManagerList = value;
+                SetProperty(ref _RecipeManagerList, value);
                 OnPropertyChanged(nameof(RecipeManagerList));
             }
         }
@@ -5098,7 +5077,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SelectedDXFControl;
             set
             {
-                _SelectedDXFControl = value;
+                SetProperty(ref _SelectedDXFControl, value);
                 if (_SelectedDXFControl != null && RecipeManagerList.Count > _SelectedDXFControl.Index)
                 {
                     AddtoChuckOffsetX = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetX;
@@ -5114,7 +5093,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _AlertTowerUserControlModel;
             set
             {
-                _AlertTowerUserControlModel = value;
+                SetProperty(ref _AlertTowerUserControlModel, value);
                 OnPropertyChanged(nameof(AlertTowerUserControlModel));
             }
         }
@@ -5124,7 +5103,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _ClockClockUserControlModel;
             set
             {
-                _ClockClockUserControlModel = value;
+                SetProperty(ref _ClockClockUserControlModel, value);
                 OnPropertyChanged(nameof(ClockControlModel));
             }
         }
@@ -5134,7 +5113,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _MotionDashboardViewModel;
             set
             {
-                _MotionDashboardViewModel = value;
+                SetProperty(ref _MotionDashboardViewModel, value);
                 OnPropertyChanged(nameof(MotionDashboardViewModel));
             }
         }
@@ -5151,7 +5130,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _LaserControlVM;
             set
             {
-                _LaserControlVM = value;
+                SetProperty(ref _LaserControlVM, value);
                 OnPropertyChanged(nameof(LaserControlVM));
             }
         }
@@ -5161,7 +5140,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _BeamViewControlVM;
             set
             {
-                _BeamViewControlVM = value;
+                SetProperty(ref _BeamViewControlVM, value);
                 OnPropertyChanged(nameof(BeamViewControlVM));
                 OnPropertyChanged(nameof(BeamViewImageSource));
                 OnPropertyChanged(nameof(BeamViewFileName));
@@ -5196,7 +5175,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _EnergyMaxControlVM;
             set
             {
-                _EnergyMaxControlVM = value;
+                SetProperty(ref _EnergyMaxControlVM, value);
                 OnPropertyChanged(nameof(EnergyMaxControlVM));
             }
         }
@@ -5206,7 +5185,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _LogMessageControlModel;
             set
             {
-                _LogMessageControlModel = value;
+                SetProperty(ref _LogMessageControlModel, value);
                 OnPropertyChanged(nameof(LogMessageControlModel));
             }
         }
@@ -5216,7 +5195,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _RecipeManagePageModel;
             set
             {
-                _RecipeManagePageModel = value;
+                SetProperty(ref _RecipeManagePageModel, value);
                 OnPropertyChanged(nameof(RecipeManagePageVM));
                 OnPropertyChanged(nameof(RecipeFileName));
             }
@@ -5255,7 +5234,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _TabMainSelectedIndex; 
             set 
             { 
-                _TabMainSelectedIndex = value; 
+                SetProperty(ref _TabMainSelectedIndex, value);
                 OnPropertyChanged(nameof(TabMainSelectedIndex));
 
                 if (value == 0)
@@ -5265,9 +5244,9 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { _TabEngSelectedIndex = value; OnPropertyChanged(nameof(TabEngSelectedIndex)); } }
-        public string DxfFilePath { get => _DxfFilePath; set { _DxfFilePath = value; OnPropertyChanged(nameof(DxfFilePath)); } }
-        public string DxfTempFilePath { get => _DxfTempFilePath; set { _DxfTempFilePath = value; OnPropertyChanged(nameof(DxfTempFilePath)); } }
+        public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { SetProperty(ref _TabEngSelectedIndex, value, nameof(TabEngSelectedIndex)); } }
+        public string DxfFilePath { get => _DxfFilePath; set { SetProperty(ref _DxfFilePath, value, nameof(DxfFilePath)); } }
+        public string DxfTempFilePath { get => _DxfTempFilePath; set { SetProperty(ref _DxfTempFilePath, value, nameof(DxfTempFilePath)); } }
 
         private void SelectPageType(PageEnum pageEnum)
         {
@@ -5396,8 +5375,8 @@ namespace SimpleSuperbIN_472.ViewModel
         { 
             get => _SelectedEngSubPage; 
             set 
-            { 
-                _SelectedEngSubPage = value; 
+            {
+                SetProperty(ref _SelectedEngSubPage, value);
                 OnPropertyChanged(nameof(SelectedEngSubPage));
                 UpdateCurrentEngSubPageViewModel();
             }
@@ -5415,7 +5394,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _currentEngSubPageViewModel;
             set
             {
-                _currentEngSubPageViewModel = value;
+                SetProperty(ref _currentEngSubPageViewModel, value);
                 OnPropertyChanged(nameof(CurrentEngSubPageViewModel));
             }
         }
