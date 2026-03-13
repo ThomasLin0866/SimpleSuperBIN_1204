@@ -283,35 +283,7 @@ namespace SimpleSuperbIN_472.ViewModel
             ErrorCodeAlertWindowVM.Top = 24;// ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
             ErrorCodeAlertWindowVM.ButtonType = 1;
 
-            DateTime tStart = DateTime.Now;
-            if (MotionDashboardViewModel.MotorHomeAxisXBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
-            {
-                _FlowControl.AddTask(new AcsRunBufferTask(
-                    _AcsControllerService,
-                    MotionDashboardViewModel.MotorHomeAxisXBuffer,
-                    default, default, default, default));
-                //MotionDashboardViewModel.AxisHomeCommand.Execute("AxisX");
-            }
-            if (MotionDashboardViewModel.MotorHomeAxisYBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
-            {
-                _FlowControl.AddTask(new AcsRunBufferTask(
-                    _AcsControllerService,
-                    MotionDashboardViewModel.MotorHomeAxisYBuffer,
-                    default, default, default, default));
-                //MotionDashboardViewModel.AxisHomeCommand.Execute("AxisY");
-            }
-            _FlowControl.AddTask(new AcsMoveTask(
-                _AcsControllerService,
-                AxisX, AxisY,
-                MotionTaskCommand.Wait_Until_Position,
-                0.0, 0.0,
-                true, "", default, TimeSpan.FromMilliseconds(1000), default));
-
-            //var motion_XY_LaserOffset = MotionPositionsDatas.Select(x => x.Clone()).ToList().FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
-            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_x));
-            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE, MotionTaskCommand.MoveTo_Position, motion_XY_LaserOffset.Position_y));
-            //_FlowControl.AddTask(new AcsMoveTask(_AcsControllerService, AxisX, AxisY, MotionTaskCommand.Wait_Until_Stop, 1000, true, ""));
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Checked", $""));
+            RunInitializeRecipe();
 
             _CheckMachineStatusTimer = new DispatcherTimer();
             _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
@@ -1411,7 +1383,11 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                                 if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                                 {
+                                    #if DEBUG
+                                    Debug.WriteLine($"緊急停止");
+                                    #else
                                     _FlowControlAbort = true;
+                                    #endif
                                 }
                             }
                             else
@@ -2867,6 +2843,55 @@ namespace SimpleSuperbIN_472.ViewModel
                     _IsLaserControlPolling = false;
                 }
             };
+        }
+
+        private void RunInitializeRecipe()
+        {
+            try
+            {
+                var ctx = new Recipes.RecipeRuntimeContext
+                {
+                    Acs = _AcsControllerService,
+                    Laser = LaserControlVM?.CurrentLaser,
+                    IOControl = _IOControl,
+                    AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0,
+                    AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1,
+                    IsAbortRequested = () => _FlowControlAbort
+                };
+
+                var factory = new Recipes.RecipeFactory();
+                var xamlPath = System.IO.Path.Combine(
+                    AppDomain.CurrentDomain.BaseDirectory,
+                    "Files", "Recipes", "Initialize.xaml");
+
+                if (!System.IO.File.Exists(xamlPath))
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS,
+                        "Initialize Recipe", "File Not Found", xamlPath));
+                    return;
+                }
+
+                var recipe = factory.LoadFromXaml(xamlPath);
+                var errors = factory.Validate(recipe, ctx);
+                if (errors != null && errors.Count > 0)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS,
+                        "Initialize Recipe", "Validate Error",
+                        string.Join("\r\n", errors)));
+                    return;
+                }
+
+                foreach (var task in factory.Compile(recipe, ctx))
+                    _FlowControl.AddTask(task);
+
+                _Messenger?.Send(new LogMessage(LogSource.SYS,
+                    "Initialize Recipe", "Enqueued", "Initialize.xaml OK"));
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS,
+                    "Initialize Recipe", "Error", ex.Message));
+            }
         }
 
         #region FlowControl

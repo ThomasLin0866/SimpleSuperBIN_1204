@@ -1,0 +1,50 @@
+﻿<rcp:RecipeDefinition
+    xmlns:rcp="clr-namespace:SimpleSuperbIN_472.Recipes;assembly=SimpleSuperbIN_472"
+    xmlns:step="clr-namespace:SimpleSuperbIN_472.Recipes.Steps;assembly=SimpleSuperbIN_472"
+    Name="Initialize"
+    Version="1.0">
+
+	<!-- 1) Flow Start -->
+	<step:FlowStep Command="Start" WaitTimeMs="10"/>
+
+	<!-- 2) DO 初始化：設定需要為 True 的輸出點 -->
+	<!-- DO Index 0  = Port 0, Bit 0 -->
+	<step:DIOStep ControlType="Digital" ControlDirection="Output" Port="0" Bit="0" Value="True" DelayAfterMs="50" />
+	<!-- DO Index 1  = Port 0, Bit 1 -->
+	<step:DIOStep ControlType="Digital" ControlDirection="Output" Port="0" Bit="1" Value="True" DelayAfterMs="50" />
+	<!-- Chuck 真空 OFF（DO Index 16 = Port 2, Bit 0） -->
+	<step:DIOStep ControlType="Digital" ControlDirection="Output" Port="2" Bit="0" Value="False" DelayAfterMs="50" />
+
+	<!-- 3) 等待 IO 訊號穩定 -->
+	<step:DelayStep Milliseconds="200" />
+
+	<!-- 4) Home X 軸（執行 ACS BUFFER_0） -->
+	<step:RunBufferStep Buffer="ACSC_BUFFER_0" WaitAfterMs="100" />
+
+	<!-- 5) Home Y 軸（執行 ACS BUFFER_1） -->
+	<step:RunBufferStep Buffer="ACSC_BUFFER_1" WaitAfterMs="100" />
+
+	<!-- 6) 等待兩軸 Home 完成 -->
+	<step:MotionStep CommandText="Wait_Until_Stop"
+                  Axis="X" DependencyAxis="Y"
+                  WaitUntilStop="True"
+                  MoveDelayMs="30"
+                  ExtraDelayMs="500" />
+
+	<!-- 7) 移動到機械原點 (0, 0) -->
+	<step:MoveAxesStep X="0" Y="0"
+                    WaitUntilStop="True"
+                    MoveDelayMs="5000"
+                    ExtraDelayMs="200" />
+
+	<!-- 8) 移動到待機位置 (300, 500) -->
+	<step:MoveAxesStep X="300" Y="500"
+                    WaitUntilStop="True"
+                    MoveDelayMs="5000"
+                    ExtraDelayMs="200" />
+
+	<!-- 9))= Flow Stop / Reset -->
+	<step:FlowStep Command="Stop" WaitTimeMs="10"/>
+	<step:FlowStep Command="Reset" WaitTimeMs="10"/>
+
+</rcp:RecipeDefinition>

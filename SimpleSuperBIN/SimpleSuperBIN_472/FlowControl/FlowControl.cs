@@ -82,6 +82,7 @@ namespace SimpleSuperbIN_472.FlowControl
                 {
                     // 任務被取消
                     TaskFailed?.Invoke(task, null);
+                    Debug.WriteLine($"Task {task.TaskType.ToString()} Cancel");
                     break;
                 }
                 catch (Exception ex)

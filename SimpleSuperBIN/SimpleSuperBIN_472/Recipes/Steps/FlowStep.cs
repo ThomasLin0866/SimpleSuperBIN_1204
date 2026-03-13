@@ -2,7 +2,10 @@
 using SimpleSuperbIN_472.FlowControl;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Win_ACSController_472.Model;
+using Win_IOController_DLL.Enum;
+using Win_IOController_DLL.Model;
 using Win_LaserControl_DLL.Model;
 using Win_SuperBBase_DLL.DeviceTask;
 
@@ -435,6 +438,109 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 default:
                     return LaserTaskCommand.Unknown;
             }
+        }
+    }
+
+    /// <summary>
+    /// 執行 ACS ProgramBuffer（常用於 Home 程式）
+    /// BufferName: "X" / "Y" / "Z" / "R" / "T1" / "T2"，對應 MotorHomeAxisXBuffer 等
+    /// </summary>
+    public sealed class RunBufferStep : RecipeStep
+    {
+        public string BufferDesc { get; set; } = "";
+
+        public int WaitAfterMs { get; set; } = 0;
+
+        public ProgramBuffer Buffer { get; set; } = ProgramBuffer.ACSC_NONE;
+
+        public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
+        {
+            if (Buffer == ProgramBuffer.ACSC_NONE)
+                yield return "ProgramBuffer is ACSC_NONE.";
+            if (ctx.Acs == null)
+                yield return "RunBufferStep: ctx.Acs is null.";
+        }
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            if (Buffer == ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE) yield break;
+
+            yield return new AcsRunBufferTask(
+                ctx.Acs,
+                Buffer,
+                default, default, default, default);
+
+            if (WaitAfterMs > 0)
+                yield return new DelayTask(WaitAfterMs, $"Wait after RunBuffer {Buffer}");
+        }
+
+        private static ACS.SPiiPlusNET.ProgramBuffer ParseBuffer(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s))
+                return ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE;
+
+            switch (s.Trim().ToUpperInvariant())
+            {
+                case "X": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_0;
+                case "Y": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_1;
+                case "Z": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_2;
+                case "R": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_3;
+                case "T1": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_4;
+                case "T2": return ACS.SPiiPlusNET.ProgramBuffer.ACSC_BUFFER_5;
+                default:
+                    if (System.Enum.TryParse(s, true,
+                        out ACS.SPiiPlusNET.ProgramBuffer pb))
+                        return pb;
+                    return ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 設定單一 DO 輸出（透過 IOControlEventData Messenger）
+    /// Port/Bit 對應 DOPorts 的 i/8, i%8 規則
+    /// </summary>
+    public sealed class DIOStep : RecipeStep
+    {
+        /// <summary>
+        /// 預設 Digital；未來可擴增 Analog（如果要支援 AO 的話，可能會需要另外一個 AO 步驟類別，或是改成更通用的 IOControlStep）
+        /// </summary>
+        public IOControlType ControlType { get; set; } = IOControlType.NULL;
+
+        /// <summary>
+        /// 預設 Out；未來可擴增 In（如果要讀 DI 的話，可能會需要 Input 模式，或是另外一個 DIOStep 類別）
+        /// </summary>
+        public IOControlDirection ControlDirection { get; set; } = IOControlDirection.NULL;
+
+        /// <summary>Port 編號 (0-based，每 Port 8 bits)</summary>
+        public int Port { get; set; } = 0;
+
+        /// <summary>Bit 編號 (0-7)</summary>
+        public int Bit { get; set; } = 0;
+
+        /// <summary>True = ON / False = OFF</summary>
+        public bool Value { get; set; } = false;
+
+        public int DelayAfterMs { get; set; } = 50;
+
+        public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
+        {
+            if (Port < 0 || Port > 3)
+                yield return $"DIOStep.Port={Port} out of range [0-3].";
+            if (Bit < 0 || Bit > 7)
+                yield return $"DIOStep.Bit={Bit} out of range [0-7].";
+            if (ctx.IOControl == null)
+                yield return "DIOStep: ctx.IOControl is null.";
+        }
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            // 透過 Messenger 發送，與現有 RecipePageVacumnCommand 相同路徑
+            yield return new IOTask(ctx.IOControl, ControlType, ControlDirection, Port, Bit, Value, DelayAfterMs);
         }
     }
 }

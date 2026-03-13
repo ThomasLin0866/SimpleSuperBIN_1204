@@ -193,6 +193,9 @@
     <None Include="Recipes\AutoRun.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
+    <None Include="Recipes\Initialize.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </None>
     <Page Include="Theme\Images.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

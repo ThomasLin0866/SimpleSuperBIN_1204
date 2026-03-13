@@ -19,8 +19,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperbIN_DLL", "Simpl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_472", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_472\Win_SuperBBase_472.csproj", "{B5AF6BA2-7225-64CA-E751-3AA25E367057}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_IOController_472", "..\..\Win_IOController\Win_IOController\Win_IOController_472\Win_IOController_472.csproj", "{74EEF60E-8D2C-413E-A9BB-2670D6096AC1}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SerialControl_DLL", "..\..\Win_SerialControl\Win_SerialControl\Win_SerialControl_DLL\Win_SerialControl_DLL.csproj", "{63C43336-8602-4098-93BA-BD36DC21C0A1}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_RemoteControl_DLL", "..\..\Win_RemoteControl\Win_RemoteControl\Win_RemoteControl_DLL\Win_RemoteControl_DLL.csproj", "{90649379-EC3D-4758-AE18-CC8A9152E428}"
@@ -73,10 +71,6 @@ Global
 		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Debug|x64.Build.0 = Debug|x64
 		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Release|x64.ActiveCfg = Release|x64
 		{B5AF6BA2-7225-64CA-E751-3AA25E367057}.Release|x64.Build.0 = Release|x64
-		{74EEF60E-8D2C-413E-A9BB-2670D6096AC1}.Debug|x64.ActiveCfg = Debug|x64
-		{74EEF60E-8D2C-413E-A9BB-2670D6096AC1}.Debug|x64.Build.0 = Debug|x64
-		{74EEF60E-8D2C-413E-A9BB-2670D6096AC1}.Release|x64.ActiveCfg = Release|x64
-		{74EEF60E-8D2C-413E-A9BB-2670D6096AC1}.Release|x64.Build.0 = Release|x64
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Debug|x64.ActiveCfg = Debug|x64
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Debug|x64.Build.0 = Debug|x64
 		{63C43336-8602-4098-93BA-BD36DC21C0A1}.Release|x64.ActiveCfg = Release|x64
