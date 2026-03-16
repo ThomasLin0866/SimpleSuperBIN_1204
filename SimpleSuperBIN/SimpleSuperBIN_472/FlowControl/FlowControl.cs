@@ -2,11 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 using Win_ACSController_472.Model;
 using Win_EnergyMax_DLL.Model;
 using Win_LaserControl_DLL.Model;
