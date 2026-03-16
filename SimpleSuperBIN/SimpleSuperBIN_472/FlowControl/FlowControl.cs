@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -58,6 +59,7 @@ namespace SimpleSuperbIN_472.FlowControl
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
             _FinishedTaskCount = 0;
+            _tasks.Clear();
 
             while (_isRunning && !_cts.Token.IsCancellationRequested)
             {
@@ -71,7 +73,12 @@ namespace SimpleSuperbIN_472.FlowControl
                 var task = _tasks.Dequeue();
                 _currentTask = task;
 
-                SubscribeTaskCompleted(task);
+                var subScribe = SubscribeTaskCompleted(task);
+                if (!subScribe)
+                {
+                    Debug.WriteLine($"Failed to subscribe TaskCompleted for task {task.Description}, {task.TaskType.ToString()}");
+                    continue;
+                }
                 try
                 {
                     TaskStarted?.Invoke(task);
@@ -121,34 +128,48 @@ namespace SimpleSuperbIN_472.FlowControl
             _cts = null;
         }
 
-        private void SubscribeTaskCompleted(IDeviceTask task)
+        private bool SubscribeTaskCompleted(IDeviceTask task)
         {
-            switch (task.TaskType)
+            try
             {
-                case DeviceTaskType.Motion:
-                    if (task is AcsMoveTask acsMoveTask)
-                        acsMoveTask.TaskCompleted += OnTaskCompleted;
-                    if (task is AcsRunBufferTask acsRunBufferTask)
-                        acsRunBufferTask.TaskCompleted += OnTaskCompleted;
-                    break;
-                case DeviceTaskType.Laser:
-                    if (task is LaserTask lcTask)
-                        lcTask.TaskCompleted += OnTaskCompleted;
-                    break;
-                case DeviceTaskType.RemoteControl:
-                    if (task is RemoteControlRecipeTask rcTask)
-                        rcTask.TaskCompleted += OnTaskCompleted;
-                    break;
-                case DeviceTaskType.EnergyMax:
-                    if (task is EnergyMaxTask emTask)
-                        emTask.TaskCompleted += OnTaskCompleted;
-                    break;
-                case DeviceTaskType.FlowControl:
-                    if (task is FlowTask fcTask)
-                        fcTask.TaskCompleted += OnTaskCompleted;
-                    break;
-                    // Vision / LighControl / BeamView 目前無需訂閱
+                if (null == task)
+                {
+                    Debug.WriteLine($"SubscribeTaskCompleted failed : task is null");
+                    return false;
+                }
+                switch (task.TaskType)
+                {
+                    case DeviceTaskType.Motion:
+                        if (task is AcsMoveTask acsMoveTask)
+                            acsMoveTask.TaskCompleted += OnTaskCompleted;
+                        if (task is AcsRunBufferTask acsRunBufferTask)
+                            acsRunBufferTask.TaskCompleted += OnTaskCompleted;
+                        break;
+                    case DeviceTaskType.Laser:
+                        if (task is LaserTask lcTask)
+                            lcTask.TaskCompleted += OnTaskCompleted;
+                        break;
+                    case DeviceTaskType.RemoteControl:
+                        if (task is RemoteControlRecipeTask rcTask)
+                            rcTask.TaskCompleted += OnTaskCompleted;
+                        break;
+                    case DeviceTaskType.EnergyMax:
+                        if (task is EnergyMaxTask emTask)
+                            emTask.TaskCompleted += OnTaskCompleted;
+                        break;
+                    case DeviceTaskType.FlowControl:
+                        if (task is FlowTask fcTask)
+                            fcTask.TaskCompleted += OnTaskCompleted;
+                        break;
+                        // Vision / LighControl / BeamView 目前無需訂閱
+                }
             }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"SubscribeTaskCompleted Exception : {ex.Message}");
+                return false;
+            }
+            return true;
         }
 
         private void UnsubscribeTaskCompleted(IDeviceTask task)
