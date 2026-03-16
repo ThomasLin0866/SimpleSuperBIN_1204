@@ -93,11 +93,12 @@ namespace SimpleSuperbIN_472.ViewModel
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
             _FlowControl = new TaskFlowControl(messenger);
-            Task.Run(async () =>
-            { 
-                await _FlowControl.StartAsync(FlowControlToken); 
-                _FlowControlAbort = false; 
+            Task.Run(() =>
+            {
+                _FlowControl.StartAsync(FlowControlToken).ConfigureAwait(false);
+                _FlowControlAbort = false;
             });
+            //Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
             DispatcherTimer busySyncTimer = new DispatcherTimer();
             busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
             busySyncTimer.Tick += (s, e) => 
@@ -778,7 +779,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 Task.Run(async () =>
                 {
                     await Task.Delay(1000);
-                    await _FlowControl.StartAsync(FlowControlToken);
+                    await _FlowControl.StartAsync(FlowControlToken).ConfigureAwait(false);
                     _FlowControlAbort = false;
                 });
             });
@@ -2551,12 +2552,14 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeLaserControls()
         {
+            //CIniFile LaserControlFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "superbcon.dev"));
             CIniFile LaserControlFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "LaserControl.ini"));
             string module = LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
             LaserControlVM = new LaserControlModel();
             LaserControlVM.Connect();
 
+            //CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "superbcon.dev"));
             CIniFile BeamViewFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "BeamView.ini"));
             int type = int.Parse(BeamViewFile.GetKeyValue("BeamView", "Type", "0"));
             UseBeamView = BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
