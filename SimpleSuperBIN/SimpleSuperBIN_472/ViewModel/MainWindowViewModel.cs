@@ -93,7 +93,11 @@ namespace SimpleSuperbIN_472.ViewModel
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
             _FlowControl = new TaskFlowControl(messenger);
-            Task.Run(() => { _FlowControl.StartAsync(FlowControlToken); _FlowControlAbort = false; });
+            Task.Run(async () =>
+            { 
+                await _FlowControl.StartAsync(FlowControlToken); 
+                _FlowControlAbort = false; 
+            });
             DispatcherTimer busySyncTimer = new DispatcherTimer();
             busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
             busySyncTimer.Tick += (s, e) => 
@@ -1667,7 +1671,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     Port = i / 8,
                     Bit = i % 8
                 };
-                port.SetValueCommand = new RelayCommand(_ =>
+                port.SetValueCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() =>
                 {
                     byte value = 0;
                     var Bits = DOPorts.Where(cell => cell.Port == port.Port).ToList();
@@ -3751,7 +3755,6 @@ namespace SimpleSuperbIN_472.ViewModel
         private OPTLightControlModel _OPTLightControlModel;
         private RealSenseControlModel _RealSenseControlVM;
         private LaserControlModel _LaserControlVM;
-        private bool _IsLaserConnected = false;
         public bool IsLaserConnected => _LaserControlVM.IsConnected;
 
         DispatcherTimer _LaserControlPollingTimer;
