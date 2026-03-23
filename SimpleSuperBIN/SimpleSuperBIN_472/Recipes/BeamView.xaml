@@ -1,0 +1,116 @@
+﻿<rcp:RecipeDefinition
+    xmlns:rcp="clr-namespace:SimpleSuperbIN_472.Recipes;assembly=SimpleSuperbIN_472"
+    xmlns:step="clr-namespace:SimpleSuperbIN_472.Recipes.Steps;assembly=SimpleSuperbIN_472"
+    Name="BeamView"
+    Version="1.0">
+	
+	<!--
+    ╔═════════════════════════════╗
+    ║  BeamView 光斑量測腳本                                   ║
+    ║  流程：                                                  ║
+    ║  1. Flow Start											║
+    ║  2. Laser 前置											║
+    ║  3. Laser Run + Warmup									║
+    ║  4. T1 → T1_Pos_P1（BeamView Capture Position）         ║
+    ║  5. 設定雷射					                            ║
+    ║  6. BeamView CaptureAndExport/Wait                       ║
+    ║  7. 雷射收尾與退出位置                                   ║
+    ║  8. Flow Stop / Reset                                    ║
+    ║                                                          ║
+    ║    T1 軸位置說明：                                       ║
+    ║    X="0"    → T1_Pos_P0 (請依機台實際數值修改)          ║
+    ║    X="7200" → T1_Pos_P1 (請依機台實際數值修改)          ║
+    ╚═════════════════════════════╝
+    -->
+
+	<!-- 1) Flow Start -->
+	<step:FlowStep Command="Start" WaitTimeMs="10"/>
+
+	<!-- 2) Laser 前置：等效 AddLaserShutdownTask（但以腳本形式） -->
+	<step:LaserStep ActionText="Energy"
+					Mode="SetEnergyLevel"
+					ValueStr="OFF"
+					WaitTimeMs="300"
+					Description="Start Setup, Laser OFF"/>
+	<step:LaserStep ActionText="PGConfig"
+					Mode="SetPGConfig"
+					ValueStr="532nm"
+					WaitTimeMs="300"
+					Description="Start Setup, Set PGConfig 532nm"/>
+	<step:LaserStep ActionText="Attenuator"
+					Mode="SetAttnValue532nm"
+					Value="0"
+					WaitTimeMs="300"
+					Description="Start Setup, Attn=0"/>
+
+	<!-- 3) Laser Run + Warmup -->
+	<step:LaserStep ActionText="Run"
+					Mode="RunStop"
+					ValueStr="Run"
+					WaitTimeMs="100"
+					Description="Laser Run"/>
+	<step:LaserStep ActionText="Wait"
+					Mode="Wait"
+					WaitTimeMs="5000"
+					Description="Warmup 5s"/>
+
+	<!-- 4) T1 移動至 P1（量測準備位置）── -->
+	<!-- X="7200" → 請修改為實際 T1_Pos_P1 數值  -->
+	<step:MotionStep
+        CommandText="MoveTo_Position"
+        Axis="T1"
+        X="7200"
+        WaitUntilStop="True"
+        MoveDelayMs="20000"
+        ExtraDelayMs="500"
+        Description="Move T1 to P1 (T1_Pos_P1)"/>
+
+	<!-- 5) 設定雷射：BurstLength=1, Continuous 模式, Energy=Maximum ── -->
+	<step:LaserStep ActionText="Burst"  Mode="SetBurstLength"  ValueStr="1"           WaitTimeMs="100"
+                 Description="Set BurstLength = 1"/>
+	<step:LaserStep ActionText="Burst"  Mode="SetBurstMode"    ValueStr="Continuous"  WaitTimeMs="100"
+                 Description="Set BurstMode = Continuous"/>
+	<step:LaserStep ActionText="Wait"   Mode="Wait"            ValueStr=""            WaitTimeMs="1000"
+                 Description="Wait after burst mode set"/>
+	<step:LaserStep ActionText="Energy" Mode="SetEnergyLevel"  ValueStr="Maximum"     WaitTimeMs="1000"
+                 Description="Set Energy = Maximum"/>
+
+	<!-- 等待雷射達穩態 -->
+	<step:LaserStep ActionText="Wait" Mode="Wait" ValueStr="" WaitTimeMs="500"
+                 Description="Wait for laser steady state before capture"/>
+
+	<!-- 6) BeamView 取像與輸出 -->
+	<step:BeamViewStep
+        ActionText="CaptureAndExport"
+        TimeoutSeconds="10"
+        WaitTimeMs="2000"
+        Description="BeamView: Capture and Export beam profile"/>
+
+	<!-- BeamView 等待完成 -->
+	<step:BeamViewStep
+        ActionText="Wait"
+        TimeoutSeconds="5"
+        WaitTimeMs="1000"
+        Description="BeamView: Wait for export completion"/>
+
+	<!-- 7) 雷射收尾與退出位置-->
+	<step:LaserStep ActionText="Energy"
+					Mode="SetEnergyLevel"
+					ValueStr="OFF"
+					WaitTimeMs="300"
+					Description="Finish, Laser OFF"/>
+
+	<!--step:MotionStep
+        CommandText="MoveTo_Position"
+        Axis="T1"
+        X="0"
+        WaitUntilStop="True"
+        MoveDelayMs="10"
+        ExtraDelayMs="500"
+        Description="Move T1 to P0 (T1_Pos_P0)"/-->
+	
+	<!-- 8) FlowControl 結束 -->
+	<step:FlowStep Command="Stop"  WaitTimeMs="10"/>
+	<step:FlowStep Command="Reset" WaitTimeMs="10"/>
+
+</rcp:RecipeDefinition>

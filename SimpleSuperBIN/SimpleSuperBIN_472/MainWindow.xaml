@@ -1665,7 +1665,7 @@
                                                 <Grid Grid.Row="1" Grid.Column="0" Margin="2" HorizontalAlignment="Left">
                                                     <StackPanel>
                                                         <Button Command="{Binding LaserContinueTriggerCommand}" Content="Continue Trigger" Margin="2" Width="150"/>
-                                                        <Button Command="{Binding LaserProfileAutoCommand}" Content="Profile Execute" Margin="2" Width="150"/>
+                                                        <Button Command="{Binding LaserProfileAutoCommand}" Content="Profile Execute" IsEnabled="{Binding IsBusy,Converter={StaticResource InverseBoolConverter}}" Margin="2" Width="150"/>
                                                         <Button Command="{Binding FlowControlStopCommand}" Content="STOP" Width="150" 
                                                                 framework:ButtonImageExtension.OffImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"
                                                                 framework:ButtonImageExtension.DisabledImageSource="{StaticResource StageStopIconDrawingImageForDisabled}"

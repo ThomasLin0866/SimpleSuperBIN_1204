@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Win_ACSController_472.Model;
+using Win_BeamView_DLL.Model;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Model;
 using Win_LaserControl_DLL.Model;
@@ -541,6 +542,64 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
             // 透過 Messenger 發送，與現有 RecipePageVacumnCommand 相同路徑
             yield return new IOTask(ctx.IOControl, ControlType, ControlDirection, Port, Bit, Value, DelayAfterMs);
+        }
+    }
+
+    /// <summary>
+    /// 觸發 BeamView 拍照並匯出，或執行其他 BeamViewTaskCommand。
+    /// ActionText: "CaptureAndExport" / "Wait" 等（對應 BeamViewTaskCommand enum）
+    /// TimeoutSeconds: 等待 BeamView 回應的 timeout（秒），預設 5s
+    /// WaitTimeMs: 完成後延遲（ms）
+    /// </summary>
+    public sealed class BeamViewStep : RecipeStep
+    {
+        /// <summary>BeamViewTaskCommand 字串：CaptureAndExport / Wait</summary>
+        public string ActionText { get; set; } = "CaptureAndExport";
+
+        /// <summary>等待 BeamView 回應的 timeout（秒），預設 5s</summary>
+        public double TimeoutSeconds { get; set; } = 5.0;
+
+        /// <summary>完成後的延遲（ms）</summary>
+        public int WaitTimeMs { get; set; } = 1000;
+
+        /// <summary>步驟描述（可選）</summary>
+        public string Description { get; set; } = "";
+
+        public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
+        {
+            if (ctx.BeamView == null)
+                yield return "BeamViewStep: ctx.BeamView is null，請確認 BeamView 已初始化。";
+            if (string.IsNullOrWhiteSpace(ActionText))
+                yield return "BeamViewStep.ActionText is required.";
+        }
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx != null && ctx.IsAbortRequested != null && ctx.IsAbortRequested())
+                yield break;
+
+            var action = ParseBeamViewCommand(ActionText);
+            var desc = string.IsNullOrWhiteSpace(Description)
+                ? $"BeamView {action}"
+                : Description;
+
+            yield return new BeamViewTask(
+                ctx.BeamView,
+                TimeSpan.FromSeconds(TimeoutSeconds),
+                action,
+                desc,
+                WaitTimeMs);
+        }
+
+        private static BeamViewTaskCommand ParseBeamViewCommand(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s))
+                return BeamViewTaskCommand.Wait;
+
+            if (System.Enum.TryParse<BeamViewTaskCommand>(s, true, out var cmd))
+                return cmd;
+
+            return BeamViewTaskCommand.Wait;
         }
     }
 }
