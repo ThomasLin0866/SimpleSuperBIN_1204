@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Windows.Markup;
+using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperbIN_472.Recipes
 {
@@ -18,7 +19,7 @@ namespace SimpleSuperbIN_472.Recipes
         }
     }
 
-    public abstract class RecipeStep
+    public abstract class RecipeStep : NotifyObjectBase
     {
         public virtual IEnumerable<string> Validate(RecipeRuntimeContext ctx)
         {

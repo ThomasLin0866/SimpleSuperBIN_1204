@@ -132,6 +132,8 @@ namespace SimpleSuperbIN_472.ViewModel
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
             RecipeManagePageVM.LCM = LaserControlVM;
 
+            RecipeEditorVM = new RecipeEditorViewModel(_Messenger);
+
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
 
@@ -3702,6 +3704,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardControlModel _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
+        private RecipeEditorViewModel _RecipeEditorVM;
 
         private ErrorCodeAlertWindow _ErrorCodeAlertWindowSingleton;
 
@@ -5086,6 +5089,16 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        public RecipeEditorViewModel RecipeEditorVM
+        {
+            get => _RecipeEditorVM;
+            set
+            {
+                SetProperty(ref _RecipeEditorVM, value);
+                OnPropertyChanged(nameof(RecipeEditorVM));
+            }
+        }
+
         public string RecipeFileName
         {
             get => RecipeManagePageVM.LastRecipePath;
@@ -5175,6 +5188,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     TabMainSelectedIndex = 8;
                     break;
                 case PageEnum.Process:
+                    var recipeView = new RecipeEditorView(RecipeEditorVM);
+                    recipeView.Owner = Application.Current.MainWindow;
+                    recipeView.ShowDialog();
                     break;
                 case PageEnum.DataBase:
                     var newDBWindowVM = new DataBaseWindowViewModel(_Messenger);

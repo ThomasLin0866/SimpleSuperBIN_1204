@@ -6,13 +6,75 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Windows.Data;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
+    public class StepTypeNameConverter : IValueConverter
+    {
+        private static readonly Dictionary<Type, string> TypeToName = new Dictionary<Type, string>
+        {
+            { typeof(FlowStep), "FlowStep" },
+            { typeof(DelayStep), "DelayStep" },
+            { typeof(MoveAxesStep), "MoveAxesStep" },
+            { typeof(MotionStep), "MotionStep" },
+            { typeof(LaserStep), "LaserStep" },
+            { typeof(MovePathStep), "MovePathStep" },
+            { typeof(BeamViewStep), "BeamViewStep" },
+            { typeof(EnergyMaxStep), "EnergyMaxStep" },
+        };
+
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            if (value != null && TypeToName.TryGetValue(value.GetType(), out var name))
+                return name;
+            return "Unknown";
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// MultiBinding Converter：取得 Step 在 Steps 集合中的 1-based 序號。
+    ///
+    /// MultiBinding 用法：
+    ///   values[0] = 目前 Step 物件  (Binding .)
+    ///   values[1] = Steps 集合      (Binding DataContext.Steps, RelativeSource Window)
+    ///
+    /// 輸出：字串 "#1", "#2" ...
+    ///       若找不到則回傳 "#?"
+    /// </summary>
+    public class StepIndexConverter : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType,
+                              object parameter, CultureInfo culture)
+        {
+            if (values == null || values.Length < 2)
+                return "#?";
+
+            var step = values[0];
+            var steps = values[1] as IList<RecipeStep>;
+
+            if (step == null || steps == null)
+                return "#?";
+
+            int idx = steps.IndexOf(step as RecipeStep);
+            return idx >= 0 ? $"#{idx + 1}" : "#?";
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes,
+                                    object parameter, CultureInfo culture)
+            => throw new NotSupportedException();
+    }
+
     public class RecipeEditorViewModel : NotifyObjectBase, IDisposable
     {
         public override string ModelName { get; set; } = "RecipeEditorViewModel";
@@ -34,7 +96,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 "MoveAxesStep",
                 "MotionStep",
                 "LaserStep",
-                "MovePathStep"
+                "MovePathStep",
+                "BeamViewStep",
+                "EnergyMaxStep",
             });
             SelectedStepTypeOption = StepTypeOptions.FirstOrDefault();
 
@@ -44,14 +108,19 @@ namespace SimpleSuperbIN_472.ViewModel
             StatusMessage = "Ready";
         }
 
+        #region InitializeCommands
+
         private void InitializeCommands()
         {
             LoadCommand = new RelayCommand(_ => Load(), _ => true);
             SaveCommand = new RelayCommand(_ => Save(), _ => CanSave());
             SaveAsCommand = new RelayCommand(_ => SaveAs(), _ => true);
+            NewCommand = new RelayCommand(_ => NewRecipe(), _ => true);
 
             AddStepCommand = new RelayCommand(_ => AddStep(), _ => true);
             RemoveStepCommand = new RelayCommand(_ => RemoveSelected(), _ => SelectedStep != null);
+
+            DuplicateCommand = new RelayCommand(_ => DuplicateSelected(), _ => SelectedStep != null);
 
             MoveUpCommand = new RelayCommand(_ => MoveSelected(-1), _ => CanMove(-1));
             MoveDownCommand = new RelayCommand(_ => MoveSelected(+1), _ => CanMove(+1));
@@ -59,6 +128,8 @@ namespace SimpleSuperbIN_472.ViewModel
             ValidateCommand = new RelayCommand(_ => ValidateXaml(), _ => true);
             ApplyCommand = new RelayCommand(_ => ApplyXaml(), _ => IsValid);
         }
+
+        #endregion
 
         #region Fields & Properties
 
@@ -72,16 +143,30 @@ namespace SimpleSuperbIN_472.ViewModel
         private ObservableCollection<RecipeStep> _Steps;
         public ObservableCollection<RecipeStep> Steps
         {
-            get { return _Steps; }
-            set { _Steps = value; OnPropertyChanged(nameof(Steps)); }
+            get => _Steps;
+            set 
+            { 
+                SetProperty(ref _Steps, value);
+                OnPropertyChanged(nameof(Steps)); 
+            }
         }
 
         private RecipeStep _SelectedStep;
         public RecipeStep SelectedStep
         {
-            get { return _SelectedStep; }
-            set { _SelectedStep = value; OnPropertyChanged(nameof(SelectedStep)); }
+            get => _SelectedStep;
+            set 
+            { 
+                SetProperty(ref _SelectedStep, value);
+                OnPropertyChanged(nameof(SelectedStep));
+                OnPropertyChanged(nameof(SelectedStepIndex));
+            }
         }
+
+        public int SelectedStepIndex =>
+            (SelectedStep != null && Steps != null)
+            ? Steps.IndexOf(SelectedStep) + 1
+            : 0;
 
         private string _CurrentFilePath;
         public string CurrentFilePath
@@ -143,14 +228,61 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #endregion
 
+        #region File Operations
+
         public void SaveToXaml(RecipeDefinition recipe, string path)
         {
             var schema = new System.Xaml.XamlSchemaContext();
-            using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write))
-            using (var writer = new System.Xaml.XamlXmlWriter(fs, schema))
+            using (var ms = new MemoryStream())
             {
-                System.Xaml.XamlServices.Save(writer, recipe);
+                using (var writer = new System.Xaml.XamlXmlWriter(ms, schema,
+                    new System.Xaml.XamlXmlWriterSettings { CloseOutput = false }))
+                {
+                    System.Xaml.XamlServices.Save(writer, recipe);
+                }
+
+                // 重新格式化（XamlServices 輸出的是單行）
+                ms.Position = 0;
+                var rawXml = new StreamReader(ms).ReadToEnd();
+                var formatted = PrettyXml(rawXml);
+
+                File.WriteAllText(path, formatted, System.Text.Encoding.UTF8);
             }
+        }
+
+        private static string PrettyXml(string xml)
+        {
+            try
+            {
+                var doc = System.Xml.Linq.XDocument.Parse(xml);
+                return doc.ToString();
+            }
+            catch
+            {
+                return xml; // 無法格式化就原樣回傳
+            }
+        }
+
+        private void NewRecipe()
+        {
+            if (IsDirty)
+            {
+                var r = System.Windows.MessageBox.Show(
+                    "目前有未儲存的變更，確定要新建嗎？",
+                    "New Recipe", System.Windows.MessageBoxButton.YesNo);
+                if (r != System.Windows.MessageBoxResult.Yes) return;
+            }
+
+            CurrentRecipe = new RecipeDefinition { Name = "NewRecipe", Version = "1.0" };
+            Steps = new ObservableCollection<RecipeStep>(CurrentRecipe.Steps);
+            SelectedStep = null;
+            CurrentFilePath = "";
+            XamlText = "";
+            IsValid = false;
+            ErrorText = "";
+            IsDirty = false;
+            HookDirtyTracking();
+            StatusMessage = "New recipe created";
         }
 
         private void Load()
@@ -163,23 +295,33 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (ofd.ShowDialog() == true)
             {
-                var recipe = _RecipeFactory.LoadFromXaml(ofd.FileName);
+                try
+                {
+                    var recipe = _RecipeFactory.LoadFromXaml(ofd.FileName);
 
-                // replace model and steps
-                CurrentRecipe = recipe;
-                Steps = new ObservableCollection<RecipeStep>(recipe.Steps);
-                SelectedStep = Steps.FirstOrDefault();
-                CurrentFilePath = ofd.FileName;
+                    CurrentRecipe = recipe;
+                    Steps = new ObservableCollection<RecipeStep>(recipe.Steps);
+                    SelectedStep = Steps.FirstOrDefault();
+                    CurrentFilePath = ofd.FileName;
+                    XamlText = File.ReadAllText(ofd.FileName); // 讓 XAML 面板同步
+                    IsValid = true;
+                    ErrorText = "OK";
 
-                HookDirtyTracking();
-                IsDirty = false;
-                StatusMessage = "Loaded: " + Path.GetFileName(ofd.FileName);
+                    HookDirtyTracking();
+                    IsDirty = false;
+                    StatusMessage = "Loaded: " + Path.GetFileName(ofd.FileName);
+                }
+                catch (Exception ex)
+                {
+                    IsValid = false;
+                    ErrorText = ex.Message;
+                    StatusMessage = "Load failed";
+                }
             }
         }
 
         private bool CanSave()
         {
-            // Save if we have a path or dirty
             return !string.IsNullOrWhiteSpace(CurrentFilePath) && IsDirty;
         }
 
@@ -193,6 +335,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             SyncStepsToRecipe();
             SaveToXaml(CurrentRecipe, CurrentFilePath);
+            XamlText = File.ReadAllText(CurrentFilePath);
             IsDirty = false;
             StatusMessage = $"Saved: {Path.GetFileName(CurrentFilePath)}";
         }
@@ -213,12 +356,17 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        #endregion
+
+        #region Step CRUD
+
         private void AddStep()
         {
             var step = CreateStepByName(SelectedStepTypeOption);
             if (step == null) return;
 
-            Steps.Add(step);
+            int idx = SelectedStep != null ? Steps.IndexOf(SelectedStep) + 1 : Steps.Count;
+            Steps.Insert(idx, step);
             SelectedStep = step;
             IsDirty = true;
         }
@@ -230,6 +378,19 @@ namespace SimpleSuperbIN_472.ViewModel
             int idx = Steps.IndexOf(SelectedStep);
             Steps.Remove(SelectedStep);
             SelectedStep = (idx >= 0 && idx < Steps.Count) ? Steps[idx] : Steps.LastOrDefault();
+            IsDirty = true;
+        }
+
+        private void DuplicateSelected()
+        {
+            if (SelectedStep == null) return;
+
+            RecipeStep clone = CloneStep(SelectedStep);
+            if (clone == null) return;
+
+            int idx = Steps.IndexOf(SelectedStep) + 1;
+            Steps.Insert(idx, clone);
+            SelectedStep = clone;
             IsDirty = true;
         }
 
@@ -256,20 +417,30 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             switch (name)
             {
-                case "FlowStep":
-                    return new FlowStep(); // Command/WaitTimeMs 由 UI 編輯
-                case "DelayStep":
-                    return new DelayStep();
-                case "MoveAxesStep":
-                    return new MoveAxesStep();
-                case "MotionStep":
-                    return new MotionStep();
-                case "LaserStep":
-                    return new LaserStep(); // ActionText/Mode/Value... 由 UI 編輯
-                case "MovePathStep":
-                    return new MovePathStep();
-                default:
-                    return null;
+                case "FlowStep":      return new FlowStep();         // Command/WaitTimeMs 由 UI 編輯
+                case "DelayStep":     return new DelayStep();
+                case "MoveAxesStep":  return new MoveAxesStep();
+                case "MotionStep":    return new MotionStep();
+                case "LaserStep":     return new LaserStep();        // ActionText/Mode/Value... 由 UI 編輯
+                case "MovePathStep":  return new MovePathStep();
+                case "BeamViewStep":  return new BeamViewStep();
+                case "EnergyMaxStep": return new EnergyMaxStep();
+                default:              return null;
+            }
+        }
+
+        /// <summary>透過 XAML 序列化做 deep-clone</summary>
+        private static RecipeStep CloneStep(RecipeStep step)
+        {
+            try
+            {
+                string xml = System.Xaml.XamlServices.Save(step);
+                return System.Xaml.XamlServices.Load(
+                    new System.IO.StringReader(xml)) as RecipeStep;
+            }
+            catch
+            {
+                return null;
             }
         }
 
@@ -282,6 +453,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 CurrentRecipe.Steps.Add(s);
         }
 
+        #endregion
+
+        #region Dirty Tracking
+
         /// <summary>
         /// Dirty tracking：當 Steps 集合或 SelectedStep 屬性變更時，標記 Dirty。
         /// 進階：你也可以對每個 Step 類別實作 INotifyPropertyChanged，這裡就可更精準追蹤欄位變動。
@@ -291,17 +466,38 @@ namespace SimpleSuperbIN_472.ViewModel
             UnhookDirtyTracking();
             if (Steps == null) return;
 
-            _stepsCollectionChangedHandler = (s, e) => { IsDirty = true; };
+            _stepsCollectionChangedHandler = (s, e) => 
+            { 
+                IsDirty = true;
+                if (e.NewItems != null)
+                    foreach (var item in e.NewItems)
+                        HookStep(item as RecipeStep);
+                if (e.OldItems != null)
+                    foreach (var item in e.OldItems)
+                        UnhookStep(item as RecipeStep);
+            };
             Steps.CollectionChanged += _stepsCollectionChangedHandler;
 
             foreach (var step in Steps)
+                HookStep(step);
+        }
+
+        private void HookStep(RecipeStep step)
+        {
+            if (step is INotifyPropertyChanged npc && !_stepHandlers.ContainsKey(npc))
             {
-                if (step is INotifyPropertyChanged npc)
-                {
-                    PropertyChangedEventHandler handler = (s, e) => { IsDirty = true; };
-                    npc.PropertyChanged += handler;
-                    _stepHandlers[npc] = handler;
-                }
+                PropertyChangedEventHandler h = (s, e) => { IsDirty = true; };
+                npc.PropertyChanged += h;
+                _stepHandlers[npc] = h;
+            }
+        }
+
+        private void UnhookStep(RecipeStep step)
+        {
+            if (step is INotifyPropertyChanged npc && _stepHandlers.TryGetValue(npc, out var h))
+            {
+                npc.PropertyChanged -= h;
+                _stepHandlers.Remove(npc);
             }
         }
 
@@ -318,6 +514,10 @@ namespace SimpleSuperbIN_472.ViewModel
 
             _stepHandlers.Clear();
         }
+
+        #endregion
+
+        #region XAML Validate / Apply
 
         private readonly RecipeRuntimeContext _DesignTimeCtx = new RecipeRuntimeContext
         {
@@ -373,6 +573,8 @@ namespace SimpleSuperbIN_472.ViewModel
             StatusMessage = "Applied XAML to model";
         }
 
+        #endregion
+
         #region Commands
 
         public RelayCommand SaveCommand { get; private set; }
@@ -384,6 +586,17 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand MoveDownCommand { get; private set; }
         public RelayCommand ValidateCommand { get; private set; }
         public RelayCommand ApplyCommand { get; private set; }
+        public RelayCommand DuplicateCommand { get; private set; }
+        public RelayCommand NewCommand { get; private set; }
+
+        #endregion
+
+        #region IDisposable
+
+        public new void Dispose()
+        {
+            UnhookDirtyTracking();
+        }
 
         #endregion
     }

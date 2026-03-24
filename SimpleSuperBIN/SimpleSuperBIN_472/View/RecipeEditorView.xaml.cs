@@ -1,16 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using SimpleSuperbIN_472.ViewModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace SimpleSuperbIN_472.View
 {
@@ -19,9 +9,27 @@ namespace SimpleSuperbIN_472.View
     /// </summary>
     public partial class RecipeEditorView : Window
     {
-        public RecipeEditorView()
+        public RecipeEditorView() : this(WeakReferenceMessenger.Default) { }
+
+        public RecipeEditorView(IMessenger messenger)
         {
             InitializeComponent();
+            DataContext = new RecipeEditorViewModel(messenger);
+        }
+
+        public RecipeEditorView(RecipeEditorViewModel recipeEditorViewModel)
+        {
+            InitializeComponent();
+            if (null == recipeEditorViewModel)
+                DataContext = new RecipeEditorViewModel(WeakReferenceMessenger.Default);
+            else
+                DataContext = recipeEditorViewModel;
+        }
+
+        protected override void OnClosed(System.EventArgs e)
+        {
+            (DataContext as RecipeEditorViewModel)?.Dispose();
+            base.OnClosed(e);
         }
     }
 }
