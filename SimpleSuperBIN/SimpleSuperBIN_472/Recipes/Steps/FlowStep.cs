@@ -204,10 +204,10 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         public double Y { get; set; }                 // 或 DependencyPosition
 
         // 4) 行為控制
-        public bool WaitUntilStop { get; set; }
-        public int PreMoveDelayMs { get; set; }        // 可選：對應 AcsMoveTask preMoveTimeout
-        public int MoveDelayMs { get; set; }          // 對應你以前 AddMoveToPositionTasks 的 moveDelay 概念
-        public int ExtraDelayMs { get; set; }         // 對應 AcsMoveTask extraTimeout
+        public bool WaitUntilStop { get; set; } = true;
+        public int PreMoveDelayMs { get; set; } = 0;        // 可選：對應 AcsMoveTask preMoveTimeout
+        public int MoveDelayMs { get; set; } = 0;          // 對應你以前 AddMoveToPositionTasks 的 moveDelay 概念
+        public int ExtraDelayMs { get; set; } = 0;         // 對應 AcsMoveTask extraTimeout
 
         // 5) 可選：描述
         public string Description { get; set; }
@@ -215,18 +215,18 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         // 6) 可選：遇到 Unknown command 是否視為錯誤
         public bool FailOnUnknown { get; set; }
 
-        public MotionStep()
-        {
-            CommandText = "";
-            Axis = "X";
-            DependencyAxis = "Y";
-            WaitUntilStop = true;
-            PreMoveDelayMs = 0;
-            MoveDelayMs = 0;
-            ExtraDelayMs = 0;
-            Description = "";
-            FailOnUnknown = false;
-        }
+        //public MotionStep()
+        //{
+        //    CommandText = "";
+        //    Axis = "X";
+        //    DependencyAxis = "Y";
+        //    WaitUntilStop = true;
+        //    PreMoveDelayMs = 0;
+        //    MoveDelayMs = 0;
+        //    ExtraDelayMs = 0;
+        //    Description = "";
+        //    FailOnUnknown = false;
+        //}
 
         public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
         {
@@ -264,6 +264,11 @@ namespace SimpleSuperbIN_472.Recipes.Steps
             string desc = string.IsNullOrWhiteSpace(Description)
                 ? $"Motion {cmd.ToString()} {Axis} {X}"
                 : Description;
+
+            if (ACS.SPiiPlusNET.Axis.ACSC_NONE!= dep) 
+            {
+                desc = $"{desc} {DependencyAxis} {Y}";
+            }
 
             // moveTimeout：預設或 1~10s；這裡沿用 ctx.DefaultTimeoutSec
             TimeSpan preMoveTimeout = TimeSpan.FromMilliseconds(PreMoveDelayMs);
