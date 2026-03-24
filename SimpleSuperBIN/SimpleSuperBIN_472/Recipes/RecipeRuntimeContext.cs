@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Win_ACSController_472.Interface;
 using Win_BeamView_DLL.Interface;
+using Win_EnergyMax_DLL.Interface;
 using Win_IOController_DLL.Interface;
 using Win_LaserControl_DLL.Core;
 
@@ -36,6 +37,7 @@ namespace SimpleSuperbIN_472.Recipes
         public ILaserService Laser { get; set; }
         public IIOControl IOControl { get; set; }
         public IBeamViewAdapter BeamView { get; set; }
+        public IEnergyMaxAdapter EnergyMax { get; set; }
 
         public Axis AxisX { get; set; }
         public Axis AxisY { get; set; }

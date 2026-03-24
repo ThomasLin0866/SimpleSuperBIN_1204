@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Win_ACSController_472.Model;
 using Win_BeamView_DLL.Model;
+using Win_EnergyMax_DLL.Model;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Model;
 using Win_LaserControl_DLL.Model;
@@ -601,5 +602,168 @@ namespace SimpleSuperbIN_472.Recipes.Steps
 
             return BeamViewTaskCommand.Wait;
         }
+    }
+
+    /// <summary>
+    /// 功率掃描量測步驟。
+    /// 對應 LaserMeasurementAutoCommand 的 for-loop 邏輯：
+    ///   1. SetEnergyLevel = Maximum
+    ///   2. for StartPW → EndPW (step IncrementalPW)
+    ///        a. LaserTask Attenuator (SetAttnValue{WaveLength})
+    ///        b. LaserTask Wait (EmittedTimeMs) — 等待雷射穩定
+    ///        c. LaserTask Wait (MeasurementTimeMs) — 量測窗口
+    ///        d. EnergyMaxTask CallbackForUpdateValue — 讀取功率值
+    ///   3. LaserTask Energy = Adjustment (收尾)
+    ///
+    /// ⚠ 使用整數步數計算避免浮點累積誤差。
+    /// </summary>
+    public sealed class EnergyMaxStep : RecipeStep
+    {
+        // ── 雷射波長 ──────────────────────────────────────────────
+        /// <summary>波長字串，對應 SetAttnValue{WaveLength}，預設 "532nm"</summary>
+        public string WaveLength { get; set; } = "532nm";
+
+        // ── 掃描範圍 ──────────────────────────────────────────────
+        /// <summary>起始 Attenuator 值（0.0 ~ 1.0），對應 pwMeasurement.StartPW</summary>
+        public double StartPW { get; set; } = 0.0;
+
+        /// <summary>終止 Attenuator 值（不含），對應 pwMeasurement.EndPW</summary>
+        public double EndPW { get; set; } = 1.0;
+
+        /// <summary>每步遞增量，對應 pwMeasurement.IncrementalPW</summary>
+        public double IncrementalPW { get; set; } = 0.1;
+
+        // ── 時序控制 ──────────────────────────────────────────────
+        /// <summary>每步設定衰減器後等待雷射穩定的時間（ms），對應 pwMeasurement.EmittedTime</summary>
+        public int EmittedTimeMs { get; set; } = 1000;
+
+        /// <summary>量測視窗時間（ms），對應 pwMeasurement.MeasurementTime</summary>
+        public int MeasurementTimeMs { get; set; } = 1000;
+
+        /// <summary>CallbackForUpdateValue 完成後的通用延遲（ms）</summary>
+        public int WaitTimeMs { get; set; } = 100;
+
+        // ── 收尾行為 ──────────────────────────────────────────────
+        /// <summary>掃描完成後是否將 EnergyLevel 切回 Adjustment（預設 true，與 LaserMeasurementAutoCommand 一致）</summary>
+        public bool RestoreEnergyAdjustment { get; set; } = true;
+
+        // ── 描述 ──────────────────────────────────────────────────
+        /// <summary>步驟描述（可選）</summary>
+        public string Description { get; set; } = "";
+
+        // ─────────────────────────────────────────────────────────
+        #region Validate
+
+        public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
+        {
+            if (ctx.EnergyMax == null)
+                yield return "EnergyMaxStep: ctx.EnergyMax is null，請確認 EnergyMax 已初始化。";
+            if (ctx.Laser == null)
+                yield return "EnergyMaxStep: ctx.Laser is null，請確認 Laser 已連線。";
+            if (IncrementalPW <= 0)
+                yield return $"EnergyMaxStep.IncrementalPW={IncrementalPW} 必須 > 0。";
+            if (StartPW >= EndPW)
+                yield return $"EnergyMaxStep: StartPW({StartPW}) 必須小於 EndPW({EndPW})。";
+        }
+
+        #endregion
+
+        // ─────────────────────────────────────────────────────────
+        #region BuildTasks
+
+        public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
+        {
+            if (ctx != null && ctx.IsAbortRequested != null && ctx.IsAbortRequested())
+                yield break;
+
+            var desc = string.IsNullOrWhiteSpace(Description)
+                ? $"EnergyMax Sweep {StartPW:0.##}→{EndPW:0.##} step {IncrementalPW:0.##}"
+                : Description;
+
+            // ── Step 1：設定 EnergyLevel = Maximum ───────────────
+            yield return new LaserTask(
+                ctx.Laser,
+                LaserTaskCommand.Energy,
+                "SetEnergyLevel",
+                "Maximum",
+                0,
+                $"{desc}: Set EnergyLevel = Maximum",
+                WaitTimeMs);
+
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            // ── Step 2：for StartPW → EndPW ──────────────────────
+            // 使用整數步數避免浮點累積誤差（與 BeamView 迴圈設計原則一致）
+            int steps = (int)Math.Ceiling((EndPW - StartPW) / IncrementalPW);
+
+            for (int i = 0; i < steps; i++)
+            {
+                if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+                double curAttenValue = StartPW + i * IncrementalPW;
+                // 防止因浮點誤差超出 EndPW
+                if (curAttenValue >= EndPW) break;
+
+                // ── 2a. 設定 Attenuator ──────────────────────────
+                yield return new LaserTask(
+                    ctx.Laser,
+                    LaserTaskCommand.Attenuator,
+                    $"SetAttnValue{WaveLength}",
+                    WaveLength,
+                    curAttenValue,
+                    $"{desc} [{i + 1}/{steps}]: Set AttnValue = {curAttenValue:0.###}",
+                    WaitTimeMs);
+
+                if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+                // ── 2b. 等待雷射穩定 (EmittedTime) ───────────────
+                yield return new LaserTask(
+                    ctx.Laser,
+                    LaserTaskCommand.Wait,
+                    WaveLength,
+                    "",
+                    0,
+                    $"{desc} [{i + 1}/{steps}]: Wait EmittedTime {EmittedTimeMs} ms",
+                    EmittedTimeMs);
+
+                if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+                // ── 2c. 量測視窗 (MeasurementTime) ───────────────
+                yield return new LaserTask(
+                    ctx.Laser,
+                    LaserTaskCommand.Wait,
+                    WaveLength,
+                    "",
+                    0,
+                    $"{desc} [{i + 1}/{steps}]: Wait MeasurementTime {MeasurementTimeMs} ms",
+                    MeasurementTimeMs);
+
+                if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+                // ── 2d. EnergyMax 讀值回調 ────────────────────────
+                yield return new EnergyMaxTask(
+                    ctx.EnergyMax,
+                    EnergyMaxTaskCommand.CallbackForUpdateValue,
+                    "CallbackForUpdateValue",
+                    WaitTimeMs);
+            }
+
+            if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            // ── Step 3：收尾 — 切回 Adjustment（與 LaserMeasurementAutoCommand 一致）──
+            if (RestoreEnergyAdjustment)
+            {
+                yield return new LaserTask(
+                    ctx.Laser,
+                    LaserTaskCommand.Energy,
+                    "SetEnergyLevel",
+                    "Adjustment",
+                    0,
+                    $"{desc}: Restore EnergyLevel = Adjustment",
+                    WaitTimeMs);
+            }
+        }
+
+        #endregion
     }
 }

@@ -199,6 +199,9 @@
     <None Include="Recipes\BeamView.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
+    <None Include="Recipes\EnergyMax.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </None>
     <Page Include="Theme\Images.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
