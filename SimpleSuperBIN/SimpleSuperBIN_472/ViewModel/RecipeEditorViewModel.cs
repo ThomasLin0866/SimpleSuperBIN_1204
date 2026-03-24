@@ -81,10 +81,11 @@ namespace SimpleSuperbIN_472.ViewModel
         private readonly IMessenger _Messenger;
         private readonly RecipeFactory _RecipeFactory;
 
-        public RecipeEditorViewModel(IMessenger messenger)
+        public RecipeEditorViewModel(IMessenger messenger, RecipeRuntimeContext recipeRuntimeContext)
         {
             _Messenger = messenger;
             _RecipeFactory = new RecipeFactory();
+            _DesignTimeCtx = recipeRuntimeContext;
 
             CurrentRecipe = new RecipeDefinition { Name = "NewRecipe", Version = "1.0" };
             Steps = new ObservableCollection<RecipeStep>(CurrentRecipe.Steps);

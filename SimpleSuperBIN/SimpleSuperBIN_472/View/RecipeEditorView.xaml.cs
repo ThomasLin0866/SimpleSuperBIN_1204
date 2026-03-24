@@ -14,14 +14,14 @@ namespace SimpleSuperbIN_472.View
         public RecipeEditorView(IMessenger messenger)
         {
             InitializeComponent();
-            DataContext = new RecipeEditorViewModel(messenger);
+            DataContext = new RecipeEditorViewModel(messenger, null);
         }
 
         public RecipeEditorView(RecipeEditorViewModel recipeEditorViewModel)
         {
             InitializeComponent();
             if (null == recipeEditorViewModel)
-                DataContext = new RecipeEditorViewModel(WeakReferenceMessenger.Default);
+                DataContext = new RecipeEditorViewModel(WeakReferenceMessenger.Default, null);
             else
                 DataContext = recipeEditorViewModel;
         }

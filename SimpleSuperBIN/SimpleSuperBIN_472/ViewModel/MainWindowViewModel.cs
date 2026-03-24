@@ -132,7 +132,18 @@ namespace SimpleSuperbIN_472.ViewModel
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
             RecipeManagePageVM.LCM = LaserControlVM;
 
-            RecipeEditorVM = new RecipeEditorViewModel(_Messenger);
+
+            var ctx = new Recipes.RecipeRuntimeContext();
+            ctx.Acs = _AcsControllerService;
+            ctx.Laser = LaserControlVM.CurrentLaser;
+            ctx.IOControl = _IOControl;
+            ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
+            ctx.EnergyMax = EnergyMaxControlVM.EnergyMaxAdapter;
+            ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+            ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+            //ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
+            //ctx.PathProvider = pathProvider;
+            RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
 
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
