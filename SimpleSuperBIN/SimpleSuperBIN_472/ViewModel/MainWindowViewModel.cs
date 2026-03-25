@@ -48,6 +48,7 @@ using Win_RemoteControl_DLL.Model;
 using Win_SerialControl_DLL.Enum;
 using Win_SerialControl_DLL.Model;
 using Win_SerialControl_DLL.Service;
+using Win_SuperBBase_472.View;
 using Win_SuperBBase_472.ViewModel;
 using Win_SuperBBase_DLL.DeviceTask;
 using Win_SuperBBase_DLL.Helpers;
@@ -88,6 +89,7 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<TaskFlowControlMessage>(this, HandleTaskFlowControlMessage);
             messenger.Register<IOControlEventData>(this, HandleIOControlEventMessage);
             messenger.Register<AxisEventData>(this, HandleAxisEventDataMessage);
+            messenger.Register<LoginWindowMessage>(this, HandleLoginWindowMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -132,6 +134,8 @@ namespace SimpleSuperbIN_472.ViewModel
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
             RecipeManagePageVM.LCM = LaserControlVM;
 
+            LoginWindowVM = new LoginWindowViewModel(_Messenger);
+            LoginWindowVM.AccountDatas = AccountDatas;
 
             var ctx = new Recipes.RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
@@ -3854,6 +3858,17 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private LoginWindowViewModel _LoginWindowVM;
+        public LoginWindowViewModel LoginWindowVM
+        {
+            get => _LoginWindowVM;
+            set
+            {
+                SetProperty(ref _LoginWindowVM, value);
+                OnPropertyChanged(nameof(LoginWindowVM));
+            }
+        }
+
         public bool SpPageEnabled_User { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "User btn").Admin; }
         public bool SpPageEnabled_Recipe { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Recipe btn").Admin; }
         public bool SpPageEnabled_Home { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Home btn").Admin; }
@@ -5163,6 +5178,7 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (pageEnum)
             {
                 case PageEnum.User:
+                    var loginView = new LoginWindowView(LoginWindowVM);
                     break;
                 case PageEnum.Recipe:
                     TabMainSelectedIndex = 0;
@@ -5800,6 +5816,42 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _AcsControllerService.MoveAxesToPoint(new ACS.SPiiPlusNET.Axis[] { AxisX, AxisY, ACS.SPiiPlusNET.Axis.ACSC_NONE }, new double[] { motionPositionsModel.Position_x, motionPositionsModel.Position_y, 0 });
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "HandleAcsMoveTaskMessage", "GO", $"({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue}) > ({motionPositionsModel.Position_x}, {motionPositionsModel.Position_y})"));
+            }
+        }
+
+        private void HandleLoginWindowMessage(object recipient, LoginWindowMessage message)
+        {
+            switch (message._Action)
+            {
+                case "Login":
+                    // 對應 Author → UserMode（0=Admin, 1=Engineer, 2=Operator）
+                    UserMode = (int)message._AuthEnum == 2
+                        ? 2
+                        : (int)message._AuthEnum == 1
+                            ? 1
+                            : 0;
+
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS, "User Switch", message._Action,
+                        $"切換至 {message._AuthEnum} | {message._Message}"));
+                    break;
+
+                case "LoginFailed":
+                    UserMode = 2; // Operator
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS, "User Switch", "LoginFailed",
+                        $"登入失敗，強制 Operator | {message._Message}"));
+                    break;
+
+                case "Logout":
+                    UserMode = 2; // Operator
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS, "User Switch", "Logout", "登出成功"));
+                    break;
+
+                case "Cancel":
+                    // 不改變任何狀態
+                    break;
             }
         }
 
