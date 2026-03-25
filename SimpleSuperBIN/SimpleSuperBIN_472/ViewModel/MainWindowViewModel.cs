@@ -2943,7 +2943,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 AuthorityByUserLevelDatas = new ObservableCollection<AuthorityByUserLevelModel>(rtnAuthorityByUserLevelModel);
 
-                UserMode = 0; //預設Admin登入
+                UserMode = 2; //預設Operator登入
 
                 // LCIGalvoControlDatas
                 var rtnLCIGalvoControlModel = new List<LCIGalvoControlModel>();
