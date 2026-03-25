@@ -3855,6 +3855,19 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 SetProperty(ref _UserMode, value);
                 OnPropertyChanged(nameof(UserMode));
+                OnPropertyChanged(nameof(SpPageEnabled_User));
+                OnPropertyChanged(nameof(SpPageEnabled_Recipe));
+                OnPropertyChanged(nameof(SpPageEnabled_Home));
+                OnPropertyChanged(nameof(SpPageEnabled_Engineer));
+                OnPropertyChanged(nameof(SpPageEnabled_Canvas));
+                OnPropertyChanged(nameof(SpPageEnabled_Manual));
+                OnPropertyChanged(nameof(SpPageEnabled_Afnalysis));
+                OnPropertyChanged(nameof(SpPageEnabled_Log));
+                OnPropertyChanged(nameof(SpPageEnabled_Errors));
+                OnPropertyChanged(nameof(SpPageEnabled_Status));
+                OnPropertyChanged(nameof(SpPageEnabled_Process));
+                OnPropertyChanged(nameof(SpPageEnabled_DB));
+                OnPropertyChanged(nameof(SpPageEnabled_SuperbCON));
             }
         }
 
@@ -3869,33 +3882,60 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public bool SpPageEnabled_User { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "User btn").Admin; }
-        public bool SpPageEnabled_Recipe { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Recipe btn").Admin; }
-        public bool SpPageEnabled_Home { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Home btn").Admin; }
-        public bool SpPageEnabled_Engineer { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Engineer btn").Admin; }
-        public bool SpPageEnabled_Canvas { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Canvas btn").Admin; }
-        public bool SpPageEnabled_Manual { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Manual btn").Admin; }
-        public bool SpPageEnabled_Afnalysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Admin; }
-        public bool SpPageEnabled_Log { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Log btn").Admin; }
-        public bool SpPageEnabled_Errors { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Errors btn").Admin; }
-        public bool SpPageEnabled_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Admin; }
-        public bool SpPageEnabled_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Admin; }
-        public bool SpPageEnabled_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Admin; }
-        public bool SpPageEnabled_SuperbCON { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "SuperbCON btn").Admin; }
+        /// <summary>
+        /// 根據目前 UserMode 從 AuthorityByUserLevelDatas 取得指定項目的 Enabled 狀態。
+        /// UserMode: 0 = Admin, 1 = Engineer, 2 = Operator
+        /// </summary>
+        private bool GetEnabledByUserMode(string item)
+        {
+            var auth = AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == item);
+            if (auth == null) return false;
+            switch (UserMode)
+            {
+                case 0: return auth.Admin;
+                case 1: return auth.Engineer;
+                default: return auth.Operator;
+            }
+        }
 
-        public bool SpPageVisible_User { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "User btn").Visible; }
-        public bool SpPageVisible_Recipe { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Recipe btn").Visible; }
-        public bool SpPageVisible_Home { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Home btn").Visible; }
-        public bool SpPageVisible_Engineer { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Engineer btn").Visible; }
-        public bool SpPageVisible_Canvas { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Canvas btn").Visible; }
-        public bool SpPageVisible_Manual { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Manual btn").Visible; }
-        public bool SpPageVisible_Analysis { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Analysis btn").Visible; }
-        public bool SpPageVisible_Log { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Log btn").Visible; }
-        public bool SpPageVisible_Errors { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Errors btn").Visible; }
-        public bool SpPageVisible_Status { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Status btn").Visible; }
-        public bool SpPageVisible_Process { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "Process Program btn").Visible; }
-        public bool SpPageVisible_DB { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "DB btn").Visible; }
-        public bool SpPageVisible_SuperbCON { get => AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == "SuperbCON btn").Visible; }
+        public bool SpPageEnabled_User { get => GetEnabledByUserMode("User btn"); }
+        public bool SpPageEnabled_Recipe { get => GetEnabledByUserMode("Recipe btn"); }
+        public bool SpPageEnabled_Home { get => GetEnabledByUserMode("Home btn"); }
+        public bool SpPageEnabled_Engineer { get => GetEnabledByUserMode("Engineer btn"); }
+        public bool SpPageEnabled_Canvas { get => GetEnabledByUserMode("Canvas btn"); }
+        public bool SpPageEnabled_Manual { get => GetEnabledByUserMode("Manual btn"); }
+        public bool SpPageEnabled_Afnalysis { get => GetEnabledByUserMode("Analysis btn"); }
+        public bool SpPageEnabled_Log { get => GetEnabledByUserMode("Log btn"); }
+        public bool SpPageEnabled_Errors { get => GetEnabledByUserMode("Errors btn"); }
+        public bool SpPageEnabled_Status { get => GetEnabledByUserMode("Status btn"); }
+        public bool SpPageEnabled_Process { get => GetEnabledByUserMode("Process Program btn"); }
+        public bool SpPageEnabled_DB { get => GetEnabledByUserMode("DB btn"); }
+        public bool SpPageEnabled_SuperbCON { get => GetEnabledByUserMode("SuperbCON btn"); }
+
+
+        /// <summary>
+        /// 根據目前 UserMode 從 AuthorityByUserLevelDatas 取得指定項目的 Visible 狀態。
+        /// UserMode: 0 = Admin, 1 = Engineer, 2 = Operator
+        /// </summary>
+        private bool GetVisibledByUserMode(string item)
+        {
+            var auth = AuthorityByUserLevelDatas.FirstOrDefault(x => x.Item == item);
+            if (auth == null) return false;
+            return auth.Visible;
+        }
+        public bool SpPageVisible_User { get => GetVisibledByUserMode("User btn"); }
+        public bool SpPageVisible_Recipe { get => GetVisibledByUserMode("Recipe btn"); }
+        public bool SpPageVisible_Home { get => GetVisibledByUserMode("Home btn"); }
+        public bool SpPageVisible_Engineer { get => GetVisibledByUserMode("Engineer btn"); }
+        public bool SpPageVisible_Canvas { get => GetVisibledByUserMode("Canvas btn"); }
+        public bool SpPageVisible_Manual { get => GetVisibledByUserMode("Manual btn"); }
+        public bool SpPageVisible_Analysis { get => GetVisibledByUserMode("Analysis btn"); }
+        public bool SpPageVisible_Log { get => GetVisibledByUserMode("Log btn"); }
+        public bool SpPageVisible_Errors { get => GetVisibledByUserMode("Errors btn"); }
+        public bool SpPageVisible_Status { get => GetVisibledByUserMode("Status btn"); }
+        public bool SpPageVisible_Process { get => GetVisibledByUserMode("Process Program btn"); }
+        public bool SpPageVisible_DB { get => GetVisibledByUserMode("DB btn"); }
+        public bool SpPageVisible_SuperbCON { get => GetVisibledByUserMode("SuperbCON btn"); }
 
         private bool _IsEngStageSubPageDeleteEnabled = true;
         public bool IsEngStageSubPageDeleteEnabled
@@ -5178,7 +5218,10 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (pageEnum)
             {
                 case PageEnum.User:
-                    var loginView = new LoginWindowView(LoginWindowVM);
+                    var loginWindowView = new LoginWindowView(LoginWindowVM);
+                    loginWindowView.Owner = Application.Current.MainWindow;
+                    loginWindowView.ShowDialog();
+                    LoginWindowVM.IsLoginPanelVisible = true;
                     break;
                 case PageEnum.Recipe:
                     TabMainSelectedIndex = 0;
