@@ -533,7 +533,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public string VacumnStatusText
         {
-            get => VacumnStatus ? "Vacuum ON" : "Vacuum OFF";
+            get => VacumnStatus ? "Vacumn ON" : "Vacumn OFF";
         }
 
         public string LastRecipePath

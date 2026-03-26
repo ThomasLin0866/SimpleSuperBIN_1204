@@ -17,6 +17,8 @@ namespace SimpleSuperbIN_472
     /// </summary>
     public partial class MainWindow : Window
     {
+        private ViewModel.MainWindowViewModel _ViewModel;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -25,14 +27,33 @@ namespace SimpleSuperbIN_472
             // 設定視窗標題
             this.Title = $"SuperbCON ver{version}";
 
-            var message = WeakReferenceMessenger.Default;
-            var LogListDataContext = new LogMessageControlModel(message);
-            LogList = new Win_SuperBBase_472.View.LogMessageControl(LogListDataContext);
-            _ViewModel = new ViewModel.MainWindowViewModel(message, LogListDataContext);
-            _ViewModel.OnDxfCanvasesUpdated -= DxfCanvasesUpdated;
-            _ViewModel.OnDxfCanvasesUpdated += DxfCanvasesUpdated;
-            _ViewModel.PropertyChanged += ViewModelPropertyChanged;
-            this.DataContext = _ViewModel;
+            //var message = WeakReferenceMessenger.Default;
+            //var LogListDataContext = new LogMessageControlModel(message);
+            //LogList = new Win_SuperBBase_472.View.LogMessageControl(LogListDataContext);
+            //_ViewModel = new ViewModel.MainWindowViewModel(message, LogListDataContext);
+            //_ViewModel.OnDxfCanvasesUpdated -= DxfCanvasesUpdated;
+            //_ViewModel.OnDxfCanvasesUpdated += DxfCanvasesUpdated;
+            //_ViewModel.PropertyChanged += ViewModelPropertyChanged;
+            //this.DataContext = _ViewModel;
+            this.DataContextChanged += MainWindow_DataContextChanged;
+        }
+
+        private void MainWindow_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.OldValue is ViewModel.MainWindowViewModel oldVm)
+            {
+                oldVm.OnDxfCanvasesUpdated -= DxfCanvasesUpdated;
+                oldVm.PropertyChanged -= ViewModelPropertyChanged;
+            }
+
+            if (e.NewValue is ViewModel.MainWindowViewModel newVm)
+            {
+                _ViewModel = newVm;
+                _ViewModel.OnDxfCanvasesUpdated -= DxfCanvasesUpdated; // 防呆：避免重複訂閱
+                _ViewModel.OnDxfCanvasesUpdated += DxfCanvasesUpdated;
+                _ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+                _ViewModel.PropertyChanged += ViewModelPropertyChanged;
+            }
         }
 
         private void ViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -42,8 +63,6 @@ namespace SimpleSuperbIN_472
                 _scrollCentered = false;
             }
         }
-
-        private ViewModel.MainWindowViewModel _ViewModel;
 
         private void Window_Closed(object sender, System.EventArgs e)
         {
@@ -169,6 +188,8 @@ namespace SimpleSuperbIN_472
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             scroll2DMappingViewer.LayoutUpdated += Scroll2DMappingViewer_LayoutUpdated;
+
+            _ViewModel?.SyncAlertWindowPositions(this.Left, this.Top, this.Width, this.Height);
         }
 
         private bool _scrollCentered = false;

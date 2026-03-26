@@ -1,4 +1,12 @@
-﻿using System.Windows;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using SimpleSuperbIN_472.Configuration;
+using SimpleSuperbIN_472.Data;
+using SimpleSuperbIN_472.FlowControl;
+using SimpleSuperbIN_472.Recipes;
+using System;
+using System.Windows;
+using Win_SuperBBase_472.ViewModel;
 
 namespace SimpleSuperbIN_472
 {
@@ -7,6 +15,8 @@ namespace SimpleSuperbIN_472
     /// </summary>
     public partial class App : Application
     {
+        private IServiceProvider _serviceProvider;
+
         public App()
         {
             this.DispatcherUnhandledException += App_DispatcherUnhandledException;
@@ -23,6 +33,67 @@ namespace SimpleSuperbIN_472
             // 你也可以在這裡中斷偵錯
             System.Diagnostics.Debugger.Break();
             e.Handled = false; // 或 true 讓程式繼續
+        }
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            var services = new ServiceCollection();
+            RegisterInfrastructure(services);
+            RegisterHardwareServices(services);
+            RegisterViewModels(services);
+
+            _serviceProvider = services.BuildServiceProvider();
+
+            var shell = new MainWindow();
+            shell.DataContext = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
+            shell.Show();
+        }
+
+        private static void RegisterInfrastructure(IServiceCollection services)
+        {
+            services.AddSingleton<IMessenger>(_ => WeakReferenceMessenger.Default);
+            services.AddSingleton<IAppConfiguration, IniAppConfiguration>();
+            services.AddSingleton<LogMessageControlModel>();
+
+            // SQLite Repository：唯一知道 DatabasePath 的地方
+            services.AddSingleton<ISQLiteRepository>(sp =>
+            {
+                var config = sp.GetRequiredService<IAppConfiguration>();
+                var messenger = sp.GetRequiredService<IMessenger>();
+                return new SQLiteRepository(config.DatabasePath, messenger);
+            });
+        }
+
+        private static void RegisterHardwareServices(IServiceCollection services)
+        {
+            // FlowControl 排程器
+            services.AddSingleton<TaskFlowControl>(sp =>
+                new TaskFlowControl(sp.GetRequiredService<IMessenger>()));
+
+            // Recipe 引擎
+            services.AddSingleton<RecipeFactory>();
+            services.AddSingleton<RecipeManagerService>();
+        }
+
+        private static void RegisterViewModels(IServiceCollection services)
+        {
+            // 主 ViewModel（God Object 拆解後仍是 Singleton）
+            services.AddSingleton<ViewModel.MainWindowViewModel>(sp => new ViewModel.MainWindowViewModel(
+                sp.GetRequiredService<IMessenger>(),
+                sp.GetRequiredService<LogMessageControlModel>(),
+                sp.GetRequiredService<IAppConfiguration>(),
+                sp.GetRequiredService<TaskFlowControl>(),
+                sp.GetRequiredService<RecipeManagerService>(),
+                sp.GetRequiredService<ISQLiteRepository>()));
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            // 釋放實作 IDisposable 的 Singleton
+            (_serviceProvider as IDisposable)?.Dispose();
+            base.OnExit(e);
         }
     }
 }
