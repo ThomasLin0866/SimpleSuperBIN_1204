@@ -16,7 +16,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Data;
-using System.Data.SQLite;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -1879,21 +1878,10 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Save:
                                 {
-                                    // 1. 取得DB現有Name清單
-                                    List<string> dbNames = new List<string>();
-                                    using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-                                    {
-                                        connection.Open();
-                                        string sql = "SELECT Name FROM Motion_Positions";
-                                        using (var command = new SQLiteCommand(sql, connection))
-                                        using (var reader = command.ExecuteReader())
-                                        {
-                                            while (reader.Read())
-                                            {
-                                                dbNames.Add(reader.GetString(0));
-                                            }
-                                        }
-                                    }
+                                    // 1. 取得DB現有Name清單（透過 _db）
+                                    var dbNames = _db.GetMotionPositions()
+                                                     .Select(x => x.Name)
+                                                     .ToList();
 
                                     // 2. 取得Memory現有Name清單
                                     var memoryNames = MotionPositionsDatas.Select(x => x.Name).ToList();
@@ -1902,22 +1890,16 @@ namespace SimpleSuperbIN_472.ViewModel
                                     foreach (var model in MotionPositionsDatas)
                                     {
                                         if (dbNames.Contains(model.Name))
-                                        {
-                                            UpdateMotionPosition(model); // 已存在則更新
-                                        }
+                                            UpdateMotionPosition(model);
                                         else
-                                        {
-                                            InsertMotionPosition(model); // 不存在則新增
-                                        }
+                                            InsertMotionPosition(model);
                                     }
 
                                     // 4. Delete
                                     foreach (var dbName in dbNames)
                                     {
                                         if (!memoryNames.Contains(dbName))
-                                        {
-                                            DeleteMotionPosition(dbName); // DB有但Memory沒有，則刪除
-                                        }
+                                            DeleteMotionPosition(dbName);
                                     }
 
                                     axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
@@ -2534,20 +2516,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 switch (flag)
                 {
                     case "Laser.Setting":
-                        // 1. 取得DB現有Name清單
-                        using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-                        {
-                            connection.Open();
-                            string sql = "SELECT Name FROM Laser_Setting";
-                            using (var command = new SQLiteCommand(sql, connection))
-                            using (var reader = command.ExecuteReader())
-                            {
-                                while (reader.Read())
-                                {
-                                    dbNames.Add(reader.GetString(0));
-                                }
-                            }
-                        }
+                        // 1. 取得DB現有Name清單（透過 _db）
+                        dbNames = _db.GetLaserSettings().Select(x => x.Name).ToList();
 
                         // 2. 取得Memory現有Name清單
                         memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
@@ -2556,42 +2526,24 @@ namespace SimpleSuperbIN_472.ViewModel
                         foreach (var model in LaserSettingDatas)
                         {
                             if (dbNames.Contains(model.Name))
-                            {
-                                UpdateLaserSetting(model); // 已存在則更新
-                            }
+                                UpdateLaserSetting(model);
                             else
-                            {
-                                InsertLaserSetting(model); // 不存在則新增
-                            }
+                                InsertLaserSetting(model);
                         }
 
                         // 4. Delete
                         foreach (var dbName in dbNames)
                         {
                             if (!memoryNames.Contains(dbName))
-                            {
-                                DeleteDBSetting("Laser_Setting", dbName); // DB有但Memory沒有，則刪除
-                            }
+                                DeleteDBSetting("Laser_Setting", dbName);
                         }
 
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "LaserSettingDatas已同步到資料庫"));
                         break;
                     case "Laser.Measurement":
                         {
-                            // 1. 取得DB現有Name清單
-                            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-                            {
-                                connection.Open();
-                                string sql = "SELECT Name FROM PWMeasurement";
-                                using (var command = new SQLiteCommand(sql, connection))
-                                using (var reader = command.ExecuteReader())
-                                {
-                                    while (reader.Read())
-                                    {
-                                        dbNames.Add(reader.GetString(0));
-                                    }
-                                }
-                            }
+                            // 1. 取得DB現有Name清單（透過 _db）
+                            dbNames = _db.GetPWMeasurements().Select(x => x.Name).ToList();
 
                             // 2. 取得Memory現有Name清單
                             memoryNames = PWMeasurementDatas.Select(x => x.Name).ToList();
@@ -2600,22 +2552,16 @@ namespace SimpleSuperbIN_472.ViewModel
                             foreach (var model in PWMeasurementDatas)
                             {
                                 if (dbNames.Contains(model.Name))
-                                {
-                                    UpdatePWMeasurement(model); // 已存在則更新
-                                }
+                                    UpdatePWMeasurement(model);
                                 else
-                                {
-                                    InsertPWMeasurement(model); // 不存在則新增
-                                }
+                                    InsertPWMeasurement(model);
                             }
 
                             // 4. Delete
                             foreach (var dbName in dbNames)
                             {
                                 if (!memoryNames.Contains(dbName))
-                                {
-                                    DeleteDBSetting("PWMeasurement", dbName); // DB有但Memory沒有，則刪除
-                                }
+                                    DeleteDBSetting("PWMeasurement", dbName);
                             }
 
                             _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "PWMeasurementDatas已同步到資料庫"));
@@ -2910,345 +2856,65 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public bool ReloadMotionPosition()
         {
-            bool rtn = true;
-            var rtnMotionPositionsModel = new List<MotionPositionsModel>();
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commantText = "SELECT * FROM Motion_Positions";
-                using (var command = new SQLiteCommand(commantText, connection))
-                using (var reader = command.ExecuteReader())
-                {
-                    int idxName = reader.GetOrdinal("Name");
-                    int idxPosition_x = reader.GetOrdinal("Position_x");
-                    int idxPosition_y = reader.GetOrdinal("Position_y");
-                    int idxPosition_z = reader.GetOrdinal("Position_z");
-                    int idxPosition_r = reader.GetOrdinal("Position_r");
-                    int idxPosition_t1 = reader.GetOrdinal("Position_t1");
-                    int idxType = reader.GetOrdinal("Type");
-                    int idxDeletable = reader.GetOrdinal("deletable");
-                    while (reader.Read())
-                    {
-                        try
-                        {
-                            var cell = new MotionPositionsModel
-                            {
-                                Name = !reader.IsDBNull(idxName) ? reader.GetString(idxName) : "",
-                                Position_x = !reader.IsDBNull(idxPosition_x) ? reader.GetDouble(idxPosition_x) : 0,
-                                Position_y = !reader.IsDBNull(idxPosition_y) ? reader.GetDouble(idxPosition_y) : 0,
-                                Position_z = !reader.IsDBNull(idxPosition_z) ? reader.GetDouble(idxPosition_z) : 0,
-                                Position_r = !reader.IsDBNull(idxPosition_r) ? reader.GetDouble(idxPosition_r) : 0,
-                                Position_t1 = !reader.IsDBNull(idxPosition_t1) ? reader.GetDouble(idxPosition_t1) : 0,
-                                Type = !reader.IsDBNull(idxType) ? reader.GetInt32(idxType) : 0,
-                                Deletable = !reader.IsDBNull(idxDeletable) ? Convert.ToBoolean(reader.GetValue(idxDeletable)) : true
-                            };
-                            rtnMotionPositionsModel.Add(cell);
-                        }
-                        catch (Exception ex)
-                        {
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "讀取Motion_Positions資料列錯誤", ex.Message, ""));
-                            rtn = false;
-                        }
-                    }
-                }
-            }
-            MotionPositionsDatas = new ObservableCollection<MotionPositionsModel>(rtnMotionPositionsModel);
-            return rtn;
+            if (_db == null) return false;
+            var result = _db.ReloadMotionPosition();
+            MotionPositionsDatas = result;
+            return true;
         }
 
         public bool UpdateMotionPosition(MotionPositionsModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"UPDATE Motion_Positions 
-                                       SET Position_x = @Position_x, 
-                                           Position_y = @Position_y, 
-                                           Position_z = @Position_z, 
-                                           Position_r = @Position_r, 
-                                           Position_t1 = @Position_t1, 
-                                           Type = @Type,
-                                           Deletable = @Deletable
-                                       WHERE Name = @Name";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Position_x", model.Position_x);
-                    command.Parameters.AddWithValue("@Position_y", model.Position_y);
-                    command.Parameters.AddWithValue("@Position_z", model.Position_z);
-                    command.Parameters.AddWithValue("@Position_r", model.Position_r);
-                    command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
-                    command.Parameters.AddWithValue("@Type", model.Type);
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    command.Parameters.AddWithValue("@Deletable", model.Deletable ? 1 : 0);
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新Motion_Positions資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.UpdateMotionPosition(model);
         }
 
         public bool InsertMotionPosition(MotionPositionsModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"INSERT INTO Motion_Positions (Name, Position_x, Position_y, Position_z, Position_r, Position_t1, Type, Deletable) 
-                                                   VALUES (@Name, @Position_x, @Position_y, @Position_z, @Position_r, @Position_t1, @Type, @Deletable)";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    command.Parameters.AddWithValue("@Position_x", model.Position_x);
-                    command.Parameters.AddWithValue("@Position_y", model.Position_y);
-                    command.Parameters.AddWithValue("@Position_z", model.Position_z);
-                    command.Parameters.AddWithValue("@Position_r", model.Position_r);
-                    command.Parameters.AddWithValue("@Position_t1", model.Position_t1);
-                    command.Parameters.AddWithValue("@Type", model.Type);
-                    command.Parameters.AddWithValue("@Deletable", model.Deletable ? 1 : 0);
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入Motion_Positions資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.InsertMotionPosition(model);
         }
 
         public bool DeleteMotionPosition(string name)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"DELETE FROM Motion_Positions WHERE Name = @Name
-                                                                          AND (Deletable = 1)";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Name", name ?? "");
-                    try
-                    {
-                        int affected = command.ExecuteNonQuery();
-
-                        if (affected == 0)
-                        {
-                            // 可能：1) 該 Name 不存在；2) 該列 Deletable=0（不可刪）
-                            _Messenger?.Send(new LogMessage(
-                                LogSource.SYS,
-                                "刪除Motion_Positions資料列未執行",
-                                $"未刪除任何資料列：Name='{name}' 不存在或 Deletable=0",
-                                ""));
-                            rtn = false;
-                        }
-
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "刪除Motion_Positions資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.DeleteMotionPosition(name);
         }
 
         public bool UpdateLaserSetting(LaserSettingModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"UPDATE Laser_Setting 
-                                       SET LaserPower = @LaserPower, 
-                                           LaserEnergy = @LaserEnergy, 
-                                           LaserRepetitionRate = @LaserRepetitionRate, 
-                                           LaserPulseDuration = @LaserPulseDuration, 
-                                           LaserTriggerType = @LaserTriggerType, 
-                                           LaserBurstType = @LaserBurstType,
-                                           LaserBurstCount = @LaserBurstCount,
-                                           PfcFile = @PfcFile,
-                                           AttnValue = @AttnValue,
-                                           WaveLength = @WaveLength
-                                       WHERE Name = @Name";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@LaserPower", model.LaserPower);
-                    command.Parameters.AddWithValue("@LaserEnergy", model.LaserEnergy);
-                    command.Parameters.AddWithValue("@LaserRepetitionRate", model.LaserRepetitionRate);
-                    command.Parameters.AddWithValue("@LaserPulseDuration", model.LaserPulseDuration);
-                    command.Parameters.AddWithValue("@LaserTriggerType", model.LaserTriggerType);
-                    command.Parameters.AddWithValue("@LaserBurstType", model.LaserBurstType);
-                    command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
-                    command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
-                    command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
-                    command.Parameters.AddWithValue("@WaveLength", model.WaveLength);
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新Laser_Setting資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.UpdateLaserSetting(model);
         }
 
         public bool InsertLaserSetting(LaserSettingModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"INSERT INTO Laser_Setting (Name, LaserPower, LaserEnergy, LaserRepetitionRate, LaserPulseDuration, LaserTriggerType, LaserBurstType, LaserBurstCount, PfcFile, AttnValue, WaveLength) 
-                                                   VALUES (@Name, @LaserPower, @LaserEnergy, @LaserRepetitionRate, @LaserPulseDuration, @LaserBurstCount, @PfcFile, @AttnValue, @WaveLength)";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    command.Parameters.AddWithValue("@LaserPower", model.LaserPower);
-                    command.Parameters.AddWithValue("@LaserEnergy", model.LaserEnergy);
-                    command.Parameters.AddWithValue("@LaserRepetitionRate", model.LaserRepetitionRate);
-                    command.Parameters.AddWithValue("@LaserPulseDuration", model.LaserPulseDuration);
-                    command.Parameters.AddWithValue("@LaserTriggerType", model.LaserTriggerType);
-                    command.Parameters.AddWithValue("@LaserBurstType", model.LaserBurstType);
-                    command.Parameters.AddWithValue("@LaserBurstCount", model.LaserBurstCount);
-                    command.Parameters.AddWithValue("@PfcFile", model.PfcFile);
-                    command.Parameters.AddWithValue("@AttnValue", model.AttnValue);
-                    command.Parameters.AddWithValue("@WaveLength", model.WaveLength);
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入Laser_Setting資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.InsertLaserSetting(model);
         }
 
         public bool UpdatePWMeasurement(PWMeasurementModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"UPDATE PWMeasurement 
-                                       SET StartPW = @StartPW, 
-                                           EndPW = @EndPW, 
-                                           IncrementalPW = @IncrementalPW, 
-                                           EmittedTime = @EmittedTime, 
-                                           MeasurementTime = @MeasurementTime, 
-                                           PWLimits = @PWLimits,
-                                           CoolingTime = @CoolingTime
-                                       WHERE Name = @Name";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@StartPW", model.StartPW);
-                    command.Parameters.AddWithValue("@EndPW", model.EndPW);
-                    command.Parameters.AddWithValue("@IncrementalPW", model.IncrementalPW);
-                    command.Parameters.AddWithValue("@EmittedTime", model.EmittedTime);
-                    command.Parameters.AddWithValue("@MeasurementTime", model.MeasurementTime);
-                    command.Parameters.AddWithValue("@PWLimits", model.PWLimits);
-                    command.Parameters.AddWithValue("@CoolingTime", model.CoolingTime);
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "更新PWMeasurement資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.UpdatePWMeasurement(model);
         }
 
         public bool InsertPWMeasurement(PWMeasurementModel model)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
-            {
-                connection.Open();
-                string commandText = @"INSERT INTO PWMeasurement (Name, StartPW, EndPW, IncrementalPW, EmittedTime, MeasurementTime, PWLimits, CoolingTime) 
-                                                   VALUES (@Name, @StartPW, @EndPW, @IncrementalPW, @EmittedTime, @MeasurementTime, @PWLimits, @CoolingTime)";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Name", model.Name ?? "");
-                    command.Parameters.AddWithValue("@StartPW", model.StartPW);
-                    command.Parameters.AddWithValue("@EndPW", model.EndPW);
-                    command.Parameters.AddWithValue("@IncrementalPW", model.IncrementalPW);
-                    command.Parameters.AddWithValue("@EmittedTime", model.EmittedTime);
-                    command.Parameters.AddWithValue("@MeasurementTime", model.MeasurementTime);
-                    command.Parameters.AddWithValue("@PWLimits", model.PWLimits);
-                    command.Parameters.AddWithValue("@CoolingTime", model.CoolingTime);
-                    try
-                    {
-                        command.ExecuteNonQuery();
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "寫入PWMeasurement資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
-            }
-            return rtn;
+            if (_db == null) return false;
+            return _db.InsertPWMeasurement(model);
         }
 
         public bool DeleteDBSetting(string sqlDBName, string name)
         {
-            bool rtn = true;
-            using (var connection = new SQLiteConnection($"Data Source={_PathDat}"))
+            if (_db == null) return false;
+            if (!System.Enum.TryParse<KnownTable>(sqlDBName, out var table))
             {
-                connection.Open();
-                string commandText = $"DELETE FROM {sqlDBName} WHERE Name = @Name";
-                using (var command = new SQLiteCommand(commandText, connection))
-                {
-                    command.Parameters.AddWithValue("@Name", name ?? "");
-                    try
-                    {
-                        int affected = command.ExecuteNonQuery();
-
-                        if (affected == 0)
-                        {
-                            // 可能：1) 該 Name 不存在；2) 該列 Deletable=0（不可刪）
-                            _Messenger?.Send(new LogMessage(
-                                LogSource.SYS,
-                                $"刪除{sqlDBName}資料列未執行",
-                                $"未刪除任何資料列：Name='{name}' 不存在或 Deletable=0",
-                                ""));
-                            rtn = false;
-                        }
-
-                    }
-                    catch (Exception ex)
-                    {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, $"刪除{sqlDBName}資料列錯誤", ex.Message, ""));
-                        rtn = false;
-                    }
-                }
+                _Messenger?.Send(new LogMessage(LogSource.SYS,
+                    $"刪除{sqlDBName}資料列失敗",
+                    $"資料表名稱 '{sqlDBName}' 不在白名單內", ""));
+                return false;
             }
-            return rtn;
+            return _db.DeleteByName(table, name);
         }
 
         #region Fields
@@ -4802,6 +4468,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 case PageEnum.Home:
                     TabMainSelectedIndex = 1;
                     OnPropertyChanged(nameof(RecipeFileName));
+                    BeamViewControlVM.RefreshProfileCommand.Execute(null);
+                    OnPropertyChanged(nameof(BeamViewImageSource));
+                    OnPropertyChanged(nameof(BeamViewFileName));
+                    OnPropertyChanged(nameof(BeamViewFileDateTime));
                     break;
                 case PageEnum.Engineer:
                     TabMainSelectedIndex = 2;

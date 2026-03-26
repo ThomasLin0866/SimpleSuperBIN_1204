@@ -1,4 +1,8 @@
+using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.ObjectModel;
+using Win_SuperBBase_DLL.Model;
+using Win_SuperBBase_DLL.Model.Config;
 using Win_SuperBBase_DLL.Model.SQLite;
 
 namespace SimpleSuperbIN_472.Data
@@ -29,6 +33,7 @@ namespace SimpleSuperbIN_472.Data
         bool InsertMotionPosition(MotionPositionsModel model);
         bool UpdateMotionPosition(MotionPositionsModel model);
         bool DeleteMotionPosition(string name);
+        ObservableCollection<MotionPositionsModel> ReloadMotionPosition();
 
         // ¢w¢w Laser Setting CRUD ¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w¢w
 

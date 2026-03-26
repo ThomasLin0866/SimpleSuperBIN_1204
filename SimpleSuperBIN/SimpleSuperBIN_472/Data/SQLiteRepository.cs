@@ -562,6 +562,12 @@ namespace SimpleSuperbIN_472.Data
             catch (Exception ex) { LogError("寫入Motion_Positions資料列錯誤", model.Name, ex); return false; }
         }
 
+        // 移除舊的 ReloadMotionPosition，改為標準回傳全部資料
+        public ObservableCollection<MotionPositionsModel> ReloadMotionPosition()
+        {
+            return GetMotionPositions();
+        }
+
         public bool UpdateMotionPosition(MotionPositionsModel model)
         {
             const string sql = @"UPDATE Motion_Positions
