@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
 using System.Data.SQLite;
+using System.Diagnostics;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
 
@@ -110,7 +111,7 @@ namespace SimpleSuperbIN_472.Data
                                 Admin = !reader.IsDBNull(idxAdmin) && Convert.ToBoolean(reader.GetValue(idxAdmin)),
                                 Engineer = !reader.IsDBNull(idxEngineer) && Convert.ToBoolean(reader.GetValue(idxEngineer)),
                                 Operator = !reader.IsDBNull(idxOperator) && Convert.ToBoolean(reader.GetValue(idxOperator)),
-                                Visible = !reader.IsDBNull(idxVisible) ? Convert.ToBoolean(reader.GetValue(idxVisible)) : true
+                                Visible = !reader.IsDBNull(idxVisible) && Convert.ToBoolean(reader.GetValue(idxVisible))
                             });
                         }
                         catch (Exception ex) { LogError("Åª¨úAuthorityByUserLevel¸ê®Æ¦C¿ù»~", "", ex); }

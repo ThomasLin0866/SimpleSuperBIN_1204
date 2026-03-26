@@ -5413,7 +5413,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #endregion
 
-            #region Math
+        #region Math
 
         public static int Clamp(int value, int min, int max)
         {
