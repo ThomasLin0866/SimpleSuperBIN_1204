@@ -3688,7 +3688,11 @@ namespace SimpleSuperbIN_472.ViewModel
         public MotionPositionsModel SelectedMotionPosition
         {
             get => _SelectedMotionPosition;
-            set { SetProperty(ref _SelectedMotionPosition, value); }
+            set 
+            { 
+                SetProperty(ref _SelectedMotionPosition, value);
+                OnPropertyChanged(nameof(SelectedMotionPositionType));
+            }
         }
 
         public MotionPositionsModel MotionPosition_LaserOffset
@@ -3803,7 +3807,11 @@ namespace SimpleSuperbIN_472.ViewModel
         public double LaserCurrentEnergy
         {
             get => _LaserCurrentEnergy;
-            set { SetProperty(ref _LaserCurrentEnergy, value); }
+            set 
+            { 
+                SetProperty(ref _LaserCurrentEnergy, value);
+                OnPropertyChanged(nameof(LaserCurrentAttenuator));
+            }
         }
 
         public double LaserCurrentAttenuator
@@ -4650,39 +4658,46 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private async void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
         {
-            switch (message.Instruction)
+            try
             {
-                case EnergyMaxTaskCommand.CallbackForUpdateValue:
-                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") 
-                        ? bool.Parse(message.Parameters["IsSuccess"]) 
-                        : false;
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue", 
-                        isSuccess ? "OK" : "Fail"));
+                switch (message.Instruction)
+                {
+                    case EnergyMaxTaskCommand.CallbackForUpdateValue:
+                        var isSuccess = message.Parameters.ContainsKey("IsSuccess")
+                            ? bool.Parse(message.Parameters["IsSuccess"])
+                            : false;
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue",
+                            isSuccess ? "OK" : "Fail"));
 
-                    double capturedAttenValue = CurrentAttenValue;
+                        double capturedAttenValue = CurrentAttenValue;
 
-                    double peakVal = await Task.Run(async () =>
-                    {
-                        double tmpVal = EnergyMaxControlVM.EnergyMaxValue;
-                        for (int i = 0; i < 10; i++)
+                        double peakVal = await Task.Run(async () =>
                         {
-                            await Task.Delay(100);
-                            double current = EnergyMaxControlVM.EnergyMaxValue;
-                            Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
-                            tmpVal = Math.Max(tmpVal, current);
-                        }
-                        return tmpVal;
-                    });
-                    //double tmpeVal = EnergyMaxControlVM.EnergyMaxValue;
-                    //for(int i = 0; i < 10; i++)
-                    //{
-                    //    Thread.Sleep(100);
-                    //    Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
-                    //    tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
-                    //}
-                    PFCDataSeries.Add(new DataPoint(CurrentAttenValue, peakVal));
-                    UpdateAllCharts(1);
-                    break;
+                            double tmpVal = EnergyMaxControlVM.EnergyMaxValue;
+                            for (int i = 0; i < 10; i++)
+                            {
+                                await Task.Delay(100);
+                                double current = EnergyMaxControlVM.EnergyMaxValue;
+                                Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
+                                tmpVal = Math.Max(tmpVal, current);
+                            }
+                            return tmpVal;
+                        });
+                        //double tmpeVal = EnergyMaxControlVM.EnergyMaxValue;
+                        //for(int i = 0; i < 10; i++)
+                        //{
+                        //    Thread.Sleep(100);
+                        //    Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
+                        //    tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
+                        //}
+                        PFCDataSeries.Add(new DataPoint(CurrentAttenValue, peakVal));
+                        UpdateAllCharts(1);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "HandleCallback", ex.Message));
             }
         }
 
