@@ -45,6 +45,7 @@ using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
 using Win_RemoteControl_DLL.Model;
 using Win_SerialControl_DLL.Enum;
+using Win_SerialControl_DLL.Factory;
 using Win_SerialControl_DLL.Model;
 using Win_SerialControl_DLL.Service;
 using Win_SuperBBase_472.View;
@@ -435,6 +436,20 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _serialPollingTimer.Stop();
                 _serialPollingTimer = null;
+            }
+
+            if (_SerialControl != null && _SerialControl.IsOpen)
+            {
+                try
+                {
+                    Task.Run(() => _SerialControl.DisconnectAsync()).Wait(2000);
+                }
+                catch { /* Dispose 階段不拋出例外 */ }
+                finally
+                {
+                    _SerialControl.Dispose();
+                    _SerialControl = null;
+                }
             }
 
             if (_CheckMachineStatusTimer != null)
@@ -2298,17 +2313,19 @@ namespace SimpleSuperbIN_472.ViewModel
             //"COM10;9600;0;0;1,2,3,4,5,6,7,8,10;1,1,1,1,1,1,1,1,2"
             if (sp.Length == 7)
             {
-                var config = new SerialConfig
+                var serialConfig = new SerialConfig
                 {
                     PortName = sp[0],
                     BaudRate = int.Parse(sp[1]),
                     Parity = System.IO.Ports.Parity.None,
                     DataBits = 8,
                     StopBits = System.IO.Ports.StopBits.One,
-                    PackageType = Win_SerialControl_DLL.Enum.EnumPackageType.ModbusRTU,
-                    NewLine = "\n"
+                    PackageType = EnumPackageType.ModbusRTU,
+                    // NewLine 在新版透過 Tail/EndData 設定
                 };
-                SerialConfig = config;
+                SerialConfig = serialConfig;
+
+                _SerialControl = new SerialControlService(AdaptFactory.Create(_SerialConfig));
 
                 _SerialControlIDs.Clear();
                 string[] deviceID = sp[4].Split(','); // "1,2,3,4,5,6,7,8,10"
@@ -2330,9 +2347,14 @@ namespace SimpleSuperbIN_472.ViewModel
                     _SerialControlValues.Add(serialControlModel);//GaugeLimitDatas
                 }
 
-                SerialControlService.IsDebug = false;
-                SerialControlService.DataReceivedByte += serialDataReceivedHandler;
-                IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                //SerialControlService.DataReceivedByte += serialDataReceivedHandler;
+                //IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                if (_SerialControl.Adapt is Win_SerialControl_DLL.Adapt.SerialComportAdapt serialAdapt)
+                {
+                    serialAdapt.DataReceived += (s, e) => serialDataReceivedHandler(s, e.Data);
+                }
+
+                IsSerialControlOpend = Task.Run(() => _SerialControl.ConnectAsync()).Result;
 
                 if (_serialPollingTimer != null)
                 {
@@ -2349,7 +2371,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                     try
                     {
-                        await Task.Run(() =>
+                        await Task.Run(async () =>
                         {
                             IsSerialControlOpend = SerialControlService.IsOpen;
                             if (IsSerialControlOpend)
@@ -2358,13 +2380,13 @@ namespace SimpleSuperbIN_472.ViewModel
                                 {
                                     if (IsSerialControlOpend)
                                     {
-                                        if (cell > 8)
+                                        // ModbusReadHoldingRegisters 需透過 IModbusAdapt 擴充
+                                        if (_SerialControl.Adapt is Win_SerialControl_DLL.Interface.IModbusAdapt modbusAdapt)
                                         {
-                                            SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4, 2);
-                                        }
-                                        else
-                                        {
-                                            SerialControlService.ModbusReadHoldingRegisters((byte)cell, 0, 4);
+                                            if (cell > 8)
+                                                await modbusAdapt.ReadHoldingRegistersAsync((byte)cell, 0, 4, 2);
+                                            else
+                                                await modbusAdapt.ReadHoldingRegistersAsync((byte)cell, 0, 4);
                                         }
                                     }
                                 }
@@ -2372,12 +2394,12 @@ namespace SimpleSuperbIN_472.ViewModel
                             else
                             {
                                 if (SerialControlService.IsOpen)
-                                    SerialControlService.Close();
+                                    await _SerialControl.DisconnectAsync();
                                 if (IsNeedReconnect)
                                 {
                                     Thread.Sleep(100);
                                     _Messenger?.Send(new LogMessage(LogSource.SYS, "Serial已斷線", $"Port{SerialConfig.PortName} 嘗試重連", $"Port{SerialConfig.PortName} 嘗試重連"));
-                                    IsSerialControlOpend = SerialControlService.Open(SerialConfig);
+                                    IsSerialControlOpend = await _SerialControl.ConnectAsync();
                                 }
                             }
                         });
@@ -3203,7 +3225,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         DispatcherTimer _serialPollingTimer;
 
-        private SerialControlService _SerialControl = new SerialControlService();
+        private SerialControlService _SerialControl = null;
         public SerialControlService SerialControlService 
         { 
             get => _SerialControl;
