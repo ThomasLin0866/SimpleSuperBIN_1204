@@ -579,7 +579,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     foreach (var state in states)
                     {
                         AlertTowerUserControlModel.StateCode = state;
-                        System.Threading.Thread.Sleep(1000); // 暫停半秒以觀察變化
+                        Thread.Sleep(1000); // 暫停半秒以觀察變化
                     }
                 });
             });
@@ -1282,6 +1282,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             if (!DIPorts[i].Value)
                             {
                                 DOPorts[3].Value = true;
+                                SyncAlertTowerFromDOPorts();
                                 needToShowErrorCodeWindow = true;
                                 if (null != errorData)
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
@@ -1292,7 +1293,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     await Task.Run(async () =>
                                     {
                                         await LaserControlVM.StopAsync();
-                                        Thread.Sleep(1000);
+                                        await Task.Delay(1000);
                                     });
                                 }
                                 if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
@@ -1320,6 +1321,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             if (!DIPorts[i].Value && !ErrorCodeAlertWindowVM.IsDoorCheckByPass)
                             {
                                 DOPorts[0].Value = true;
+                                SyncAlertTowerFromDOPorts();
                                 needToShowErrorCodeWindow = true;
                                 if (null != errorData)
                                     ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
@@ -1332,7 +1334,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                     {
                                         await LaserControlVM.ShutdownAsync();
                                         await LaserControlVM.StopAsync();
-                                        Thread.Sleep(1000);
+                                        await Task.Delay(1000);
                                     });
                                 }
                                 if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
@@ -1538,7 +1540,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     FlowControlStopCommand.Execute(null);
                 }
-                Thread.Sleep(1000);
+                await Task.Delay(1000);
             }
         }
 
@@ -1654,6 +1656,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     port.Value = ((value >> port.Bit) & 0x01) != 0;
                     _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{port.Name}", $"{port.Value}"));
                     RecipeManagePageVM.VacumnStatus = DOPorts[16].Value; // CHUCK吸真空
+                    SyncAlertTowerFromDOPorts();
                 });
                 DOPorts.Add(port);
 
@@ -1698,6 +1701,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         {
                             DOPorts[3].Value = true;
                         }
+                        SyncAlertTowerFromDOPorts();
                     }
                 }
             };
@@ -3433,20 +3437,18 @@ namespace SimpleSuperbIN_472.ViewModel
         private ObservableCollection<DioSettingModel> _DOPorts = new ObservableCollection<DioSettingModel>();
         public ObservableCollection<DioSettingModel> DOPorts
         {
-            get
-            {
-                if (_DOPorts.Count > 3)
-                {
-                    if (null != AlertTowerUserControlModel)
-                    {
-                        AlertTowerUserControlModel.IsRedLightOn = _DOPorts[0].Value;
-                        AlertTowerUserControlModel.IsYellowLightOn = _DOPorts[1].Value;
-                        AlertTowerUserControlModel.IsGreenLightOn = _DOPorts[2].Value;
-                    }
-                }
-                return _DOPorts;
-            }
+            get => _DOPorts;
             set { SetProperty(ref _DOPorts, value); }
+        }
+
+        private void SyncAlertTowerFromDOPorts()
+        {
+            if (_DOPorts.Count > 3 && AlertTowerUserControlModel != null)
+            {
+                AlertTowerUserControlModel.IsRedLightOn = _DOPorts[0].Value;
+                AlertTowerUserControlModel.IsYellowLightOn = _DOPorts[1].Value;
+                AlertTowerUserControlModel.IsGreenLightOn = _DOPorts[2].Value;
+            }
         }
 
         private ObservableCollection<DioSettingModel> _DIOFlags = new ObservableCollection<DioSettingModel>();
@@ -4633,21 +4635,39 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
+        private async void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
         {
             switch (message.Instruction)
             {
                 case EnergyMaxTaskCommand.CallbackForUpdateValue:
-                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue", isSuccess ? "OK" : "Fail"));
-                    double tmpeVal = EnergyMaxControlVM.EnergyMaxValue;
-                    for(int i = 0; i < 10; i++)
+                    var isSuccess = message.Parameters.ContainsKey("IsSuccess") 
+                        ? bool.Parse(message.Parameters["IsSuccess"]) 
+                        : false;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue", 
+                        isSuccess ? "OK" : "Fail"));
+
+                    double capturedAttenValue = CurrentAttenValue;
+
+                    double peakVal = await Task.Run(async () =>
                     {
-                        Thread.Sleep(100);
-                        Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
-                        tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
-                    }
-                    PFCDataSeries.Add(new DataPoint(CurrentAttenValue, tmpeVal));
+                        double tmpVal = EnergyMaxControlVM.EnergyMaxValue;
+                        for (int i = 0; i < 10; i++)
+                        {
+                            await Task.Delay(100);
+                            double current = EnergyMaxControlVM.EnergyMaxValue;
+                            Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
+                            tmpVal = Math.Max(tmpVal, current);
+                        }
+                        return tmpVal;
+                    });
+                    //double tmpeVal = EnergyMaxControlVM.EnergyMaxValue;
+                    //for(int i = 0; i < 10; i++)
+                    //{
+                    //    Thread.Sleep(100);
+                    //    Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
+                    //    tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
+                    //}
+                    PFCDataSeries.Add(new DataPoint(CurrentAttenValue, peakVal));
                     UpdateAllCharts(1);
                     break;
             }
