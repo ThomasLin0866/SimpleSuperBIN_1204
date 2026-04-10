@@ -2523,7 +2523,12 @@ namespace SimpleSuperbIN_472.ViewModel
             string module = _Config.LaserModule;       //LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = _Config.LaserDeviceModel;  //LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
             LaserControlVM = new LaserControlModel();
-            LaserControlVM.Connect();
+            Task.Run(async () =>
+            {
+                var ok = await LaserControlVM.ConnectAsync(); // 需在 LaserControlModel 加入 ConnectAsync
+                if (!ok) _Messenger?.Send(new LogMessage(LogSource.SYS, "LaserControl", "Connect", "連線失敗"));
+            });
+            //LaserControlVM.Connect();
             UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
             BeamViewControlVM.RefreshProfileCommand.Execute(null);
