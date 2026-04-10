@@ -479,6 +479,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 _LaserControlPollingTimer = null;
             }
 
+            if (EnergyMaxControlVM != null && EnergyMaxControlVM.IsConnected)
+            {
+                EnergyMaxControlVM.DisconnectAsync().GetAwaiter().GetResult();
+            }
+
             base.Dispose();
         }
 
@@ -2325,7 +2330,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 };
                 SerialConfig = serialConfig;
 
-                _SerialControl = new SerialControlService(AdaptFactory.Create(_SerialConfig));
+                var adapt = AdaptFactory.Create(serialConfig);
+                _SerialControl = new SerialControlService(adapt);
+                SerialControlService = _SerialControl;
 
                 _SerialControlIDs.Clear();
                 string[] deviceID = sp[4].Split(','); // "1,2,3,4,5,6,7,8,10"
