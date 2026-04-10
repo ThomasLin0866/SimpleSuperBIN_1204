@@ -34,10 +34,8 @@ namespace SimpleSuperbIN_472.Recipes
     public class RecipeRuntimeContext
     {
         public IAcsControllerService Acs { get; set; }
-        public ILaserService Laser { get; set; }
         public IIOControl IOControl { get; set; }
         public IBeamViewAdapter BeamView { get; set; }
-        public IEnergyMaxAdapter EnergyMax { get; set; }
 
         public Axis AxisX { get; set; }
         public Axis AxisY { get; set; }
@@ -47,6 +45,12 @@ namespace SimpleSuperbIN_472.Recipes
         public Func<bool> IsAbortRequested { get; set; }
 
         public double DefaultTimeoutMs { get; set; }
+
+        public Func<ILaserService> LaserProvider { get; set; }
+        public Func<IEnergyMaxAdapter> EnergyMaxProvider { get; set; }
+
+        public ILaserService Laser => LaserProvider?.Invoke();
+        public IEnergyMaxAdapter EnergyMax => EnergyMaxProvider?.Invoke();
 
         public RecipeRuntimeContext()
         {

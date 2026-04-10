@@ -144,10 +144,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.Laser = LaserControlVM.CurrentLaser;
             ctx.IOControl = _IOControl;
+            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
-            ctx.EnergyMax = EnergyMaxControlVM.EnergyMaxAdapter;
+            //ctx.EnergyMax = EnergyMaxControlVM.EnergyMaxAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
             //ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
@@ -918,9 +919,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 };
 
                 // 4) 建立 runtime context
-                var ctx = new Recipes.RecipeRuntimeContext();
+                var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
-                ctx.Laser = LaserControlVM.CurrentLaser;
+                ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+                ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+                ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
                 ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
                 ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
@@ -2742,15 +2745,15 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             try
             {
-                var ctx = new Recipes.RecipeRuntimeContext
-                {
-                    Acs = _AcsControllerService,
-                    Laser = LaserControlVM?.CurrentLaser,
-                    IOControl = _IOControl,
-                    AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0,
-                    AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1,
-                    IsAbortRequested = () => _FlowControlAbort
-                };
+                var ctx = new RecipeRuntimeContext();
+                ctx.Acs = _AcsControllerService;
+                ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+                ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+                ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
+                ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+                ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+                ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
+                //ctx.PathProvider = pathProvider;
 
                 var factory = new Recipes.RecipeFactory();
                 var xamlPath = System.IO.Path.Combine(
@@ -5041,16 +5044,18 @@ namespace SimpleSuperbIN_472.ViewModel
             };
 
             // 建立 runtime context
-            var ctx = new Recipes.RecipeRuntimeContext();
+            var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.Laser = LaserControlVM.CurrentLaser;
+            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+            ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
             ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
             ctx.PathProvider = pathProvider;
 
             // Load XAML + Validate + Compile + Enqueue
-            var recipeFactory = new Recipes.RecipeFactory();
+            var recipeFactory = new RecipeFactory();
             var xamlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "Recipes", "AutoRun.xaml");
             var recipe = recipeFactory.LoadFromXaml(xamlPath);
 
@@ -5130,16 +5135,17 @@ namespace SimpleSuperbIN_472.ViewModel
             FlowControlHistory.Clear();
 
             // 建立 runtime context
-            var ctx = new Recipes.RecipeRuntimeContext();
+            var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.Laser = LaserControlVM.CurrentLaser;
+            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
             ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
 
             // Load XAML + Validate + Compile + Enqueue
-            var recipeFactory = new Recipes.RecipeFactory();
+            var recipeFactory = new RecipeFactory();
             var xamlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "Recipes", "BeamView.xaml");
             var recipe = recipeFactory.LoadFromXaml(xamlPath);
 
