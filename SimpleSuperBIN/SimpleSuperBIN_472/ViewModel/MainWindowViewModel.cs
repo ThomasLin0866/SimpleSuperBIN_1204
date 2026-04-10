@@ -68,11 +68,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public Brush Background
         {
             get => _Background;
-            set
-            {
-                _Background = value;
-                OnPropertyChanged(nameof(Background));
-            }
+            set { SetProperty(ref _Background, value); }
         }
 
         public MainWindowViewModel(IMessenger messenger, LogMessageControlModel logMessageControlModel,
@@ -543,14 +539,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public double VisionZoom
         {
             get => _VisionZoom;
-            set
-            {
-                if (_VisionZoom != value)
-                {
-                    _VisionZoom = value;
-                    OnPropertyChanged(nameof(VisionZoom));
-                }
-            }
+            set { SetProperty(ref _VisionZoom, value); }
         }
 
         private void InitializeCommands()
@@ -2998,21 +2987,13 @@ namespace SimpleSuperbIN_472.ViewModel
         public ErrorCodeAlertWindowViewModel ErrorCodeAlertWindowVM
         {
             get => _ErrorCodeAlertWindowVM;
-            set 
-            {               
-                SetProperty(ref _ErrorCodeAlertWindowVM, value, nameof(ErrorCodeAlertWindowVM));
-                OnPropertyChanged(nameof(ErrorCodeAlertWindowVM));
-            }
+            set { SetProperty(ref _ErrorCodeAlertWindowVM, value, nameof(ErrorCodeAlertWindowVM)); }
         }
         private StatusAlertWindowViewModel _StatusAlertWindowVM;
         public StatusAlertWindowViewModel StatusAlertWindowVM
         {
             get => _StatusAlertWindowVM;
-            set
-            {
-                SetProperty(ref _StatusAlertWindowVM, value, nameof(StatusAlertWindowVM));
-                OnPropertyChanged(nameof(StatusAlertWindowVM));
-            }
+            set { SetProperty(ref _StatusAlertWindowVM, value, nameof(StatusAlertWindowVM)); }
         }
 
         private RemoteControlModel _RCMModel;
@@ -3024,22 +3005,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool IsRemoteControlOpend
         {
             get => _IsRemoteControlOpend;
-            set
-            {
-                SetProperty(ref _IsRemoteControlOpend, value);
-                OnPropertyChanged(nameof(IsRemoteControlOpend));
-            }
+            set { SetProperty(ref _IsRemoteControlOpend, value); }
         }
 
         private string _RemoteControlStatus = string.Empty;
         public string RemoteControlStatus
         {
             get => _RemoteControlStatus;
-            set
-            {
-                SetProperty(ref _RemoteControlStatus, value);
-                OnPropertyChanged(nameof(RemoteControlStatus));
-            }
+            set { SetProperty(ref _RemoteControlStatus, value); }
         }
 
         private bool _FlowControlAbort = false;
@@ -3053,33 +3026,21 @@ namespace SimpleSuperbIN_472.ViewModel
         public ObservableCollection<string> FlowControlHistory
         {
             get => _FlowControlHistory;
-            set
-            {
-                SetProperty(ref _FlowControlHistory, value);
-                OnPropertyChanged(nameof(FlowControlHistory));
-            }
+            set { SetProperty(ref _FlowControlHistory, value); }
         }
 
         private int _SelectedIndexFlowControlHistory = 0;
         public int SelectedIndexFlowControlHistory
         {
             get => _SelectedIndexFlowControlHistory;
-            set
-            {
-                SetProperty(ref _SelectedIndexFlowControlHistory, value);
-                OnPropertyChanged(nameof(SelectedIndexFlowControlHistory));
-            }
+            set { SetProperty(ref _SelectedIndexFlowControlHistory, value); }
         }
 
         private bool _IsBusy = false;
         public bool IsBusy
         {
             get => _IsBusy;
-            set
-            {
-                SetProperty(ref _IsBusy, value);
-                OnPropertyChanged(nameof(IsBusy));
-            }
+            set { SetProperty(ref _IsBusy, value); }
         }
         private DateTime _LastBusyTimeStamp = DateTime.Now;
 
@@ -3087,11 +3048,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public double TaskProgress
         {
             get => _TaskProgress;
-            set
-            {
-                SetProperty(ref _TaskProgress, value > 100 ? 100 : value);
-                OnPropertyChanged(nameof(TaskProgress));
-            }
+            set { SetProperty(ref _TaskProgress, value > 100 ? 100 : value); }
         }
 
         private DateTime? _taskStartTime;
@@ -3146,11 +3103,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public LoginWindowViewModel LoginWindowVM
         {
             get => _LoginWindowVM;
-            set
-            {
-                SetProperty(ref _LoginWindowVM, value);
-                OnPropertyChanged(nameof(LoginWindowVM));
-            }
+            set { SetProperty(ref _LoginWindowVM, value); }
         }
 
         /// <summary>
@@ -3212,22 +3165,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool IsEngStageSubPageDeleteEnabled
         {
             get => _IsEngStageSubPageDeleteEnabled;
-            set
-            {
-                SetProperty(ref _IsEngStageSubPageDeleteEnabled, value);
-                OnPropertyChanged(nameof(IsEngStageSubPageDeleteEnabled));
-            }
+            set { SetProperty(ref _IsEngStageSubPageDeleteEnabled, value); }
         }
 
         private bool _IsZAxisEnabled = false;
         public bool IsZAxisEnabled
         {
             get => _IsZAxisEnabled;
-            set
-            {
-                SetProperty(ref _IsZAxisEnabled, value);
-                OnPropertyChanged(nameof(IsZAxisEnabled));
-            }
+            set { SetProperty(ref _IsZAxisEnabled, value); }
         }
 
         private bool _IsMotorHomeAxisXBuffer = false;
@@ -3241,22 +3186,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public SerialControlService SerialControlService 
         { 
             get => _SerialControl;
-            set
-            {
-                SetProperty(ref _SerialControl, value);
-                OnPropertyChanged(nameof(SerialControlService));
-            }
+            set { SetProperty(ref _SerialControl, value); }
         }
 
         private SerialConfig _SerialConfig = new SerialConfig();
         public SerialConfig SerialConfig
         {
             get => _SerialConfig;
-            set
-            {
-                SetProperty(ref _SerialConfig, value);
-                OnPropertyChanged(nameof(SerialConfig));
-            }
+            set { SetProperty(ref _SerialConfig, value); }
         }
 
         private bool _IsSerialPolling = false;
@@ -3265,22 +3202,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool IsSerialControlOpend
         {
             get => _IsSerialControlOpend;
-            set
-            {
-                SetProperty(ref _IsSerialControlOpend, value);
-                OnPropertyChanged(nameof(IsSerialControlOpend));
-            }
+            set { SetProperty(ref _IsSerialControlOpend, value); }
         }
 
         private bool _IsNeedReconnect = true;
         public bool IsNeedReconnect
         {
             get => _IsNeedReconnect;
-            set
-            {
-                SetProperty(ref _IsNeedReconnect, value);
-                OnPropertyChanged(nameof(IsNeedReconnect));
-            }
+            set { SetProperty(ref _IsNeedReconnect, value); }
         }
 
         private ObservableCollection<int> _SerialControlIDs = new ObservableCollection<int>();
@@ -3288,22 +3217,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public ObservableCollection<SerialControlPaserModels> SerialControlValues
         {
             get => _SerialControlValues;
-            set
-            {
-                SetProperty(ref _SerialControlValues, value);
-                OnPropertyChanged(nameof(SerialControlValues));
-            }
+            set { SetProperty(ref _SerialControlValues, value); }
         }
 
         private ObservableCollection<SerialControlPaserModels> _LaserControlValues = new ObservableCollection<SerialControlPaserModels>();
         public ObservableCollection<SerialControlPaserModels> LaserControlValues
         {
             get => _LaserControlValues;
-            set
-            {
-                SetProperty(ref _LaserControlValues, value);
-                OnPropertyChanged(nameof(LaserControlValues));
-            }
+            set { SetProperty(ref _LaserControlValues, value); }
         }
 
         private void serialDataReceivedHandler(object sender, byte[] e)
@@ -3370,78 +3291,46 @@ namespace SimpleSuperbIN_472.ViewModel
         public double Mapping2D_StartX
         {
             get => _Mapping2D_StartX;
-            set
-            {
-                SetProperty(ref _Mapping2D_StartX, value);
-                OnPropertyChanged(nameof(Mapping2D_StartX));
-            }
+            set { SetProperty(ref _Mapping2D_StartX, value); }
         }
         public double Mapping2D_StartY
         {
             get => _Mapping2D_StartY;
-            set
-            {
-                SetProperty(ref _Mapping2D_StartY, value);
-                OnPropertyChanged(nameof(Mapping2D_StartY));
-            }
+            set { SetProperty(ref _Mapping2D_StartY, value); }
         }
         public double Mapping2D_PitchX
         {
             get => _Mapping2D_PitchX;
-            set
-            {
-                SetProperty(ref _Mapping2D_PitchX, value);
-                OnPropertyChanged(nameof(Mapping2D_PitchX));
-            }
+            set { SetProperty(ref _Mapping2D_PitchX, value); }
         }
         public double Mapping2D_PitchY
         {
             get => _Mapping2D_PitchY;
-            set
-            {
-                SetProperty(ref _Mapping2D_PitchY, value);
-                OnPropertyChanged(nameof(Mapping2D_PitchY));
-            }
+            set { SetProperty(ref _Mapping2D_PitchY, value); }
         }
         public int Mapping2D_CountX
         {
             get => _Mapping2D_CountX;
-            set
-            {
-                SetProperty(ref _Mapping2D_CountX, value);
-                OnPropertyChanged(nameof(Mapping2D_CountX));
-            }
+            set { SetProperty(ref _Mapping2D_CountX, value); }
         }
         public int Mapping2D_CountY
         {
             get => _Mapping2D_CountY;
-            set
-            {
-                SetProperty(ref _Mapping2D_CountY, value);
-                OnPropertyChanged(nameof(Mapping2D_CountY));
-            }
+            set { SetProperty(ref _Mapping2D_CountY, value); }
         }
 
         private ObservableCollection<string> _Mapping2D_ZoneList = new ObservableCollection<string>();
         public ObservableCollection<string> Mapping2D_ZoneList
         {
             get => _Mapping2D_ZoneList;
-            set
-            {
-                SetProperty(ref _Mapping2D_ZoneList, value);
-                OnPropertyChanged(nameof(Mapping2D_ZoneList));
-            }
+            set { SetProperty(ref _Mapping2D_ZoneList, value); }
         }
 
         private int _Mapping2D_ZoneListSelectedIndex = -1;
         public int Mapping2D_ZoneListSelectedIndex
         {
             get => _Mapping2D_ZoneListSelectedIndex;
-            set
-            {
-                SetProperty(ref _Mapping2D_ZoneListSelectedIndex, value);
-                OnPropertyChanged(nameof(Mapping2D_ZoneListSelectedIndex));
-            }
+            set { SetProperty(ref _Mapping2D_ZoneListSelectedIndex, value); }
         }
 
         private int _Mapping2D_Current_Row = 0;
@@ -3449,20 +3338,12 @@ namespace SimpleSuperbIN_472.ViewModel
         public int Mapping2D_Current_Row
         {
             get => _Mapping2D_Current_Row;
-            set
-            {
-                SetProperty(ref _Mapping2D_Current_Row, value);
-                OnPropertyChanged(nameof(Mapping2D_Current_Row));
-            }
+            set { SetProperty(ref _Mapping2D_Current_Row, value); }
         }
         public int Mapping2D_Current_Col
         {
             get => _Mapping2D_Current_Col;
-            set
-            {
-                SetProperty(ref _Mapping2D_Current_Col, value);
-                OnPropertyChanged(nameof(Mapping2D_Current_Col));
-            }
+            set { SetProperty(ref _Mapping2D_Current_Col, value); }
         }
 
         private bool _Mapping2D_MapStart_Act_CanPre = false;
@@ -3472,82 +3353,50 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool Mapping2D_MapStart_Act_CanPre
         {
             get => _Mapping2D_MapStart_Act_CanPre;
-            set
-            {
-                SetProperty(ref _Mapping2D_MapStart_Act_CanPre, value);
-                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanPre));
-            }
+            set { SetProperty(ref _Mapping2D_MapStart_Act_CanPre, value); }
         }
         public bool Mapping2D_MapStart_Act_CanAbort
         {
             get => _Mapping2D_MapStart_Act_CanAbort;
-            set
-            {
-                SetProperty(ref _Mapping2D_MapStart_Act_CanAbort, value);
-                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanAbort));
-            }
+            set { SetProperty(ref _Mapping2D_MapStart_Act_CanAbort, value); }
         }
         public bool Mapping2D_MapStart_Act_CanNext
         {
             get => _Mapping2D_MapStart_Act_CanNext;
-            set
-            {
-                SetProperty(ref _Mapping2D_MapStart_Act_CanNext, value);
-                OnPropertyChanged(nameof(Mapping2D_MapStart_Act_CanNext));
-            }
+            set { SetProperty(ref _Mapping2D_MapStart_Act_CanNext, value); }
         }
         public bool HaltMapping2DProcess
         {
             get => _HaltMapping2DProcess;
-            set
-            {
-                SetProperty(ref _HaltMapping2DProcess, value);
-                OnPropertyChanged(nameof(HaltMapping2DProcess));
-            }
+            set { SetProperty(ref _HaltMapping2DProcess, value); }
         }
 
         private string _Mapping2D_Current_Msg = "";
         public string Mapping2D_Current_Msg
         {
             get => _Mapping2D_Current_Msg;
-            set
-            {
-                SetProperty(ref _Mapping2D_Current_Msg, value);
-                OnPropertyChanged(nameof(Mapping2D_Current_Msg));
-            }
+            set { SetProperty(ref _Mapping2D_Current_Msg, value); }
         }
 
         private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
         public ObservableCollection<MotionSettingModel> MotionStatus
         {
             get => _MotionStatus;
-            set
-            {
-                SetProperty(ref _MotionStatus, value);
-                OnPropertyChanged(nameof(MotionStatus));
-            }
+            set { SetProperty(ref _MotionStatus, value); }
         }
 
         private ObservableCollection<MotionPositionsModel> _MotionPositionData = new ObservableCollection<MotionPositionsModel>();
         public ObservableCollection<MotionPositionsModel> MotionPositionData
         {
             get => _MotionPositionData;
-            set
-            {
-                SetProperty(ref _MotionPositionData, value);
-                OnPropertyChanged(nameof(MotionPositionData));
-            }
+            set { SetProperty(ref _MotionPositionData, value); }
         }
 
         private string _MotionToolLastMotion = string.Empty;
         public string MotionToolLastMotion
         {
             get => _MotionToolLastMotion;
-            set
-            {
-                SetProperty(ref _MotionToolLastMotion, value);
-                OnPropertyChanged(nameof(MotionToolLastMotion));
-            }
+            set { SetProperty(ref _MotionToolLastMotion, value); }
         }
 
         public RelayCommand EngStageGoCommand { get; private set; }
@@ -3563,30 +3412,22 @@ namespace SimpleSuperbIN_472.ViewModel
         public IOManager IOManager
         {
             get => _IOManager;
-            set
-            {
-                SetProperty(ref _IOManager, value);
-                OnPropertyChanged(nameof(IOManager));
-            }
+            set { SetProperty(ref _IOManager, value); }
         }
 
         public IOControlPCIE1756H IOControlPCIE1756H
         {
             get { return IOManager.Get("PCIE-1756H") as IOControlPCIE1756H; }
         }
-        public int IntervalTime { get => _IntervalTime; set { _IntervalTime = value; OnPropertyChanged(nameof(IntervalTime)); } }
+        public int IntervalTime { get => _IntervalTime; set { SetProperty(ref _IntervalTime, value); } }
 
-        public string IOCardName { get => _IOCardName; set { _IOCardName = value; OnPropertyChanged(nameof(IOCardName)); } }
+        public string IOCardName { get => _IOCardName; set { SetProperty(ref _IOCardName, value); } }
 
         private ObservableCollection<DioSettingModel> _DIPorts = new ObservableCollection<DioSettingModel>();
         public ObservableCollection<DioSettingModel> DIPorts
         {
             get => _DIPorts;
-            set
-            {
-                SetProperty(ref _DIPorts, value);
-                OnPropertyChanged(nameof(DIPorts));
-            }
+            set { SetProperty(ref _DIPorts, value); }
         }
 
         private ObservableCollection<DioSettingModel> _DOPorts = new ObservableCollection<DioSettingModel>();
@@ -3605,28 +3446,20 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 return _DOPorts;
             }
-            set
-            {
-                SetProperty(ref _DOPorts, value);
-                OnPropertyChanged(nameof(DOPorts));
-            }
+            set { SetProperty(ref _DOPorts, value); }
         }
 
         private ObservableCollection<DioSettingModel> _DIOFlags = new ObservableCollection<DioSettingModel>();
         public ObservableCollection<DioSettingModel> DIOFlags
         {
             get => _DIOFlags;
-            set
-            {
-                SetProperty(ref _DIOFlags, value);
-                OnPropertyChanged(nameof(DIOFlags));
-            }
+            set { SetProperty(ref _DIOFlags, value); }
         }
 
         private string _IOControlInputHeader = "DIGITAL INOUT";
         private string _IOControlOutputHeader = "DIGITAL OUTPUT";
-        public string IOControlInputHeader { get => _IOControlInputHeader; set { _IOControlInputHeader = value; OnPropertyChanged(nameof(IOControlInputHeader)); } }
-        public string IOControlOutputHeader { get => _IOControlOutputHeader; set { _IOControlOutputHeader = value; OnPropertyChanged(nameof(IOControlOutputHeader)); } }
+        public string IOControlInputHeader { get => _IOControlInputHeader; set { SetProperty(ref _IOControlInputHeader, value); } }
+        public string IOControlOutputHeader { get => _IOControlOutputHeader; set { SetProperty(ref _IOControlOutputHeader, value); } }
 
         #endregion
 
@@ -3638,8 +3471,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _UseSupprtLine;
             set
             {
-                _UseSupprtLine = value;
-                OnPropertyChanged(nameof(UseSupprtLine));
+                SetProperty(ref _UseSupprtLine, value);
                 if (null != VisionControlVM) VisionControlVM.UseSupportLine = value;
             }
         }
@@ -3648,11 +3480,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public double VisionSharpness
         {
             get => _VisionSharpness;
-            set
-            {
-                _VisionSharpness = value;
-                OnPropertyChanged(nameof(VisionSharpness));
-            }
+            set { SetProperty(ref _VisionSharpness, value); }
         }
 
         private int _VisionMouseX = 0;
@@ -3660,30 +3488,18 @@ namespace SimpleSuperbIN_472.ViewModel
         public int VisionMouseX
         {
             get => _VisionMouseX;
-            set
-            {
-                _VisionMouseX = value;
-                OnPropertyChanged(nameof(VisionMouseX));
-            }
+            set { SetProperty(ref _VisionMouseX, value); }
         }
         public int VisionMouseY
         {
             get => _VisionMouseY;
-            set
-            {
-                _VisionMouseY = value;
-                OnPropertyChanged(nameof(VisionMouseY));
-            }
+            set { SetProperty(ref _VisionMouseY, value); }
         }
 
         public VisionUserControlModel VisionControlVM
         {
             get => _VisionControlVM;
-            set
-            {
-                _VisionControlVM = value;
-                OnPropertyChanged(nameof(VisionControlVM));
-            }
+            set { SetProperty(ref _VisionControlVM, value); }
         }
 
         public bool IsVisionControlConnected => null != VisionControlVM && VisionControlVM.IsConnected;
@@ -3693,22 +3509,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool UseEagleView
         {
             get => _UseEagleView;
-            set
-            {
-                _UseEagleView = value;
-                OnPropertyChanged(nameof(UseEagleView));
-            }
+            set { SetProperty(ref _UseEagleView, value); }
         }
 
         private bool _UseBeamView = false;
         public bool UseBeamView
         {
             get => _UseBeamView;
-            set
-            {
-                _UseBeamView = value;
-                OnPropertyChanged(nameof(UseBeamView));
-            }
+            set { SetProperty(ref _UseBeamView, value); }
         }
 
         private bool _ViewLaserControl = false;
@@ -3717,8 +3525,7 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _ViewLaserControl;
             set
             {
-                _ViewLaserControl = value;
-                OnPropertyChanged(nameof(ViewLaserControl));
+                SetProperty(ref _ViewLaserControl, value);
                 OnPropertyChanged(nameof(ViewLaserMeasurement));
             }
         }
@@ -3729,20 +3536,15 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _ViewLaserMeasurement;
             set
             {
-                _ViewLaserMeasurement = value;
+                SetProperty(ref _ViewLaserMeasurement, value);
                 OnPropertyChanged(nameof(ViewLaserControl));
-                OnPropertyChanged(nameof(ViewLaserMeasurement));
             }
         }
 
         public RealSenseControlModel RealSenseControlVM
         {
             get => _RealSenseControlVM;
-            set
-            {
-                _RealSenseControlVM = value;
-                OnPropertyChanged(nameof(RealSenseControlVM));
-            }
+            set { SetProperty(ref _RealSenseControlVM, value); }
         }
 
         public bool IsRealsenseConnected => null != RealSenseControlVM && RealSenseControlVM.IsConnected;
@@ -3750,20 +3552,16 @@ namespace SimpleSuperbIN_472.ViewModel
         public bool IsLightControlConnected => null != OPTLightControlModel && OPTLightControlModel.IsConnected;
 
         private string _LighControlIPAddress = "127.0.0.1";
-        public string LighControlIPAddress { get => _LighControlIPAddress; set { _LighControlIPAddress = value; OnPropertyChanged(nameof(LighControlIPAddress)); } }
+        public string LighControlIPAddress { get => _LighControlIPAddress; set { SetProperty(ref _LighControlIPAddress, value); } }
 
         public OPTLightControlModel OPTLightControlModel
         {
             get => _OPTLightControlModel;
-            set
-            {
-                _OPTLightControlModel = value;
-                OnPropertyChanged(nameof(OPTLightControlModel));
-            }
+            set { SetProperty(ref _OPTLightControlModel, value); }
         }
 
         private int _LighControlChannelCount = 4;
-        public int LighControlChannelCount { get => _LighControlChannelCount; set { _LighControlChannelCount = value; OnPropertyChanged(nameof(LighControlChannelCount)); } }
+        public int LighControlChannelCount { get => _LighControlChannelCount; set { SetProperty(ref _LighControlChannelCount, value); } }
 
         private int[] _LighControlValueDefault = new int[4] { 0, 0, 0, 0 };
         private int[] _LighControlValue = new int[4] { 0, 0, 0, 0 };
@@ -3850,41 +3648,32 @@ namespace SimpleSuperbIN_472.ViewModel
         private ObservableCollection<MotionSettingModel> _MotionSettingDatas = new ObservableCollection<MotionSettingModel>();
         private ObservableCollection<RecipeListModel> _RecipeListDatas = new ObservableCollection<RecipeListModel>();
         private ObservableCollection<StatisticsModel> _StatisticsDatas = new ObservableCollection<StatisticsModel>();
-        public ObservableCollection<AccountModel> AccountDatas { get => _AccountDatas; set { _AccountDatas = value; OnPropertyChanged(nameof(AccountDatas)); } }
-        public ObservableCollection<AuthorityByUserLevelModel> AuthorityByUserLevelDatas { get => _AuthorityByUserLevelDatas; set { _AuthorityByUserLevelDatas = value; OnPropertyChanged(nameof(AuthorityByUserLevelDatas)); } }
-        public ObservableCollection<LCIGalvoControlModel> LCIGalvoControlDatas { get => _LCIGalvoControlDatas; set { _LCIGalvoControlDatas = value; OnPropertyChanged(nameof(LCIGalvoControlDatas)); } }
-        public ObservableCollection<LaserSettingModel> LaserSettingDatas { get => _LaserSettingDatas; set { _LaserSettingDatas = value; OnPropertyChanged(nameof(LaserSettingDatas)); } }
-        
-        public ObservableCollection<PWMeasurementModel> PWMeasurementDatas { get => _PWMeasurementDatas; set { _PWMeasurementDatas = value; OnPropertyChanged(nameof(PWMeasurementDatas)); } }
-        public ObservableCollection<DioSettingModel> DioSettingDatas { get => _DioSettingDatas; set { _DioSettingDatas = value; OnPropertyChanged(nameof(DioSettingDatas)); } }
-        public ObservableCollection<ErrorListModel> ErrorListDatas { get => _ErrorListDatas; set { _ErrorListDatas = value; OnPropertyChanged(nameof(ErrorListDatas)); } }
-        public ObservableCollection<GaugeLimitModel> GaugeLimitDatas { get => _GaugeLimitDatas; set { _GaugeLimitDatas = value; OnPropertyChanged(nameof(GaugeLimitDatas)); } }
-        public ObservableCollection<MotionPositionsModel> MotionPositionsDatas { get => _MotionPositionsDatas; set { _MotionPositionsDatas = value; OnPropertyChanged(nameof(MotionPositionsDatas)); } }
-        public ObservableCollection<MotionSettingModel> MotionSettingDatas { get => _MotionSettingDatas; set { _MotionSettingDatas = value; OnPropertyChanged(nameof(MotionSettingDatas)); } }
-        public ObservableCollection<RecipeListModel> RecipeListDatas { get => _RecipeListDatas; set { _RecipeListDatas = value; OnPropertyChanged(nameof(RecipeListDatas)); } }
-        public ObservableCollection<StatisticsModel> StatisticsDatas { get => _StatisticsDatas; set { _StatisticsDatas = value; OnPropertyChanged(nameof(StatisticsDatas)); } }
+        public ObservableCollection<AccountModel> AccountDatas { get => _AccountDatas; set { SetProperty(ref _AccountDatas, value); } }
+        public ObservableCollection<AuthorityByUserLevelModel> AuthorityByUserLevelDatas { get => _AuthorityByUserLevelDatas; set { SetProperty(ref _AuthorityByUserLevelDatas, value); } }
+        public ObservableCollection<LCIGalvoControlModel> LCIGalvoControlDatas { get => _LCIGalvoControlDatas; set { SetProperty(ref _LCIGalvoControlDatas, value); } }
+        public ObservableCollection<LaserSettingModel> LaserSettingDatas { get => _LaserSettingDatas; set { SetProperty(ref _LaserSettingDatas, value); } }
+
+        public ObservableCollection<PWMeasurementModel> PWMeasurementDatas { get => _PWMeasurementDatas; set { SetProperty(ref _PWMeasurementDatas, value); } }
+        public ObservableCollection<DioSettingModel> DioSettingDatas { get => _DioSettingDatas; set { SetProperty(ref _DioSettingDatas, value); } }
+        public ObservableCollection<ErrorListModel> ErrorListDatas { get => _ErrorListDatas; set { SetProperty(ref _ErrorListDatas, value); } }
+        public ObservableCollection<GaugeLimitModel> GaugeLimitDatas { get => _GaugeLimitDatas; set { SetProperty(ref _GaugeLimitDatas, value); } }
+        public ObservableCollection<MotionPositionsModel> MotionPositionsDatas { get => _MotionPositionsDatas; set { SetProperty(ref _MotionPositionsDatas, value); } }
+        public ObservableCollection<MotionSettingModel> MotionSettingDatas { get => _MotionSettingDatas; set { SetProperty(ref _MotionSettingDatas, value); } }
+        public ObservableCollection<RecipeListModel> RecipeListDatas { get => _RecipeListDatas; set { SetProperty(ref _RecipeListDatas, value); } }
+        public ObservableCollection<StatisticsModel> StatisticsDatas { get => _StatisticsDatas; set { SetProperty(ref _StatisticsDatas, value); } }
 
         private PWMeasurementModel _SelectedPWMeasurement;
         public PWMeasurementModel SelectedPWMeasurement
         {
             get => _SelectedPWMeasurement;
-            set
-            {
-                SetProperty(ref _SelectedPWMeasurement, value);
-                OnPropertyChanged(nameof(SelectedPWMeasurement));
-            }
+            set { SetProperty(ref _SelectedPWMeasurement, value); }
         }
 
         private MotionPositionsModel _SelectedMotionPosition;
         public MotionPositionsModel SelectedMotionPosition
         {
             get => _SelectedMotionPosition;
-            set
-            {
-                SetProperty(ref _SelectedMotionPosition, value);
-                OnPropertyChanged(nameof(SelectedMotionPosition));
-                OnPropertyChanged(nameof(SelectedMotionPositionType));
-            }
+            set { SetProperty(ref _SelectedMotionPosition, value); }
         }
 
         public MotionPositionsModel MotionPosition_LaserOffset
@@ -3928,22 +3717,14 @@ namespace SimpleSuperbIN_472.ViewModel
         public DxfCanvasUserControlModel DXFVM
         {
             get => _DXFVM;
-            set
-            {
-                SetProperty(ref _DXFVM, value);
-                OnPropertyChanged(nameof(DXFVM));
-            }
+            set { SetProperty(ref _DXFVM, value); }
         }
 
         private ObservableCollection<DxfPathInfo> _DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>();
         public ObservableCollection<DxfPathInfo> DXFSegmentsListItems
         {
             get => _DXFSegmentsListItems;
-            set
-            {
-                SetProperty(ref _DXFSegmentsListItems, value);
-                OnPropertyChanged(nameof(DXFSegmentsListItems));
-            }
+            set { SetProperty(ref _DXFSegmentsListItems, value); }
         }
 
         private DxfPathInfo _SelectedDXFSegment;
@@ -3955,7 +3736,6 @@ namespace SimpleSuperbIN_472.ViewModel
                 try
                 {
                     SetProperty(ref _SelectedDXFSegment, value);
-                    OnPropertyChanged(nameof(SelectedDXFSegment));
                     DXFVM.UpdateDisplay(false, true);
                     if (null != _SelectedDXFSegment)
                     {
@@ -3977,55 +3757,38 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         private string _SelectedDXFSegmentName = string.Empty;
-        public string SelectedDXFSegmentName { get => _SelectedDXFSegmentName; set { _SelectedDXFSegmentName = value; OnPropertyChanged(nameof(SelectedDXFSegmentName)); } }
+        public string SelectedDXFSegmentName { get => _SelectedDXFSegmentName; set { SetProperty(ref _SelectedDXFSegmentName, value); } }
 
         private double _SelectedDXFSegmentOffsetX = 0;
         private double _SelectedDXFSegmentOffsetY = 0;
-        public double SelectedDXFSegmentOffsetX { get => _SelectedDXFSegmentOffsetX; set { _SelectedDXFSegmentOffsetX = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetX)); } }
-        public double SelectedDXFSegmentOffsetY { get => _SelectedDXFSegmentOffsetY; set { _SelectedDXFSegmentOffsetY = value; OnPropertyChanged(nameof(SelectedDXFSegmentOffsetY)); } }
-        
+        public double SelectedDXFSegmentOffsetX { get => _SelectedDXFSegmentOffsetX; set { SetProperty(ref _SelectedDXFSegmentOffsetX, value); } }
+        public double SelectedDXFSegmentOffsetY { get => _SelectedDXFSegmentOffsetY; set { SetProperty(ref _SelectedDXFSegmentOffsetY, value); } }
+
         private string _SelectedLaserControlItem;
         public string SelectedLaserControlItem
         {
             get => _SelectedLaserControlItem;
-            set
-            {
-                SetProperty(ref _SelectedLaserControlItem, value);
-                OnPropertyChanged(nameof(SelectedLaserControlItem));
-            }
+            set { SetProperty(ref _SelectedLaserControlItem, value); }
         }
         private int _SelectedLaserControlIndex = 0;
         public int SelectedLaserControlIndex
         {
             get => _SelectedLaserControlIndex;
-            set
-            {
-                SetProperty(ref _SelectedLaserControlIndex, value);
-                OnPropertyChanged(nameof(SelectedLaserControlIndex));
-            }
+            set { SetProperty(ref _SelectedLaserControlIndex, value); }
         }
 
         private LaserSettingModel _SelectedLaserSettingItem;
         public LaserSettingModel SelectedLaserSettingItem
         {
             get => _SelectedLaserSettingItem;
-            set
-            {
-                SetProperty(ref _SelectedLaserSettingItem, value);
-                OnPropertyChanged(nameof(SelectedLaserSettingItem));
-            }
+            set { SetProperty(ref _SelectedLaserSettingItem, value); }
         }
 
         private double _LaserCurrentEnergy = 0.0;
         public double LaserCurrentEnergy
         {
             get => _LaserCurrentEnergy;
-            set
-            {
-                SetProperty(ref _LaserCurrentEnergy, value);
-                OnPropertyChanged(nameof(LaserCurrentEnergy));
-                OnPropertyChanged(nameof(LaserCurrentAttenuator));
-            }
+            set { SetProperty(ref _LaserCurrentEnergy, value); }
         }
 
         public double LaserCurrentAttenuator
@@ -4037,33 +3800,21 @@ namespace SimpleSuperbIN_472.ViewModel
         public ObservableCollection<string> RecipeList
         {
             get => _RecipeList;
-            set
-            {
-                SetProperty(ref _RecipeList, value);
-                OnPropertyChanged(nameof(RecipeList));
-            }
+            set { SetProperty(ref _RecipeList, value); }
         }
 
         private string _SelectedRecipeItem;
         public string SelectedRecipeItem
         {
             get => _SelectedRecipeItem;
-            set
-            {
-                SetProperty(ref _SelectedRecipeItem, value);
-                OnPropertyChanged(nameof(SelectedRecipeItem));
-            }
+            set { SetProperty(ref _SelectedRecipeItem, value); }
         }
 
         private ObservableCollection<string> _PFCFileList = new ObservableCollection<string>();
         public ObservableCollection<string> PFCFileList
         {
             get => _PFCFileList;
-            set
-            {
-                SetProperty(ref _PFCFileList, value);
-                OnPropertyChanged(nameof(PFCFileList));
-            }
+            set { SetProperty(ref _PFCFileList, value); }
         }
 
         private string _SelectedPFCFileItem;
@@ -4073,7 +3824,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 SetProperty(ref _SelectedPFCFileItem, value);
-                OnPropertyChanged(nameof(SelectedPFCFileItem));
                 LoadLaserSettingPFC(_SelectedPFCFileItem, 1);
             }
         }
@@ -4151,11 +3901,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public string PFCFileName
         {
             get => _PFCFileName;
-            set
-            {
-                SetProperty(ref _PFCFileName, value);
-                OnPropertyChanged(nameof(PFCFileName));
-            }
+            set { SetProperty(ref _PFCFileName, value); }
         }
 
         public PlotModel PFCPlotModel { get; set; }
@@ -4201,33 +3947,21 @@ namespace SimpleSuperbIN_472.ViewModel
         public double CurrentAttenValue
         {
             get => _CurrentAttenValue;
-            set
-            {
-                SetProperty(ref _CurrentAttenValue, value);
-                OnPropertyChanged(nameof(CurrentAttenValue));
-            }
+            set { SetProperty(ref _CurrentAttenValue, value); }
         }
 
         private ObservableCollection<DataPoint> _PFCDataSeries = new ObservableCollection<DataPoint>();
         public ObservableCollection<DataPoint> PFCDataSeries
         {
             get => _PFCDataSeries;
-            set
-            {
-                SetProperty(ref _PFCDataSeries, value);
-                OnPropertyChanged(nameof(PFCDataSeries));
-            }
+            set { SetProperty(ref _PFCDataSeries, value); }
         }
 
         private ObservableCollection<DataPoint> _PFCDataSeries_Home = new ObservableCollection<DataPoint>();
         public ObservableCollection<DataPoint> PFCDataSeries_Home
         {
             get => _PFCDataSeries_Home;
-            set
-            {
-                SetProperty(ref _PFCDataSeries_Home, value);
-                OnPropertyChanged(nameof(PFCDataSeries_Home));
-            }
+            set { SetProperty(ref _PFCDataSeries_Home, value); }
         }
 
         private double GetInternalDifference_Linear(double targetx, double x1, double y1, double x2, double y2, double condYMin = 0, double condYMax = 100)
@@ -4251,27 +3985,15 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public event Action<string> OnDxfCanvasesUpdated;
 
-        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { _AddtoChuckOffsetX = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetX)); } }
-        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { _AddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(AddtoChuckOffsetY)); } }
-        public double LastAddtoChuckOffsetX
-        {
-            get => _lastAddtoChuckOffsetX;
-            set 
-            { 
-                SetProperty(ref _lastAddtoChuckOffsetX, Math.Round(value, 3));
-                OnPropertyChanged(nameof(LastAddtoChuckOffsetX));
-            } 
-        }
-        public double LastAddtoChuckOffsetY { get => _lastAddtoChuckOffsetY; set { _lastAddtoChuckOffsetY = Math.Round(value, 3); OnPropertyChanged(nameof(LastAddtoChuckOffsetY)); } }
+        public double AddtoChuckOffsetX { get => _AddtoChuckOffsetX; set { SetProperty(ref _AddtoChuckOffsetX, Math.Round(value, 3)); } }
+        public double AddtoChuckOffsetY { get => _AddtoChuckOffsetY; set { SetProperty(ref _AddtoChuckOffsetY, Math.Round(value, 3)); } }
+        public double LastAddtoChuckOffsetX { get => _lastAddtoChuckOffsetX; set { SetProperty(ref _lastAddtoChuckOffsetX, Math.Round(value, 3)); } }
+        public double LastAddtoChuckOffsetY { get => _lastAddtoChuckOffsetY; set { SetProperty(ref _lastAddtoChuckOffsetY, Math.Round(value, 3)); } }
 
         public int DXF_Count_Max
         {
             get => _DXF_Count_Max;
-            set
-            {
-                SetProperty(ref _DXF_Count_Max, value);
-                OnPropertyChanged(nameof(DXF_Count_Max));
-            }
+            set { SetProperty(ref _DXF_Count_Max, value); }
         }
 
         public ObservableCollection<DxfCanvasUserControlModel> DXFControlList
@@ -4280,7 +4002,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 SetProperty(ref _DXFControlList, value);
-                OnPropertyChanged(nameof(DXFControlList));
                 SelectedDXFControl = _DXFControlList.LastOrDefault();
             }
         }
@@ -4288,11 +4009,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public ObservableCollection<RecipeManager> RecipeManagerList
         {
             get => _RecipeManagerList;
-            set
-            {
-                SetProperty(ref _RecipeManagerList, value);
-                OnPropertyChanged(nameof(RecipeManagerList));
-            }
+            set { SetProperty(ref _RecipeManagerList, value); }
         }
 
         public RecipeManager CurrentRecipeManager => RecipeManagerList.FirstOrDefault();
@@ -4309,38 +4026,25 @@ namespace SimpleSuperbIN_472.ViewModel
                     AddtoChuckOffsetY = RecipeManagerList[SelectedDXFControl.Index].ChuckOffsetY;
                     DXFSegmentsListItems = RecipeManagerList[SelectedDXFControl.Index].RecipeDxfPathInfos;
                 }
-                OnPropertyChanged(nameof(SelectedDXFControl));
             }
         }
 
         public AlertTowerControlModel AlertTowerUserControlModel
         {
             get => _AlertTowerUserControlModel;
-            set
-            {
-                SetProperty(ref _AlertTowerUserControlModel, value);
-                OnPropertyChanged(nameof(AlertTowerUserControlModel));
-            }
+            set { SetProperty(ref _AlertTowerUserControlModel, value); }
         }
 
         public ClockControlModel ClockControlModel
         {
             get => _ClockClockUserControlModel;
-            set
-            {
-                SetProperty(ref _ClockClockUserControlModel, value);
-                OnPropertyChanged(nameof(ClockControlModel));
-            }
+            set { SetProperty(ref _ClockClockUserControlModel, value); }
         }
 
         public MotionDashboardControlModel MotionDashboardViewModel
         {
             get => _MotionDashboardViewModel;
-            set
-            {
-                SetProperty(ref _MotionDashboardViewModel, value);
-                OnPropertyChanged(nameof(MotionDashboardViewModel));
-            }
+            set { SetProperty(ref _MotionDashboardViewModel, value); }
         }
 
         public ACS.SPiiPlusNET.Axis AxisX => MotionDashboardViewModel.AxisX;
@@ -4353,11 +4057,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public LaserControlModel LaserControlVM
         {
             get => _LaserControlVM;
-            set
-            {
-                SetProperty(ref _LaserControlVM, value);
-                OnPropertyChanged(nameof(LaserControlVM));
-            }
+            set { SetProperty(ref _LaserControlVM, value); }
         }
 
         public BeamViewUserControlModel BeamViewControlVM
@@ -4366,7 +4066,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 SetProperty(ref _BeamViewControlVM, value);
-                OnPropertyChanged(nameof(BeamViewControlVM));
                 OnPropertyChanged(nameof(BeamViewImageSource));
                 OnPropertyChanged(nameof(BeamViewFileName));
                 OnPropertyChanged(nameof(BeamViewFileDateTime));
@@ -4398,21 +4097,13 @@ namespace SimpleSuperbIN_472.ViewModel
         public EnergyMaxUserControlModel EnergyMaxControlVM
         {
             get => _EnergyMaxControlVM;
-            set
-            {
-                SetProperty(ref _EnergyMaxControlVM, value);
-                OnPropertyChanged(nameof(EnergyMaxControlVM));
-            }
+            set { SetProperty(ref _EnergyMaxControlVM, value); }
         }
 
         public LogMessageControlModel LogMessageControlModel
         {
             get => _LogMessageControlModel;
-            set
-            {
-                SetProperty(ref _LogMessageControlModel, value);
-                OnPropertyChanged(nameof(LogMessageControlModel));
-            }
+            set { SetProperty(ref _LogMessageControlModel, value); }
         }
 
         public RecipeManagePageModel RecipeManagePageVM
@@ -4421,7 +4112,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 SetProperty(ref _RecipeManagePageModel, value);
-                OnPropertyChanged(nameof(RecipeManagePageVM));
                 OnPropertyChanged(nameof(RecipeFileName));
             }
         }
@@ -4429,11 +4119,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public RecipeEditorViewModel RecipeEditorVM
         {
             get => _RecipeEditorVM;
-            set
-            {
-                SetProperty(ref _RecipeEditorVM, value);
-                OnPropertyChanged(nameof(RecipeEditorVM));
-            }
+            set { SetProperty(ref _RecipeEditorVM, value); }
         }
 
         public string RecipeFileName
@@ -4463,14 +4149,13 @@ namespace SimpleSuperbIN_472.ViewModel
                 else return 0;
             }
         }
-        public string TempText { get => _TempText; set { _TempText = value; OnPropertyChanged(nameof(TempText)); } }
+        public string TempText { get => _TempText; set { SetProperty(ref _TempText, value); } }
         public int TabMainSelectedIndex
         { 
             get => _TabMainSelectedIndex; 
             set 
             { 
                 SetProperty(ref _TabMainSelectedIndex, value);
-                OnPropertyChanged(nameof(TabMainSelectedIndex));
 
                 if (value == 0)
                     _LaserControlPollingTimer?.Start();
@@ -4479,9 +4164,9 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { SetProperty(ref _TabEngSelectedIndex, value, nameof(TabEngSelectedIndex)); } }
-        public string DxfFilePath { get => _DxfFilePath; set { SetProperty(ref _DxfFilePath, value, nameof(DxfFilePath)); } }
-        public string DxfTempFilePath { get => _DxfTempFilePath; set { SetProperty(ref _DxfTempFilePath, value, nameof(DxfTempFilePath)); } }
+        public int TabEngSelectedIndex { get => _TabEngSelectedIndex; set { SetProperty(ref _TabEngSelectedIndex, value); } }
+        public string DxfFilePath { get => _DxfFilePath; set { SetProperty(ref _DxfFilePath, value); } }
+        public string DxfTempFilePath { get => _DxfTempFilePath; set { SetProperty(ref _DxfTempFilePath, value); } }
 
         private void SelectPageType(PageEnum pageEnum)
         {
@@ -4614,7 +4299,7 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         private PageEnum _SelectedPage = PageEnum.Home;
-        public PageEnum SelectedPage { get => _SelectedPage; set { _SelectedPage = value; OnPropertyChanged(nameof(SelectedPage)); } }
+        public PageEnum SelectedPage { get => _SelectedPage; set { SetProperty(ref _SelectedPage, value); } }
 
         private EngSubPageEnum _SelectedEngSubPage = EngSubPageEnum.MotionController;
         public EngSubPageEnum SelectedEngSubPage 
@@ -4623,7 +4308,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set 
             {
                 SetProperty(ref _SelectedEngSubPage, value);
-                OnPropertyChanged(nameof(SelectedEngSubPage));
                 UpdateCurrentEngSubPageViewModel();
             }
         }
@@ -4638,11 +4322,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public object CurrentEngSubPageViewModel
         {
             get => _currentEngSubPageViewModel;
-            set
-            {
-                SetProperty(ref _currentEngSubPageViewModel, value);
-                OnPropertyChanged(nameof(CurrentEngSubPageViewModel));
-            }
+            set { SetProperty(ref _currentEngSubPageViewModel, value); }
         }
 
         private void UpdateCurrentEngSubPageViewModel()
