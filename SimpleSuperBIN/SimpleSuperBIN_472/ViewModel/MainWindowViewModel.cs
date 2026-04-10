@@ -475,10 +475,17 @@ namespace SimpleSuperbIN_472.ViewModel
                 _LaserControlPollingTimer = null;
             }
 
+            if (LaserControlVM != null && LaserControlVM.IsConnected)
+            {
+                LaserControlVM.CurrentLaser?.Close();
+            }
+
             if (EnergyMaxControlVM != null && EnergyMaxControlVM.IsConnected)
             {
                 EnergyMaxControlVM.DisconnectAsync().GetAwaiter().GetResult();
             }
+
+
 
             base.Dispose();
         }
@@ -2967,6 +2974,12 @@ namespace SimpleSuperbIN_472.ViewModel
         DispatcherTimer _LaserControlPollingTimer;
         private bool _IsLaserControlPolling = false;
         private int _LaserPollIndex = 0;
+
+        /// <summary>
+        /// EKSPA HTTP API 的輪詢 key 清單。
+        /// 對應 RecipeManagePageVM 的顯示屬性，刻意精選高頻狀態項目。
+        /// 如需擴充，請同步更新 InitializeLaserControls 中的 switch(key) 處理。
+        /// </summary>
         private static readonly string[] _LaserPollKeys = new[]
         {
             "State",
