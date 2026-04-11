@@ -2805,10 +2805,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void AddLaserShutdownTask(string waveLength = "532nm", int delayValue = 1000, string description = "Laser OFF")
         {
-            var laserService = LaserControlVM.CurrentLaser;
-            _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, $"{description}", delayValue));
-            _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.PGConfig, "SetPGConfig", waveLength, 0, $"{description} change wavelength : {waveLength}", delayValue));
-            _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Attenuator, $"SetAttnValue{waveLength}", waveLength, 0, $"{description} set AttnValue to 0", delayValue));
+            var laserProvider = LaserControlVM?.CurrentLaser;
+            if (laserProvider == null) return;
+            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, $"{description}", delayValue));
+            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.PGConfig, "SetPGConfig", waveLength, 0, $"{description} change wavelength : {waveLength}", delayValue));
+            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.Attenuator, $"SetAttnValue{waveLength}", waveLength, 0, $"{description} set AttnValue to 0", delayValue));
         }
 
         private void AddMoveToPositionTasks(double targetX, double targetY, bool isWaitUntilAxisStop, int moveDelay, int extraDelay)
