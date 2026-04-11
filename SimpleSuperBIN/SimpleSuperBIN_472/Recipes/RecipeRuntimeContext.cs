@@ -34,7 +34,7 @@ namespace SimpleSuperbIN_472.Recipes
     public class RecipeRuntimeContext
     {
         public IAcsControllerService Acs { get; set; }
-        public IIOControl IOControl { get; set; }
+        public IIOAdapt IOControl { get; set; }
         public IBeamViewAdapter BeamView { get; set; }
 
         public Axis AxisX { get; set; }

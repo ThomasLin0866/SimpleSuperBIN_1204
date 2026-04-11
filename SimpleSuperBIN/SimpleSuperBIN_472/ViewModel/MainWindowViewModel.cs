@@ -41,6 +41,7 @@ using Win_IOController_DLL.Event;
 using Win_IOController_DLL.Interface;
 using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
+using Win_IOController_DLL.Service;
 using Win_LaserControl.ViewModel;
 using Win_LaserControl_DLL.Model;
 using Win_RealSense_DLL.Model;
@@ -146,7 +147,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.IOControl = _IOControl;
+            ctx.IOControl = _IOControlService.IOAdapt;
             ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
             ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
@@ -490,7 +491,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 EnergyMaxControlVM.DisconnectAsync().GetAwaiter().GetResult();
             }
 
-
+            if (IOControlService != null)
+            {
+                _IOControlService.StatusChanged -= OnIOControlStatusChanged;
+                IOControlService.Dispose();
+            }
 
             base.Dispose();
         }
@@ -512,7 +517,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         Task.Run(() =>
                         {
-                            IOManager.Get("PCIE-1756H").DoSetBit(0, 0, 1);
+                            //IOManager.Get("PCIE-1756H").DoSetBit(0, 0, 1); RedLight
                             //AlertTowerUserControlModel.StateCode = 4;
                         });
                     }
@@ -1583,38 +1588,38 @@ namespace SimpleSuperbIN_472.ViewModel
             AlertTowerUserControlModel = new AlertTowerControlModel(_Messenger);
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
-            _IOControl = IOControlFactory.Create(IOControlVendor.Advantech, IOControlBoardType.PCIe);
-            _IOManager.Register("PCIE-1756H", _IOControl);
-            IOManager.Get("PCIE-1756H").IntervalTime = IntervalTime;
-            bool opened = false;
+            var dioSettings = LoadDioSettings();
+            _IOControlService = new IOControlService(dioSettings, IOControlVendor.Advantech, IOControlBoardType.PCIe);
+            _IOControlService.PollingInterval = IntervalTime;
 
-            for (int i = 0; i < 1; i++)
+            int iOCardCount = 1;
+            string profileName = string.Empty;
+            string iOCardName = "PCIE-1756H"; //DemoDevice //PCIE-1756H
+            for (int i = 0; i < iOCardCount; i++)
             {
+                bool opened = false;
                 try
                 {
                     switch (i)
                     {
                         case 0:
-                            IOControlInputHeader = $"PCIE-1756H,BID#0 DI";
-                            IOControlOutputHeader = $"PCIE-1756H,BID#0 DO";
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0"));
-                            opened = IOManager.Get("PCIE-1756H").Open("PCIE-1756H,BID#0", IOControlVendor.Advantech, IOControlBoardType.PCIe);
-                            if (opened)
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0 OK"));
-                            else
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "PCIE-1756H,BID#0 Fail"));
+                            iOCardName = "PCIE-1756H";
+                            //iOCardName = "DemoDevice";
+                            profileName = $"{iOCardName},BID#{i}";
                             break;
                         case 1:
                         default:
-                            IOControlInputHeader = $"DemoDevice,BID#0 DI";
-                            IOControlOutputHeader = $"DemoDevice,BID#0 DO";
-                            opened = IOManager.Get("PCIE-1756H").Open("DemoDevice,BID#0", IOControlVendor.Advantech, IOControlBoardType.PCIe);
-                            if (opened)
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "DemoDevice,BID#0 OK"));
-                            else
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", "PCIE-1756H", "DemoDevice,BID#0 Fail"));
+                            iOCardName = "DemoDevice";
+                            profileName = $"{iOCardName},BID#{i}";
                             break;
                     }
+                    IOControlInputHeader = $"{profileName} DI";
+                    IOControlOutputHeader = $"{profileName} DO";
+                    opened = _IOControlService.Open(profileName);
+                    if (opened)
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", iOCardName, $"{profileName} OK"));
+                    else
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", iOCardName, $"{profileName} Fail"));
                     if (opened) break;
                 }
                 catch (Exception ex)
@@ -1623,105 +1628,137 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
             }
 
-            //CIniFile DIOFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","IOCard.ini");
-            DIPorts = new ObservableCollection<DioSettingModel>();
-            DOPorts = new ObservableCollection<DioSettingModel>();
-            DIOFlags = new ObservableCollection<DioSettingModel>();
-
-            for (int i = 0; i < 32; i++)
+            foreach (var model in DOPorts)
             {
-                int DIIndex = i;
-                DIPorts.Add(new DioSettingModel()
+                model.SetValueCommand = new RelayCommand(_ =>
                 {
-                    Index = i,
-                    Name = string.IsNullOrEmpty(DioSettingDatas[DIIndex].Name) ? $"DI{i:000}" : DioSettingDatas[DIIndex].Name,
-                    Type = DioSettingDatas[DIIndex].Type,
-                    Inverse = DioSettingDatas[DIIndex].Inverse,
-                    Delay = DioSettingDatas[DIIndex].Delay,
-                    Reset = DioSettingDatas[DIIndex].Reset,
-                    Count = DioSettingDatas[DIIndex].Count,
-                    Init = DioSettingDatas[DIIndex].Init,
-                    Value = false,
-                    Port = i / 8,
-                    Bit = i % 8
-                });
-
-                int DOIndex = 32 + i;
-                var port = new DioSettingModel()
-                {
-                    Index = i,
-                    Name = string.IsNullOrEmpty(DioSettingDatas[DOIndex].Name) ? $"DO{i:000}" : DioSettingDatas[DOIndex].Name,
-                    Type = DioSettingDatas[DOIndex].Type,
-                    Inverse = DioSettingDatas[DOIndex].Inverse,
-                    Delay = DioSettingDatas[DOIndex].Delay,
-                    Reset = DioSettingDatas[DOIndex].Reset,
-                    Count = DioSettingDatas[DOIndex].Count,
-                    Init = DioSettingDatas[DOIndex].Init,
-                    Value = false,
-                    Port = i / 8,
-                    Bit = i % 8
-                };
-                port.SetValueCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() =>
-                {
-                    byte value = 0;
-                    var Bits = DOPorts.Where(cell => cell.Port == port.Port).ToList();
-                    foreach (var bit in Bits)
-                    {
-                        if (bit.Value) value |= (byte)(1 << bit.Bit);
-                    }
-                    IOManager.Get("PCIE-1756H").DoSetByte(port.Port, value);
-                    port.Value = ((value >> port.Bit) & 0x01) != 0;
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{port.Name}", $"{port.Value}"));
-                    RecipeManagePageVM.VacumnStatus = DOPorts[16].Value; // CHUCK吸真空
-                    SyncAlertTowerFromDOPorts();
-                });
-                DOPorts.Add(port);
-
-                int DFlagIndex = 64 + i;
-                DIOFlags.Add(new DioSettingModel()
-                {
-                    Index = i,
-                    Name = string.IsNullOrEmpty(DioSettingDatas[DFlagIndex].Name) ? $"FLAG{i:00}" : DioSettingDatas[DFlagIndex].Name,
-                    Type = DioSettingDatas[DFlagIndex].Type,
-                    Inverse = DioSettingDatas[DFlagIndex].Inverse,
-                    Delay = DioSettingDatas[DFlagIndex].Delay,
-                    Reset = DioSettingDatas[DFlagIndex].Reset,
-                    Count = DioSettingDatas[DFlagIndex].Count,
-                    Init = DioSettingDatas[DFlagIndex].Init,
-                    Value = false,
-                    Port = i / 8,
-                    Bit = i % 8
-                });
+                    ToggleDO(model.Port, model.Bit);
+                }, _ => IOControlService.IsOpen);
             }
 
-            _IOControl.StatusChanged += (s, e) =>
+            _IOControlService.StatusChanged += OnIOControlStatusChanged;
+        }
+
+        private void OnIOControlStatusChanged(object sender, IOStatusChangedEventArgs e)
+        {
+            if (e.Port.HasValue && e.Value.HasValue)
             {
-                if (e.Port.HasValue)
+                int port = e.Port.Value;
+                int value = e.Value.Value;
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{e.Direction} Port:{e.Port.Value}", $"{e.Value}"));
+                for (int i = 0; i < 8; i++)
                 {
-                    if (e.Value.HasValue)
+                    bool newValue = ((value >> i) & 0x01) != 0;
+                    DioSettingModel model = null;
+                    if (e.Direction == IOControlDirection.Output)
                     {
-                        int port = e.Port.Value;
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{e.Direction} Port:{e.Port.Value}", $"{e.Value}"));
-                        for (int i = 0; i < 8; i++)
+                        model = DOPorts[port * 8 + i];
+                    }
+                    else if (e.Direction == IOControlDirection.Input)
+                    {
+                        model = DIPorts[port * 8 + i];
+                    }
+                    if (model?.Value != newValue)
+                    {
+                        // 只在有變化時才更新
+                        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            if (e.Direction == IOControlDirection.Output)
-                            {
-                                DOPorts[port * 8 + i].Value = ((e.Value >> i) & 0x01) != 0;
-                                continue;
-                            }
-                            else if (e.Direction == IOControlDirection.Input)
-                            {
-                                DIPorts[port * 8 + i].Value = ((e.Value >> i) & 0x01) != 0;
-                            }
-                        }
-                        if (!DIPorts[0].Value) //緊急停止
-                        {
-                            DOPorts[3].Value = true;
-                        }
-                        SyncAlertTowerFromDOPorts();
+                            model.Value = newValue;
+                        }));
                     }
                 }
-            };
+                if (!DIPorts[0].Value) //緊急停止
+                {
+                    DOPorts[3].Value = true;
+                }
+                SyncAlertTowerFromDOPorts();
+            }
+        }
+
+        private IEnumerable<DioSettingModel> LoadDioSettings()
+        {
+            var list = new List<DioSettingModel>();
+
+            // DI/DO: 4 ports, 8 bits each
+            for (int port = 0; port < 4; port++)
+            {
+                for (int bit = 0; bit < 8; bit++)
+                {
+                    // DI
+                    int DIIndex = port * 8 + bit;
+                    list.Add(new DioSettingModel
+                    {
+                        Index = DIIndex,
+                        Name = string.IsNullOrEmpty(DioSettingDatas[DIIndex].Name) ? $"DI{port * 8 + bit:000}" : DioSettingDatas[DIIndex].Name,
+                        Type = DioSettingDatas[DIIndex].Type,
+                        Inverse = DioSettingDatas[DIIndex].Inverse,
+                        Delay = DioSettingDatas[DIIndex].Delay,
+                        Reset = DioSettingDatas[DIIndex].Reset,
+                        Count = DioSettingDatas[DIIndex].Count,
+                        Init = DioSettingDatas[DIIndex].Init,
+                        Value = false,
+                        Port = port,
+                        Bit = bit
+                    });
+
+                    // DO
+                    int DOIndex = 32 + port * 8 + bit;
+                    list.Add(new DioSettingModel
+                    {
+                        Index = port * 8 + bit,
+                        Name = string.IsNullOrEmpty(DioSettingDatas[DOIndex].Name) ? $"DO{port * 8 + bit:000}" : DioSettingDatas[DOIndex].Name,
+                        Type = DioSettingDatas[DOIndex].Type,
+                        Inverse = DioSettingDatas[DOIndex].Inverse,
+                        Delay = DioSettingDatas[DOIndex].Delay,
+                        Reset = DioSettingDatas[DOIndex].Reset,
+                        Count = DioSettingDatas[DOIndex].Count,
+                        Init = DioSettingDatas[DOIndex].Init,
+                        Value = false,
+                        Port = port,
+                        Bit = bit
+                    });
+
+                    // Flag
+                    int DFlagIndex = 64 + port * 8 + bit;
+                    list.Add(new DioSettingModel
+                    {
+                        Index = port * 8 + bit,
+                        Name = string.IsNullOrEmpty(DioSettingDatas[DFlagIndex].Name) ? $"Flag{port * 8 + bit:000}" : DioSettingDatas[DFlagIndex].Name,
+                        Type = DioSettingDatas[DFlagIndex].Type,
+                        Inverse = DioSettingDatas[DFlagIndex].Inverse,
+                        Delay = DioSettingDatas[DFlagIndex].Delay,
+                        Reset = DioSettingDatas[DFlagIndex].Reset,
+                        Count = DioSettingDatas[DFlagIndex].Count,
+                        Init = DioSettingDatas[DFlagIndex].Init,
+                        Value = false,
+                        Port = port,
+                        Bit = bit
+                    });
+                }
+            }
+            return list;
+        }
+
+        private void ToggleDO(int port, int bit)
+        {
+            DioSettingModel targetPort = null;
+            targetPort = DOPorts.FirstOrDefault(cell => cell.Port == port);
+
+            // 取得目前該 Port 的值
+            byte value = 0;
+            var Bits = DOPorts.Where(cell => cell.Port == port).ToList();
+            foreach (var cell in Bits)
+            {
+                if (cell.Value) value |= (byte)(1 << cell.Bit);
+            }
+
+            // 寫入 DO
+            //IOControlService.WriteDO(port, value);
+            IOControlService.WriteDOBit(port, bit, value);
+            targetPort.Value = ((value >> targetPort.Bit) & 0x01) != 0;
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{targetPort.Name}", $"{targetPort.Value}"));
+            RecipeManagePageVM.VacumnStatus = DOPorts[16].Value; // CHUCK吸真空
+            SyncAlertTowerFromDOPorts();
         }
 
         private void InitializeMotionControls()
@@ -3433,53 +3470,46 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Digital IOControl
 
-        private IIOControl _IOControl;
-        private IOManager _IOManager = new IOManager();
+        private IOControlService _IOControlService;
+        public IOControlService IOControlService => _IOControlService;
+
+        //private IIOControl _IOControl;
+        //private IOManager _IOManager = new IOManager();
         private string _IOCardName = "DemoDevice,BID#0";//"PCIE-1756H,BID#0";
         private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
-        public IOManager IOManager
-        {
-            get => _IOManager;
-            set { SetProperty(ref _IOManager, value); }
-        }
+        //public IOManager IOManager
+        //{
+        //    get => _IOManager;
+        //    set { SetProperty(ref _IOManager, value); }
+        //}
 
-        public IOControlPCIE1756H IOControlPCIE1756H
-        {
-            get { return IOManager.Get("PCIE-1756H") as IOControlPCIE1756H; }
-        }
+        //public IOControlPCIE1756H IOControlPCIE1756H
+        //{
+        //    get { return IOManager.Get("PCIE-1756H") as IOControlPCIE1756H; }
+        //}
         public int IntervalTime { get => _IntervalTime; set { SetProperty(ref _IntervalTime, value); } }
 
         public string IOCardName { get => _IOCardName; set { SetProperty(ref _IOCardName, value); } }
 
-        private ObservableCollection<DioSettingModel> _DIPorts = new ObservableCollection<DioSettingModel>();
-        public ObservableCollection<DioSettingModel> DIPorts
-        {
-            get => _DIPorts;
-            set { SetProperty(ref _DIPorts, value); }
-        }
-
-        private ObservableCollection<DioSettingModel> _DOPorts = new ObservableCollection<DioSettingModel>();
-        public ObservableCollection<DioSettingModel> DOPorts
-        {
-            get => _DOPorts;
-            set { SetProperty(ref _DOPorts, value); }
-        }
+        public ObservableCollection<DioSettingModel> DIPorts => _IOControlService.DIPorts;
+        public ObservableCollection<DioSettingModel> DOPorts => _IOControlService.DOPorts;
+        public ObservableCollection<DioSettingModel> DIOFlags => _IOControlService.DIOFlags;
 
         private void SyncAlertTowerFromDOPorts()
         {
-            if (_DOPorts.Count > 3 && AlertTowerUserControlModel != null)
-            {
-                AlertTowerUserControlModel.IsRedLightOn = _DOPorts[0].Value;
-                AlertTowerUserControlModel.IsYellowLightOn = _DOPorts[1].Value;
-                AlertTowerUserControlModel.IsGreenLightOn = _DOPorts[2].Value;
-            }
-        }
+            const int RedLightIndex = 0;
+            const int YellowLightIndex = 1;
+            const int GreenLightIndex = 2;
 
-        private ObservableCollection<DioSettingModel> _DIOFlags = new ObservableCollection<DioSettingModel>();
-        public ObservableCollection<DioSettingModel> DIOFlags
-        {
-            get => _DIOFlags;
-            set { SetProperty(ref _DIOFlags, value); }
+            if (AlertTowerUserControlModel == null)
+                return;
+
+            if (DOPorts.Count > GreenLightIndex)
+            {
+                AlertTowerUserControlModel.IsRedLightOn = DOPorts[RedLightIndex].Value;
+                AlertTowerUserControlModel.IsYellowLightOn = DOPorts[YellowLightIndex].Value;
+                AlertTowerUserControlModel.IsGreenLightOn = DOPorts[GreenLightIndex].Value;
+            }
         }
 
         private string _IOControlInputHeader = "DIGITAL INOUT";
@@ -4883,6 +4913,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     diosettingVM.Value = message.Status;
                     RecipeManagePageVM.VacumnStatus = message.Status;
+                    ToggleDO(message.Port, message.Bit);
                 }
             }
         }
