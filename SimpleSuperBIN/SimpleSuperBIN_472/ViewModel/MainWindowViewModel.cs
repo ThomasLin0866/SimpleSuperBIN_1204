@@ -6,6 +6,7 @@ using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Series;
 using SimpleSuperbIN_472.Configuration;
+using SimpleSuperbIN_472.Data;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Model;
 using SimpleSuperbIN_472.Recipes;
@@ -29,6 +30,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
+using Win_BeamView_DLL.Model;
 using Win_BeamView_DLL.ViewModel.ControlModel;
 using Win_DXFConverter_DLL.Model.Converter;
 using Win_DXFConverter_DLL.ViewModel;
@@ -54,7 +56,6 @@ using Win_SuperBBase_DLL.DeviceTask;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
-using SimpleSuperbIN_472.Data;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_VisionControl_DLL.Model;
 using Win_VisionControl_DLL.ViewModel;
@@ -96,6 +97,7 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<IOControlEventData>(this, HandleIOControlEventMessage);
             messenger.Register<AxisEventData>(this, HandleAxisEventDataMessage);
             messenger.Register<LoginWindowMessage>(this, HandleLoginWindowMessage);
+            messenger.Register<BeamViewTaskCommandMessage>(this, HandleBeamViewTaskCommandMessage);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -2539,10 +2541,6 @@ namespace SimpleSuperbIN_472.ViewModel
             //LaserControlVM.Connect();
             UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
-            BeamViewControlVM.RefreshProfileCommand.Execute(null);
-            OnPropertyChanged(nameof(BeamViewImageSource));
-            OnPropertyChanged(nameof(BeamViewFileName));
-            OnPropertyChanged(nameof(BeamViewFileDateTime));
             
             EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
             _IsEnergyMaxInitializing = true;
@@ -4224,9 +4222,6 @@ namespace SimpleSuperbIN_472.ViewModel
                     TabMainSelectedIndex = 1;
                     OnPropertyChanged(nameof(RecipeFileName));
                     BeamViewControlVM.RefreshProfileCommand.Execute(null);
-                    OnPropertyChanged(nameof(BeamViewImageSource));
-                    OnPropertyChanged(nameof(BeamViewFileName));
-                    OnPropertyChanged(nameof(BeamViewFileDateTime));
                     break;
                 case PageEnum.Engineer:
                     TabMainSelectedIndex = 2;
@@ -4711,6 +4706,30 @@ namespace SimpleSuperbIN_472.ViewModel
             catch (Exception ex)
             {
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "HandleCallback", ex.Message));
+            }
+        }
+
+        private void HandleBeamViewTaskCommandMessage(object recipient, BeamViewTaskCommandMessage message)
+        {
+            try
+            {
+                switch (message.Instruction)
+                {
+                    case BeamViewTaskCommand.RefreshProfile:
+                        var isSuccess = message.Parameters.ContainsKey("IsSuccess") ? bool.Parse(message.Parameters["IsSuccess"]) : false;
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "BeamView", "RefreshProfileCommand", $"更新Profile"));
+                        if (isSuccess)
+                        {
+                            OnPropertyChanged(nameof(BeamViewImageSource));
+                            OnPropertyChanged(nameof(BeamViewFileName));
+                            OnPropertyChanged(nameof(BeamViewFileDateTime));
+                        }
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "BeamView", "HandleTaskCommand", ex.Message));
             }
         }
 
