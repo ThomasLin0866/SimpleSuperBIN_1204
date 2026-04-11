@@ -411,6 +411,8 @@ namespace SimpleSuperbIN_472.ViewModel
             _Disposed = true;
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式關閉", "程式關閉", "Dispose"));
 
+            ClockControlModel?.Dispose();
+
             if (UseEagleView)
             {
                 if (_RealSenseControlVM.IsConnected)
@@ -1489,23 +1491,26 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (null != EnergyMaxControlVM)
             {
-                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
-                if (!EnergyMaxControlVM.IsConnected)
+                if (!_IsEnergyMaxInitializing)
                 {
-                    needToShowErrorCodeWindow = true;
-                    if (null != errorData)
-                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                    else
-                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20701, "警告停機 Warning - Stop", "執行前後 Pre/Post", "EnergyMax 尚未連線 EnergyMax not connected"));
-                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+                    var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
+                    if (!EnergyMaxControlVM.IsConnected)
                     {
-                        _FlowControlAbort = true;
+                        needToShowErrorCodeWindow = true;
+                        if (null != errorData)
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                        else
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20701, "警告停機 Warning - Stop", "執行前後 Pre/Post", "EnergyMax 尚未連線 EnergyMax not connected"));
+                        if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+                        {
+                            _FlowControlAbort = true;
+                        }
                     }
-                }
-                else if (null != errorData)
-                {
-                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
-                    ErrorListDatas.Remove(errorData);
+                    else if (null != errorData)
+                    {
+                        ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                        ErrorListDatas.Remove(errorData);
+                    }
                 }
             }
 
@@ -2540,9 +2545,11 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(nameof(BeamViewFileDateTime));
             
             EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
+            _IsEnergyMaxInitializing = true;
             Task.Run(async () =>
             {
                 await EnergyMaxControlVM.Connect();
+                _IsEnergyMaxInitializing = false;
             });
 
             SaveParameterCommand = new RelayCommand(param =>
@@ -2995,6 +3002,8 @@ namespace SimpleSuperbIN_472.ViewModel
         };
 
         private BeamViewUserControlModel _BeamViewControlVM;
+
+        private volatile bool _IsEnergyMaxInitializing = false;
         private EnergyMaxUserControlModel _EnergyMaxControlVM;
 
         private LogMessageControlModel _LogMessageControlModel;
