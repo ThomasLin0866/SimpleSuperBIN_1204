@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
@@ -26,8 +27,8 @@ namespace SimpleSuperbIN_472.FlowControl
         public event Action<IDeviceTask> TaskCompleted;
         public event Action<IDeviceTask, Exception> TaskFailed;
 
-        private readonly Queue<IDeviceTask> _tasks = new Queue<IDeviceTask>();
-        private bool _isRunning = false;
+        private readonly ConcurrentQueue<IDeviceTask> _tasks = new ConcurrentQueue<IDeviceTask>();
+        private volatile bool _isRunning = false;
         public bool IsRunning => _isRunning;
         private CancellationTokenSource _cts;
         private bool _isPaused = false;
@@ -46,7 +47,7 @@ namespace SimpleSuperbIN_472.FlowControl
         {
             _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControl", $"AddTask", $"{task.Description}, {task.TaskType.ToString()}"));
             _tasks.Enqueue(task);
-            _QueueTaskCount++;
+            Interlocked.Increment(ref _QueueTaskCount);
         } 
 
         public async Task StartAsync(CancellationToken? externalToken = null)
@@ -55,19 +56,19 @@ namespace SimpleSuperbIN_472.FlowControl
             _isPaused = false;
             _isRunning = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
-            _FinishedTaskCount = 0;
-            _tasks.Clear();
+            Interlocked.Exchange(ref _FinishedTaskCount, 0);
+            while (_tasks.TryDequeue(out _)) { }
 
             while (_isRunning && !_cts.Token.IsCancellationRequested)
             {
-                if (_tasks.Count == 0)
+                if (!_tasks.TryDequeue(out var task))
                 {
                     await Task.Delay(10, _cts.Token);
                     continue;
                 }
+
                 await Task.Delay(10, _cts.Token);
                 _IsBusy = true;
-                var task = _tasks.Dequeue();
                 _currentTask = task;
 
                 var subScribe = SubscribeTaskCompleted(task);
@@ -105,14 +106,22 @@ namespace SimpleSuperbIN_472.FlowControl
                     await Task.Delay(10, _cts.Token);
                 }
 
-                _FinishedTaskCount++;
-                _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess, new Dictionary<string, string> { { "FinishedTaskCount", _FinishedTaskCount.ToString() },{ "QueueTaskCount", _QueueTaskCount.ToString()} }));
+                int finished = Interlocked.Increment(ref _FinishedTaskCount);
+                int queued = Interlocked.CompareExchange(ref _QueueTaskCount, 0, 0);
+
+                _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess,
+                    new Dictionary<string, string>
+                    {
+                        { "FinishedTaskCount", _FinishedTaskCount.ToString() },
+                        { "QueueTaskCount", _QueueTaskCount.ToString()}
+                    }));
+
                 if (task is FlowTask fcTaskExtra)
                 {
                     if (fcTaskExtra.Action == FlowControlTaskCommand.Reset)
                     {
-                        _FinishedTaskCount = 0;
-                        _QueueTaskCount = 0;
+                        Interlocked.Exchange(ref _FinishedTaskCount, 0);
+                        Interlocked.Exchange(ref _QueueTaskCount, 0);
                     }
                 }
                 _IsBusy = false;
@@ -120,7 +129,7 @@ namespace SimpleSuperbIN_472.FlowControl
             
             _currentTask = null;
             _isRunning = false;
-            _tasks.Clear();
+            while (_tasks.TryDequeue(out _)) { }
             _cts?.Dispose();
             _cts = null;
         }
@@ -216,10 +225,10 @@ namespace SimpleSuperbIN_472.FlowControl
             _isPaused = false;
             _isRunning = false;
             _IsBusy = false;
-            _QueueTaskCount = 0;
-            _FinishedTaskCount = 0;
+            Interlocked.Exchange(ref _QueueTaskCount, 0);
+            Interlocked.Exchange(ref _FinishedTaskCount, 0);
             _cts?.Cancel();
-            _tasks.Clear();
+            while (_tasks.TryDequeue(out _)) { }
         }
 
         public void Abort()
@@ -228,20 +237,22 @@ namespace SimpleSuperbIN_472.FlowControl
             _isPaused = false;
             _isRunning = false;
             _IsBusy = false;
-            _QueueTaskCount = 0;
-            _FinishedTaskCount = 0;
+            Interlocked.Exchange(ref _QueueTaskCount, 0);
+            Interlocked.Exchange(ref _FinishedTaskCount, 0);
             _cts?.Cancel();
-            _tasks.Clear();
+            while (_tasks.TryDequeue(out _)) { }
         }
 
-        public void Clear() => _tasks.Clear();
+        public void Clear()
+        {
+            while (_tasks.TryDequeue(out _)) { }
+        }
 
         public DeviceTaskType? NextTaskType
         {
             get
             {
-                if (_tasks.Count > 0)
-                    return _tasks.Peek().TaskType;
+                if (_tasks.TryPeek(out var t)) return t.TaskType;
                 return null;
             }
         }
@@ -250,19 +261,12 @@ namespace SimpleSuperbIN_472.FlowControl
         {
             get
             {
-                if (_tasks.Count > 0)
-                    return _tasks.Peek().Description;
+                if (_tasks.TryPeek(out var t)) return t.Description;
                 return null;
             }
         }
 
-        public IReadOnlyList<IDeviceTask> PendingTasks
-        {
-            get
-            {
-                return _tasks.ToArray();
-            }
-        }
+        public IReadOnlyList<IDeviceTask> PendingTasks => _tasks.ToArray();
 
         private void OnTaskCompleted(object sender, TaskCompletedEventArgs e)
         {
