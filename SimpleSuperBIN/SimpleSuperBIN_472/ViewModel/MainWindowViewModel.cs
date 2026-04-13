@@ -44,6 +44,7 @@ using Win_IOController_DLL.Model;
 using Win_IOController_DLL.Model.IOControl;
 using Win_IOController_DLL.Service;
 using Win_LaserControl.ViewModel;
+using Win_LaserControl_DLL.Core;
 using Win_LaserControl_DLL.Model;
 using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
@@ -141,7 +142,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
             RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
-            RecipeManagePageVM.LCM = LaserControlVM;
+            RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
 
             LoginWindowVM = new LoginWindowViewModel(_Messenger);
             LoginWindowVM.AccountDatas = AccountDatas;
@@ -149,7 +150,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
             ctx.IOControl = _IOControlModule.IOService.IOAdapt;
-            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.LaserProvider = () => CurrentLaser;
             ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
@@ -481,10 +482,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 _LaserControlPollingTimer = null;
             }
 
-            if (LaserControlVM != null && LaserControlVM.IsConnected)
-            {
-                LaserControlVM.CurrentLaser?.Close();
-            }
+            _LaserControlModule?.Dispose();
 
             _EnergyMaxModule?.Dispose();
 
@@ -849,7 +847,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 FlowControlHistory.Clear();
 
-                var laserService = LaserControlVM.CurrentLaser;
+                var laserService = CurrentLaser;
                 var laserSetting = SelectedLaserSettingItem?.Clone();
                 var delayValue = RecipeManagePageVM.RP_Delay_Value;
                 var isUseLaser = RecipeManagePageVM.IsUseLaser;
@@ -926,7 +924,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 // 4) 建立 runtime context
                 var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
-                ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+                ctx.LaserProvider = () => CurrentLaser;
                 ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
                 ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
@@ -955,8 +953,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (isUseLaser)
                 {
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "FlowControl Start Setup, Laser Off");
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
 
                 if (Math.Abs(motionPositionsSnapshot.FirstOrDefault(x => x.Name == "T1_Pos_P0")?.Position_t1 ?? 0.0) >= 0.1)
@@ -1093,7 +1091,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 StatusAlertWindowVM.ButtonType = 1;
                 FlowControlHistory.Clear();
 
-                var laserService = LaserControlVM.CurrentLaser;
+                var laserService = CurrentLaser;
                 var laserSetting = SelectedLaserSettingItem?.Clone();
                 var pwMeasurement = SelectedPWMeasurement?.Clone();
                 var delayValue = RecipeManagePageVM.RP_Delay_Value;
@@ -1135,8 +1133,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 if (isUseLaser)
                 {
                     AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Start Setup, Laser Off");
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                 }
                 _FlowControl.AddTask(new AcsMoveTask(
                     _AcsControllerService,
@@ -1172,7 +1170,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             LaserContinueTriggerCommand = new RelayCommand(_ =>
             {
-                if (LaserControlVM.CurrentLaser != null)
+                if (CurrentLaser != null)
                 {
                     _Messenger?.Send(new LogMessage(LogSource.UI, "連續觸發", "Start", "進行連續觸發訊號"));
 
@@ -1185,7 +1183,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     StatusAlertWindowVM.ButtonType = 1;
                     FlowControlHistory.Clear();
 
-                    var laserService = LaserControlVM.CurrentLaser;
+                    var laserService = CurrentLaser;
                     var laserSetting = SelectedLaserSettingItem?.Clone();
                     //var pwMeasurement = SelectedPWMeasurement?.Clone();
                     var delayValue = RecipeManagePageVM.RP_Delay_Value;
@@ -1225,8 +1223,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (isUseLaser)
                     {
                         AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Start Setup, Laser Off");
-                        _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
-                        _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
+                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Run, "RunStop", "Run", 0, "SetLaser Run", 100));
+                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                     }
                     _FlowControl.AddTask(new AcsMoveTask(
                         _AcsControllerService,
@@ -1307,7 +1305,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 {
                                     await Task.Run(async () =>
                                     {
-                                        await LaserControlVM.StopAsync();
+                                        await _LaserControlModule.StopAsync();
                                         await Task.Delay(1000);
                                     });
                                 }
@@ -1347,8 +1345,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                     AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
                                     await Task.Run(async () =>
                                     {
-                                        await LaserControlVM.ShutdownAsync();
-                                        await LaserControlVM.StopAsync();
+                                        await _LaserControlModule.ShutdownAsync();
+                                        await _LaserControlModule.StopAsync();
                                         await Task.Delay(1000);
                                     });
                                 }
@@ -2523,13 +2521,13 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             string module = _Config.LaserModule;       //LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = _Config.LaserDeviceModel;  //LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
-            LaserControlVM = new LaserControlModel();
+            
+            _LaserControlModule = new LaserControlModule(_Messenger);
             Task.Run(async () =>
             {
-                var ok = await LaserControlVM.ConnectAsync(); // 需在 LaserControlModel 加入 ConnectAsync
+                var ok = await _LaserControlModule.ConnectAsync(); // 需在 LaserControlModel 加入 ConnectAsync
                 if (!ok) _Messenger?.Send(new LogMessage(LogSource.SYS, "LaserControl", "Connect", "連線失敗"));
             });
-            //LaserControlVM.Connect();
             UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
 
@@ -2693,9 +2691,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 try
                 {
-                    if (LaserControlVM == null || !LaserControlVM.IsConnected) return;
+                    if (!_LaserControlModule.IsConnected) return;
 
-                    var laser = LaserControlVM.CurrentLaser;
+                    var laser = CurrentLaser;
                     if (laser == null) return;
 
                     string key = _LaserPollKeys[_LaserPollIndex];
@@ -2743,7 +2741,7 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
-                ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+                ctx.LaserProvider = () => CurrentLaser;
                 ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
                 ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
@@ -2792,7 +2790,7 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             var errors = new List<string>();
             if (bMotion && !MotionDashboardViewModel.IsConnected) errors.Add("ACS未連線");
-            if (bLaser && !LaserControlVM.IsConnected) errors.Add("Laser未連線");
+            if (bLaser && !_LaserControlModule.IsConnected) errors.Add("Laser未連線");
             if (bBeamView && !BeamViewControlVM.IsConnected) errors.Add("BeamView未連線");
             if (bEnergyMax && !_EnergyMaxModule.IsConnected) errors.Add("EnergyMax未連線");
             errorMsg = string.Join("、", errors);
@@ -2801,7 +2799,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void AddLaserShutdownTask(string waveLength = "532nm", int delayValue = 1000, string description = "Laser OFF")
         {
-            var laserProvider = LaserControlVM?.CurrentLaser;
+            var laserProvider = CurrentLaser;
             if (laserProvider == null) return;
             _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, $"{description}", delayValue));
             _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.PGConfig, "SetPGConfig", waveLength, 0, $"{description} change wavelength : {waveLength}", delayValue));
@@ -2968,8 +2966,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private VisionUserControlModel _VisionControlVM;
         private OPTLightControlModel _OPTLightControlModel;
         private RealSenseControlModel _RealSenseControlVM;
-        private LaserControlModel _LaserControlVM;
-        public bool IsLaserConnected => _LaserControlVM.IsConnected;
+        public bool IsLaserConnected => _LaserControlModule.IsConnected;
 
         DispatcherTimer _LaserControlPollingTimer;
         private bool _IsLaserControlPolling = false;
@@ -2994,6 +2991,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private volatile bool _IsEnergyMaxInitializing = false;
         private EnergyMaxModule _EnergyMaxModule;
+
+        private LaserControlModule _LaserControlModule;
 
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardControlModel _MotionDashboardViewModel;
@@ -4060,9 +4059,10 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public LaserControlModel LaserControlVM
         {
-            get => _LaserControlVM;
-            set { SetProperty(ref _LaserControlVM, value); }
+            get => _LaserControlModule?.ControlVM;
         }
+
+        public ILaserService CurrentLaser => _LaserControlModule?.CurrentLaser;
 
         public BeamViewUserControlModel BeamViewControlVM
         {
@@ -4247,7 +4247,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Exit:
                     AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
                     SaveLogFileCommand.Execute(null);
                     this.Dispose();
                     Application.Current.Shutdown();
@@ -4333,7 +4333,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     CurrentEngSubPageViewModel = VisionControlVM;
                     break;
                 case EngSubPageEnum.Laser:
-                    CurrentEngSubPageViewModel = LaserControlVM;
+                    CurrentEngSubPageViewModel = _LaserControlModule?.ControlVM;
                     break;
                 case EngSubPageEnum.BeamView:
                     CurrentEngSubPageViewModel = BeamViewControlVM;
@@ -4610,22 +4610,22 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (message.Command)
             {
                 case LaserTaskCommand.Fire:
-                    if (LaserControlVM.LaserAttenuator < 0 || LaserControlVM.LaserAttenuator > 100)
+                    if (_LaserControlModule.AttenuationValue < 0 || _LaserControlModule.AttenuationValue > 100)
                     {
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "LaserTaskCommand Fire", "Attenuator", $"Attenuator is not between [0 - 100]"));
                         return;
                     }
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "Level", "OFF", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.PGConfig, "532nm", "", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Attenuator, "532nm", "", LaserControlVM.LaserAttenuator, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Burst, "Mode", "Continuous", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Energy, "Level", "Maximum", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Energy, "Level", "OFF", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.PGConfig, "532nm", "", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Attenuator, "532nm", "", _LaserControlModule.AttenuationValue, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Burst, "Mode", "Continuous", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Energy, "Level", "Maximum", 0, "HandleStatusAlertMessage Fire", RecipeManagePageVM.RP_Delay_Value));
                     break;
                 case LaserTaskCommand.Run:
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Run, "Run", "", 0, "HandleStatusAlertMessage Run", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Run, "Run", "", 0, "HandleStatusAlertMessage Run", RecipeManagePageVM.RP_Delay_Value));
                     break;
                 case LaserTaskCommand.Stop:
-                    _FlowControl.AddTask(new LaserTask(LaserControlVM.CurrentLaser, LaserTaskCommand.Stop, "Stop", "", 0, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Stop, "Stop", "", 0, "HandleStatusAlertMessage Stop", RecipeManagePageVM.RP_Delay_Value));
                     break;
             }
         }
@@ -4954,7 +4954,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 return;
             }
 
-            var laserService = LaserControlVM.CurrentLaser;
+            var laserService = CurrentLaser;
             var laserSetting = SelectedLaserSettingItem?.Clone();
             var delayValue = RecipeManagePageVM.RP_Delay_Value;
             var isUseLaser = RecipeManagePageVM.IsUseLaser;
@@ -5039,7 +5039,7 @@ namespace SimpleSuperbIN_472.ViewModel
             // 建立 runtime context
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.LaserProvider = () => CurrentLaser;
             ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
@@ -5088,7 +5088,7 @@ namespace SimpleSuperbIN_472.ViewModel
             _FlowControlAbort = false;
             _FlowControlRunningAbort = false;
 
-            var laserService = LaserControlVM.CurrentLaser;
+            var laserService = CurrentLaser;
             var laserSetting = SelectedLaserSettingItem?.Clone();
             var delayValue = RecipeManagePageVM.RP_Delay_Value;
             delayValue = delayValue == 0 ? 1000 : delayValue;
@@ -5130,7 +5130,7 @@ namespace SimpleSuperbIN_472.ViewModel
             // 建立 runtime context
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
+            ctx.LaserProvider = () => CurrentLaser;
             ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
