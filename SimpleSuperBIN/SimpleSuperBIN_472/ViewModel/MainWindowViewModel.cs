@@ -150,9 +150,8 @@ namespace SimpleSuperbIN_472.ViewModel
             ctx.Acs = _AcsControllerService;
             ctx.IOControl = _IOControlModule.IOService.IOAdapt;
             ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
-            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+            ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
-            //ctx.EnergyMax = EnergyMaxControlVM.EnergyMaxAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
             //ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
@@ -487,10 +486,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 LaserControlVM.CurrentLaser?.Close();
             }
 
-            if (EnergyMaxControlVM != null && EnergyMaxControlVM.IsConnected)
-            {
-                EnergyMaxControlVM.DisconnectAsync().GetAwaiter().GetResult();
-            }
+            _EnergyMaxModule?.Dispose();
 
             if (_IOControlModule != null)
             {
@@ -931,7 +927,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
                 ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
-                ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+                ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
                 ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
                 ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
@@ -1167,7 +1163,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for emittedTime {pwMeasurement.EmittedTime}", (int)pwMeasurement.EmittedTime));
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", (int)pwMeasurement.MeasurementTime));
                     }
-                    _FlowControl.AddTask(new EnergyMaxTask(EnergyMaxControlVM.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", delayValue));
+                    _FlowControl.AddTask(new EnergyMaxTask(_EnergyMaxModule?.ControlVM?.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", delayValue));
                 }
                 if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
@@ -1496,12 +1492,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
             }
 
-            if (null != EnergyMaxControlVM)
+            if (_EnergyMaxModule != null)
             {
                 if (!_IsEnergyMaxInitializing)
                 {
                     var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
-                    if (!EnergyMaxControlVM.IsConnected)
+                    if (!_EnergyMaxModule.IsConnected)
                     {
                         needToShowErrorCodeWindow = true;
                         if (null != errorData)
@@ -2536,12 +2532,12 @@ namespace SimpleSuperbIN_472.ViewModel
             //LaserControlVM.Connect();
             UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
-            
-            EnergyMaxControlVM = new EnergyMaxUserControlModel(_Messenger);
+
+            _EnergyMaxModule = new EnergyMaxModule(_Messenger);
             _IsEnergyMaxInitializing = true;
             Task.Run(async () =>
             {
-                await EnergyMaxControlVM.Connect();
+                await _EnergyMaxModule.ConnectAsync();
                 _IsEnergyMaxInitializing = false;
             });
 
@@ -2748,7 +2744,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
                 ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
-                ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+                ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
                 ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
                 ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
@@ -2798,7 +2794,7 @@ namespace SimpleSuperbIN_472.ViewModel
             if (bMotion && !MotionDashboardViewModel.IsConnected) errors.Add("ACS未連線");
             if (bLaser && !LaserControlVM.IsConnected) errors.Add("Laser未連線");
             if (bBeamView && !BeamViewControlVM.IsConnected) errors.Add("BeamView未連線");
-            if (bEnergyMax && !EnergyMaxControlVM.IsConnected) errors.Add("EnergyMax未連線");
+            if (bEnergyMax && !_EnergyMaxModule.IsConnected) errors.Add("EnergyMax未連線");
             errorMsg = string.Join("、", errors);
             return errors.Count == 0;
         }
@@ -2997,7 +2993,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private BeamViewUserControlModel _BeamViewControlVM;
 
         private volatile bool _IsEnergyMaxInitializing = false;
-        private EnergyMaxUserControlModel _EnergyMaxControlVM;
+        private EnergyMaxModule _EnergyMaxModule;
 
         private LogMessageControlModel _LogMessageControlModel;
         private MotionDashboardControlModel _MotionDashboardViewModel;
@@ -4102,11 +4098,7 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        public EnergyMaxUserControlModel EnergyMaxControlVM
-        {
-            get => _EnergyMaxControlVM;
-            set { SetProperty(ref _EnergyMaxControlVM, value); }
-        }
+        public EnergyMaxUserControlModel EnergyMaxControlVM { get => _EnergyMaxModule?.ControlVM; }
 
         public LogMessageControlModel LogMessageControlModel
         {
@@ -4655,23 +4647,17 @@ namespace SimpleSuperbIN_472.ViewModel
 
                         double peakVal = await Task.Run(async () =>
                         {
-                            double tmpVal = EnergyMaxControlVM.EnergyMaxValue;
+                            double tmpVal = _EnergyMaxModule.EnergyValue;
                             for (int i = 0; i < 10; i++)
                             {
                                 await Task.Delay(100);
-                                double current = EnergyMaxControlVM.EnergyMaxValue;
+                                double current = _EnergyMaxModule.EnergyValue;
                                 Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
                                 tmpVal = Math.Max(tmpVal, current);
                             }
                             return tmpVal;
                         });
-                        //double tmpeVal = EnergyMaxControlVM.EnergyMaxValue;
-                        //for(int i = 0; i < 10; i++)
-                        //{
-                        //    Thread.Sleep(100);
-                        //    Debug.WriteLine($"EnergyMax:{CurrentAttenValue}, {tmpeVal}, {EnergyMaxControlVM.EnergyMaxValue}");
-                        //    tmpeVal = Math.Max(tmpeVal, EnergyMaxControlVM.EnergyMaxValue);
-                        //}
+
                         PFCDataSeries.Add(new DataPoint(CurrentAttenValue, peakVal));
                         UpdateAllCharts(1);
                         break;
@@ -5054,7 +5040,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
             ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
-            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+            ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
@@ -5145,7 +5131,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
             ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
-            ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
+            ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
             ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
             ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
