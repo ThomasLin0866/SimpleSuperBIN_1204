@@ -9,6 +9,7 @@ using SimpleSuperbIN_472.Configuration;
 using SimpleSuperbIN_472.Data;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Model;
+using SimpleSuperbIN_472.Module;
 using SimpleSuperbIN_472.Recipes;
 using SimpleSuperbIN_472.View;
 using SimpleSuperbIN_472.ViewModel.ControlModel;
@@ -147,7 +148,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             var ctx = new RecipeRuntimeContext();
             ctx.Acs = _AcsControllerService;
-            ctx.IOControl = _IOControlService.IOAdapt;
+            ctx.IOControl = _IOControlModule.IOService.IOAdapt;
             ctx.LaserProvider = () => LaserControlVM?.CurrentLaser;
             ctx.EnergyMaxProvider = () => EnergyMaxControlVM?.EnergyMaxAdapter;
             ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
@@ -491,10 +492,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 EnergyMaxControlVM.DisconnectAsync().GetAwaiter().GetResult();
             }
 
-            if (IOControlService != null)
+            if (_IOControlModule != null)
             {
-                _IOControlService.StatusChanged -= OnIOControlStatusChanged;
-                IOControlService.Dispose();
+                _IOControlModule.Dispose();
             }
 
             base.Dispose();
@@ -517,7 +517,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         Task.Run(() =>
                         {
-                            //IOManager.Get("PCIE-1756H").DoSetBit(0, 0, 1); RedLight
+                            //_IOControlModule.IOService.WriteDOBit(0, 0, 1); // RedLight
                             //AlertTowerUserControlModel.StateCode = 4;
                         });
                     }
@@ -1589,43 +1589,23 @@ namespace SimpleSuperbIN_472.ViewModel
             AlertTowerUserControlModel.StateCode = 0; // 初始狀態
 
             var dioSettings = LoadDioSettings();
-            _IOControlService = new IOControlService(dioSettings, IOControlVendor.Advantech, IOControlBoardType.PCIe);
-            _IOControlService.PollingInterval = IntervalTime;
+            _IOControlModule = new IOControlModule(_Messenger, dioSettings, IOControlVendor.Advantech, IOControlBoardType.PCIe, IntervalTime);
+            _IOControlModule.StatusChanged += OnIOControlStatusChanged;
 
-            int iOCardCount = 1;
-            string profileName = string.Empty;
-            string iOCardName = "PCIE-1756H"; //DemoDevice //PCIE-1756H
-            for (int i = 0; i < iOCardCount; i++)
+            bool opened = false;
+            try
             {
-                bool opened = false;
-                try
-                {
-                    switch (i)
-                    {
-                        case 0:
-                            iOCardName = "PCIE-1756H";
-                            //iOCardName = "DemoDevice";
-                            profileName = $"{iOCardName},BID#{i}";
-                            break;
-                        case 1:
-                        default:
-                            iOCardName = "DemoDevice";
-                            profileName = $"{iOCardName},BID#{i}";
-                            break;
-                    }
-                    IOControlInputHeader = $"{profileName} DI";
-                    IOControlOutputHeader = $"{profileName} DO";
-                    opened = _IOControlService.Open(profileName);
-                    if (opened)
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", iOCardName, $"{profileName} OK"));
-                    else
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", iOCardName, $"{profileName} Fail"));
-                    if (opened) break;
-                }
-                catch (Exception ex)
-                {
-                    _Messenger?.Send(new LogMessage(LogSource.SYS, "IO卡開啟失敗", "PCIE-1756H", ex.Message));
-                }
+                IOControlInputHeader = $"{IOCardName} DI";
+                IOControlOutputHeader = $"{IOCardName} DO";
+                opened = _IOControlModule.Open(IOCardName);
+                if (opened)
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", IOCardName, $"{IOCardName} OK"));
+                else
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "嘗試連線", IOCardName, $"{IOCardName} Fail"));
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "IO卡開啟失敗", "{IOCardName}", ex.Message));
             }
 
             foreach (var model in DOPorts)
@@ -1633,10 +1613,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 model.SetValueCommand = new RelayCommand(_ =>
                 {
                     ToggleDO(model.Port, model.Bit);
-                }, _ => IOControlService.IsOpen);
+                }, _ => _IOControlModule.IsOpen);
             }
-
-            _IOControlService.StatusChanged += OnIOControlStatusChanged;
         }
 
         private void OnIOControlStatusChanged(object sender, IOStatusChangedEventArgs e)
@@ -1739,27 +1717,7 @@ namespace SimpleSuperbIN_472.ViewModel
             return list;
         }
 
-        private void ToggleDO(int port, int bit)
-        {
-            DioSettingModel targetPort = null;
-            targetPort = DOPorts.FirstOrDefault(cell => cell.Port == port);
-
-            // 取得目前該 Port 的值
-            byte value = 0;
-            var Bits = DOPorts.Where(cell => cell.Port == port).ToList();
-            foreach (var cell in Bits)
-            {
-                if (cell.Value) value |= (byte)(1 << cell.Bit);
-            }
-
-            // 寫入 DO
-            //IOControlService.WriteDO(port, value);
-            IOControlService.WriteDOBit(port, bit, value);
-            targetPort.Value = ((value >> targetPort.Bit) & 0x01) != 0;
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{targetPort.Name}", $"{targetPort.Value}"));
-            RecipeManagePageVM.VacumnStatus = DOPorts[16].Value; // CHUCK吸真空
-            SyncAlertTowerFromDOPorts();
-        }
+        private void ToggleDO(int port, int bit) => _IOControlModule.ToggleDO(port, bit);
 
         private void InitializeMotionControls()
         {
@@ -3470,30 +3428,16 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Digital IOControl
 
-        private IOControlService _IOControlService;
-        public IOControlService IOControlService => _IOControlService;
-
-        //private IIOControl _IOControl;
-        //private IOManager _IOManager = new IOManager();
+        private IOControlModule _IOControlModule;
         private string _IOCardName = "DemoDevice,BID#0";//"PCIE-1756H,BID#0";
         private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
-        //public IOManager IOManager
-        //{
-        //    get => _IOManager;
-        //    set { SetProperty(ref _IOManager, value); }
-        //}
-
-        //public IOControlPCIE1756H IOControlPCIE1756H
-        //{
-        //    get { return IOManager.Get("PCIE-1756H") as IOControlPCIE1756H; }
-        //}
         public int IntervalTime { get => _IntervalTime; set { SetProperty(ref _IntervalTime, value); } }
 
         public string IOCardName { get => _IOCardName; set { SetProperty(ref _IOCardName, value); } }
 
-        public ObservableCollection<DioSettingModel> DIPorts => _IOControlService.DIPorts;
-        public ObservableCollection<DioSettingModel> DOPorts => _IOControlService.DOPorts;
-        public ObservableCollection<DioSettingModel> DIOFlags => _IOControlService.DIOFlags;
+        public ObservableCollection<DioSettingModel> DIPorts => _IOControlModule?.DIPorts;
+        public ObservableCollection<DioSettingModel> DOPorts => _IOControlModule?.DOPorts;
+        public ObservableCollection<DioSettingModel> DIOFlags => _IOControlModule?.DIOFlags;
 
         private void SyncAlertTowerFromDOPorts()
         {
@@ -4911,8 +4855,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 var diosettingVM = DOPorts.FirstOrDefault(d => d.Port == message.Port && d.Bit == message.Bit);
                 if (null != diosettingVM)
                 {
+                    if (diosettingVM.Port == 2 && diosettingVM.Bit == 0)
+                    {
+                        RecipeManagePageVM.VacumnStatus = message.Status;
+                    }
                     diosettingVM.Value = message.Status;
-                    RecipeManagePageVM.VacumnStatus = message.Status;
                     ToggleDO(message.Port, message.Bit);
                 }
             }

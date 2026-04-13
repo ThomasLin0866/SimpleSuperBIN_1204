@@ -131,6 +131,7 @@
     <Compile Include="FlowControl\FlowTask.cs" />
     <Compile Include="FlowControl\FlowTaskControlMessage.cs" />
     <Compile Include="Model\ProcessingUnitBuilder.cs" />
+    <Compile Include="Module\IOControlModule.cs" />
     <Compile Include="Recipes\RecipeFactory.cs" />
     <Compile Include="Recipes\RecipeManagerService.cs" />
     <Compile Include="Recipes\Steps\FlowStep.cs" />
