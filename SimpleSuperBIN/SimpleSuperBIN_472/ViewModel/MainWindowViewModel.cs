@@ -83,7 +83,6 @@ namespace SimpleSuperbIN_472.ViewModel
             _Config = config;
             _FlowControl = flowControl;
             _RecipeManager = recipeManager;
-            _db = db;
 
             _PathDat = _Config.DatabasePath;
 
@@ -130,7 +129,7 @@ namespace SimpleSuperbIN_472.ViewModel
             };
             busySyncTimer.Start();
 
-            InitializeSQLite();
+            InitializeSQLite(db, _Config.DatabasePath);
             InitializeCommands();
             InitializeIOControls();
             InitializeMotionControls();
@@ -1897,8 +1896,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Save:
                                 {
-                                    // 1. 取得DB現有Name清單（透過 _db）
-                                    var dbNames = _db.GetMotionPositions()
+                                    // 1. 取得DB現有Name清單
+                                    var dbNames = _DataBaseModule.GetMotionPositions()
                                                      .Select(x => x.Name)
                                                      .ToList();
 
@@ -1909,16 +1908,16 @@ namespace SimpleSuperbIN_472.ViewModel
                                     foreach (var model in MotionPositionsDatas)
                                     {
                                         if (dbNames.Contains(model.Name))
-                                            UpdateMotionPosition(model);
+                                            _DataBaseModule.UpdateMotionPosition(model);
                                         else
-                                            InsertMotionPosition(model);
+                                            _DataBaseModule.InsertMotionPosition(model);
                                     }
 
                                     // 4. Delete
                                     foreach (var dbName in dbNames)
                                     {
                                         if (!memoryNames.Contains(dbName))
-                                            DeleteMotionPosition(dbName);
+                                            _DataBaseModule.DeleteMotionPosition(dbName);
                                     }
 
                                     axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
@@ -2547,8 +2546,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 switch (flag)
                 {
                     case "Laser.Setting":
-                        // 1. 取得DB現有Name清單（透過 _db）
-                        dbNames = _db.GetLaserSettings().Select(x => x.Name).ToList();
+                        // 1. 取得DB現有Name清單
+                        dbNames = _DataBaseModule.GetLaserSettings().Select(x => x.Name).ToList();
 
                         // 2. 取得Memory現有Name清單
                         memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
@@ -2557,24 +2556,24 @@ namespace SimpleSuperbIN_472.ViewModel
                         foreach (var model in LaserSettingDatas)
                         {
                             if (dbNames.Contains(model.Name))
-                                UpdateLaserSetting(model);
+                                _DataBaseModule.UpdateLaserSetting(model);
                             else
-                                InsertLaserSetting(model);
+                                _DataBaseModule.InsertLaserSetting(model);
                         }
 
                         // 4. Delete
                         foreach (var dbName in dbNames)
                         {
                             if (!memoryNames.Contains(dbName))
-                                DeleteDBSetting("Laser_Setting", dbName);
+                                _DataBaseModule.DeleteDBSetting("Laser_Setting", dbName);
                         }
 
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "LaserSettingDatas已同步到資料庫"));
                         break;
                     case "Laser.Measurement":
                         {
-                            // 1. 取得DB現有Name清單（透過 _db）
-                            dbNames = _db.GetPWMeasurements().Select(x => x.Name).ToList();
+                            // 1. 取得DB現有Name清單
+                            dbNames = _DataBaseModule.GetPWMeasurements().Select(x => x.Name).ToList();
 
                             // 2. 取得Memory現有Name清單
                             memoryNames = PWMeasurementDatas.Select(x => x.Name).ToList();
@@ -2583,16 +2582,16 @@ namespace SimpleSuperbIN_472.ViewModel
                             foreach (var model in PWMeasurementDatas)
                             {
                                 if (dbNames.Contains(model.Name))
-                                    UpdatePWMeasurement(model);
+                                    _DataBaseModule.UpdatePWMeasurement(model);
                                 else
-                                    InsertPWMeasurement(model);
+                                    _DataBaseModule.InsertPWMeasurement(model);
                             }
 
                             // 4. Delete
                             foreach (var dbName in dbNames)
                             {
                                 if (!memoryNames.Contains(dbName))
-                                    DeleteDBSetting("PWMeasurement", dbName);
+                                    _DataBaseModule.DeleteDBSetting("PWMeasurement", dbName);
                             }
 
                             _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "PWMeasurementDatas已同步到資料庫"));
@@ -2855,9 +2854,9 @@ namespace SimpleSuperbIN_472.ViewModel
             return 0.0;
         }
 
-        private void InitializeSQLite()
+        private void InitializeSQLite(ISQLiteRepository db, string databasePath)
         {
-            if (_db == null)
+            if (db == null)
             {
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "資料庫未設定", _PathDat, "ISQLiteRepository 未注入"));
                 return;
@@ -2867,91 +2866,46 @@ namespace SimpleSuperbIN_472.ViewModel
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "資料庫檔案不存在", _PathDat, "請確認資料庫檔案是否存在"));
                 return;
             }
-            AccountDatas = _db.GetAccounts();
-            AuthorityByUserLevelDatas = _db.GetAuthorityByUserLevels();
-            UserMode = 2; // 預設 Operator 登入
-            LCIGalvoControlDatas = _db.GetLCIGalvoControls();
-            LaserSettingDatas = _db.GetLaserSettings();
-            SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))
-                ?? (LaserSettingDatas.Count > 0 ? LaserSettingDatas[0] : null);
-            PWMeasurementDatas = _db.GetPWMeasurements();
-            SelectedPWMeasurement = PWMeasurementDatas.FirstOrDefault(x => x.Name.Contains("532"))
-                ?? (PWMeasurementDatas.Count > 0 ? PWMeasurementDatas[0] : null);
-            DioSettingDatas = _db.GetDioSettings();
-            ErrorListDatas = _db.GetErrorList();
-            GaugeLimitDatas = _db.GetGaugeLimits();
-            MotionPositionsDatas = _db.GetMotionPositions();
-            MotionSettingDatas = _db.GetMotionSettings();
-            RecipeListDatas = _db.GetRecipeList();
-            StatisticsDatas = _db.GetStatistics();
+            _DataBaseModule = new DataBaseModule(db, databasePath);
+            if (_DataBaseModule.IsDatabaseReady())
+            {
+                AccountDatas = _DataBaseModule.GetAccounts();
+                AuthorityByUserLevelDatas = _DataBaseModule.GetAuthorityByUserLevels();
+                UserMode = 2; // 預設 Operator 登入
+                LCIGalvoControlDatas = _DataBaseModule.GetLCIGalvoControls();
+                LaserSettingDatas = _DataBaseModule.GetLaserSettings();
+                SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))
+                    ?? (LaserSettingDatas.Count > 0 ? LaserSettingDatas[0] : null);
+                PWMeasurementDatas = _DataBaseModule.GetPWMeasurements();
+                SelectedPWMeasurement = PWMeasurementDatas.FirstOrDefault(x => x.Name.Contains("532"))
+                    ?? (PWMeasurementDatas.Count > 0 ? PWMeasurementDatas[0] : null);
+                DioSettingDatas = _DataBaseModule.GetDioSettings();
+                ErrorListDatas = _DataBaseModule.GetErrorList();
+                GaugeLimitDatas = _DataBaseModule.GetGaugeLimits();
+                MotionPositionsDatas = _DataBaseModule.GetMotionPositions();
+                MotionSettingDatas = _DataBaseModule.GetMotionSettings();
+                RecipeListDatas = _DataBaseModule.GetRecipeList();
+                StatisticsDatas = _DataBaseModule.GetStatistics();
+            }
         }
 
         public bool ReloadMotionPosition()
         {
-            if (_db == null) return false;
-            var result = _db.ReloadMotionPosition();
-            MotionPositionsDatas = result;
-            return true;
-        }
-
-        public bool UpdateMotionPosition(MotionPositionsModel model)
-        {
-            if (_db == null) return false;
-            return _db.UpdateMotionPosition(model);
-        }
-
-        public bool InsertMotionPosition(MotionPositionsModel model)
-        {
-            if (_db == null) return false;
-            return _db.InsertMotionPosition(model);
-        }
-
-        public bool DeleteMotionPosition(string name)
-        {
-            if (_db == null) return false;
-            return _db.DeleteMotionPosition(name);
-        }
-
-        public bool UpdateLaserSetting(LaserSettingModel model)
-        {
-            if (_db == null) return false;
-            return _db.UpdateLaserSetting(model);
-        }
-
-        public bool InsertLaserSetting(LaserSettingModel model)
-        {
-            if (_db == null) return false;
-            return _db.InsertLaserSetting(model);
-        }
-
-        public bool UpdatePWMeasurement(PWMeasurementModel model)
-        {
-            if (_db == null) return false;
-            return _db.UpdatePWMeasurement(model);
-        }
-
-        public bool InsertPWMeasurement(PWMeasurementModel model)
-        {
-            if (_db == null) return false;
-            return _db.InsertPWMeasurement(model);
-        }
-
-        public bool DeleteDBSetting(string sqlDBName, string name)
-        {
-            if (_db == null) return false;
-            if (!System.Enum.TryParse<KnownTable>(sqlDBName, out var table))
+            try
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS,
-                    $"刪除{sqlDBName}資料列失敗",
-                    $"資料表名稱 '{sqlDBName}' 不在白名單內", ""));
+                MotionPositionsDatas = _DataBaseModule.ReloadMotionPosition();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"ReloadMotionPosition failed: {ex.Message}");
                 return false;
             }
-            return _db.DeleteByName(table, name);
+            return true;
         }
 
         #region Fields
 
-        private readonly ISQLiteRepository _db;
+        private DataBaseModule _DataBaseModule;
         private readonly IAppConfiguration _Config;
         private readonly RecipeManagerService _RecipeManager;
 

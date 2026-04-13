@@ -130,6 +130,7 @@
     <Compile Include="FlowControl\FlowControl.cs" />
     <Compile Include="FlowControl\FlowTask.cs" />
     <Compile Include="FlowControl\FlowTaskControlMessage.cs" />
+    <Compile Include="Module\DataBaseModule.cs" />
     <Compile Include="Module\EnergyMaxModule.cs" />
     <Compile Include="Model\ProcessingUnitBuilder.cs" />
     <Compile Include="Module\IOControlModule.cs" />
