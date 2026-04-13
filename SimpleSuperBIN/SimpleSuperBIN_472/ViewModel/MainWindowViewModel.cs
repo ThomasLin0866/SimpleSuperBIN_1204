@@ -3429,7 +3429,7 @@ namespace SimpleSuperbIN_472.ViewModel
         #region Digital IOControl
 
         private IOControlModule _IOControlModule;
-        private string _IOCardName = "DemoDevice,BID#0";//"PCIE-1756H,BID#0";
+        private string _IOCardName = "PCIE-1756H,BID#0";//"DemoDevice,BID#0";//"PCIE-1756H,BID#0";
         private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
         public int IntervalTime { get => _IntervalTime; set { SetProperty(ref _IntervalTime, value); } }
 
