@@ -29,7 +29,10 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
+using Win_ACSController_472.Service;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_BeamView_DLL.Model;
 using Win_BeamView_DLL.ViewModel.ControlModel;
@@ -39,10 +42,6 @@ using Win_EnergyMax_DLL.Model;
 using Win_EnergyMax_DLL.ViewModel.ControlModel;
 using Win_IOController_DLL.Enum;
 using Win_IOController_DLL.Event;
-using Win_IOController_DLL.Interface;
-using Win_IOController_DLL.Model;
-using Win_IOController_DLL.Model.IOControl;
-using Win_IOController_DLL.Service;
 using Win_LaserControl.ViewModel;
 using Win_LaserControl_DLL.Core;
 using Win_LaserControl_DLL.Model;
@@ -100,6 +99,8 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<AxisEventData>(this, HandleAxisEventDataMessage);
             messenger.Register<LoginWindowMessage>(this, HandleLoginWindowMessage);
             messenger.Register<BeamViewTaskCommandMessage>(this, HandleBeamViewTaskCommandMessage);
+
+            _AcsControllerService = new AcsControllerService(new AcsApiAdapt(), _Messenger);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -811,9 +812,9 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 if (!_FlowControlRunningAbort) _FlowControlRunningAbort = true;
                 _FlowControlAbort = true;
-                if (MotionDashboardViewModel.AcsControllerService.IsConnected)
+                if (_AcsControllerService.IsConnected)
                 {
-                    MotionDashboardViewModel.AcsControllerService.HaltAllSystemAxes();
+                    _AcsControllerService.HaltAllSystemAxes();
                 }
                 _FlowControl.Stop();
                 Task.Run(async () =>
@@ -1747,10 +1748,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 });
             }
 
-            //_AcsControllerService = new AcsControllerService(_Messenger);
-            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger);
-            _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
-            //_AcsControllerService.PegFired += PegHandler;
+            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
+
             AxisData axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
             MotionPositionsModel T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
             MotionPositionsModel T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
@@ -3245,7 +3244,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Motion Control
 
-        private AcsControllerService _AcsControllerService;
+        private readonly IAcsControllerService _AcsControllerService;
 
         void PegHandler(object s, PegEventArgs e)
         {
@@ -4771,9 +4770,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         if (_taskStartTime.HasValue)
                         {
-                            if (MotionDashboardViewModel.AcsControllerService.IsConnected)
+                            if (_AcsControllerService.IsConnected)
                             {
-                                MotionDashboardViewModel.AcsControllerService.HaltAllSystemAxes();
+                                _AcsControllerService.HaltAllSystemAxes();
                             }
                             _taskElapsed = DateTime.Now - _taskStartTime.Value;
                             _taskTimer.Stop();

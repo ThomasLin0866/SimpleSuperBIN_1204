@@ -1,19 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Linq;
 using CommunityToolkit.Mvvm.Messaging;
-using System.Windows.Threading;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_ACSController_472.ViewModel.ControlModel;
 using ACS.SPiiPlusNET;
 using Win_ACSController_472.Interface;
-using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model.Config;
 using System.Collections.ObjectModel;
-using Win_VisionControl_DLL.Model;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
@@ -22,7 +15,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public override string ModelName { get; set; } = "MotionControlPanelModel";
         public MotionControlPanelModel() { }
 
-        public MotionControlPanelModel(IMessenger messenger, AcsControllerService acsControllerService, AxisData[] axisDatas, PointPositionData pointPositionData, MotionPositionData motionPositionData)
+        public MotionControlPanelModel(IMessenger messenger, IAcsControllerService acsControllerService, AxisData[] axisDatas, PointPositionData pointPositionData, MotionPositionData motionPositionData)
         {
             if (null == messenger)
                 _Messenger = WeakReferenceMessenger.Default;
@@ -82,7 +75,7 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         private readonly IMessenger _Messenger;
-        private AcsControllerService _AcsControllerService;
+        private readonly IAcsControllerService _AcsControllerService;
         private AxisData[] _AxisData = new AxisData[5] { new AxisData(), new AxisData(), new AxisData(), new AxisData(), new AxisData() };
 
         public AxisData AxisX { get => AxisData[0]; set { AxisData[0] = value; OnPropertyChanged(nameof(AxisX)); } }
