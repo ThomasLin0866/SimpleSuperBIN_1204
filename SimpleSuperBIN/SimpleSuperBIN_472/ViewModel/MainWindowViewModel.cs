@@ -1715,45 +1715,18 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeMotionControls()
         {
-            //CIniFile MotionStatusFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","MotionData.ini");
+            MotionSettingDatas = _DataBaseModule.ReloadMotionSettings();
+            MotionPositionsDatas = _DataBaseModule.ReloadMotionPositions();
 
-            var MotionSettingStatusDatas = MotionSettingDatas.Where(_ => _.Type == "STATUS").ToList();
-            MotionStatus = new ObservableCollection<MotionSettingModel>();
-            for (int i = 0; i < MotionSettingStatusDatas.Count; i++)
-            {
-                //var content = MotionStatusFile.GetKeyValue($"MotionStatus{i}", "Content", $"MotionStatus{i}");
-                MotionStatus.Add(new MotionSettingModel() 
-                { 
-                    Name = MotionSettingStatusDatas[i].Name,
-                    Type = MotionSettingStatusDatas[i].Type,
-                    Axis_idx = MotionSettingStatusDatas[i].Axis_idx,
-                    Inverse = MotionSettingStatusDatas[i].Inverse,
-                    Count = MotionSettingStatusDatas[i].Count,
-                    Value = false
-                });
-            }
-
-            MotionPositionData = new ObservableCollection<MotionPositionsModel>();
-            for (int i = 0; i < MotionPositionsDatas.Count; i++)
-            {
-                MotionPositionData.Add(new MotionPositionsModel()
-                {
-                    Name = MotionPositionsDatas[i].Name,
-                    Position_x = MotionPositionsDatas[i].Position_x,
-                    Position_y = MotionPositionsDatas[i].Position_y,
-                    Position_z = MotionPositionsDatas[i].Position_z,
-                    Position_r = MotionPositionsDatas[i].Position_r,
-                    Position_t1 = MotionPositionsDatas[i].Position_t1,
-                    Type = MotionPositionsDatas[i].Type
-                });
-            }
+            MotionStatus = new ObservableCollection<MotionSettingModel>(MotionSettingDatas.Where(_ => _.Type == "STATUS"));
+            MotionPositionData = new ObservableCollection<MotionPositionsModel>(MotionPositionsDatas);
 
             MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
 
-            AxisData axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
-            MotionPositionsModel T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
-            MotionPositionsModel T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
-            if (null != T1_Pos_P0 && null != T1_Pos_P1)
+            var axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
+            var T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
+            var T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
+            if (null != axisT1Data && null != T1_Pos_P0 && null != T1_Pos_P1)
             {
                 axisT1Data.TargetPosition_0 = T1_Pos_P0.Position_t1;
                 axisT1Data.TargetPosition_1 = T1_Pos_P1.Position_t1;
@@ -1790,7 +1763,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             case EngStageSubPageEnum.Add:
                                 {
                                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Add", $"({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue}, {MotionDashboardViewModel.StagePosZ}) ({MotionDashboardViewModel.StagePosR}) ({MotionDashboardViewModel.StagePosT1})"));
-                                    var cell = new MotionPositionsModel()
+                                    var newModel = new MotionPositionsModel()
                                     {
                                         Name = $"Point{MotionPositionData.Count + 1}",
                                         Position_x = MotionDashboardViewModel.StagePosXValue,
@@ -1800,7 +1773,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                         Position_t1 = MotionDashboardViewModel.StagePosT1Value,
                                         Type = 0
                                     };
-                                    MotionPositionsDatas.Add(cell);
+                                    _DataBaseModule.AddMotionPosition(newModel);
+                                    MotionPositionsDatas = _DataBaseModule.ReloadMotionPositions();
                                     break;
                                 }
                             case EngStageSubPageEnum.Set:
@@ -1895,29 +1869,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Save:
                                 {
-                                    // 1. 取得DB現有Name清單
-                                    var dbNames = _DataBaseModule.GetMotionPositions()
-                                                     .Select(x => x.Name)
-                                                     .ToList();
-
-                                    // 2. 取得Memory現有Name清單
-                                    var memoryNames = MotionPositionsDatas.Select(x => x.Name).ToList();
-
-                                    // 3. Insert or Update
-                                    foreach (var model in MotionPositionsDatas)
-                                    {
-                                        if (dbNames.Contains(model.Name))
-                                            _DataBaseModule.UpdateMotionPosition(model);
-                                        else
-                                            _DataBaseModule.InsertMotionPosition(model);
-                                    }
-
-                                    // 4. Delete
-                                    foreach (var dbName in dbNames)
-                                    {
-                                        if (!memoryNames.Contains(dbName))
-                                            _DataBaseModule.DeleteMotionPosition(dbName);
-                                    }
+                                    _DataBaseModule.SyncMotionPositions(MotionPositionsDatas);
 
                                     axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
                                     T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
@@ -1933,17 +1885,14 @@ namespace SimpleSuperbIN_472.ViewModel
                             case EngStageSubPageEnum.Renew:
                                 {
                                     _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Renew", $"({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue}, {MotionDashboardViewModel.StagePosZ}) > ({SelectedMotionPosition.Position_x}, {SelectedMotionPosition.Position_y}, {SelectedMotionPosition.Position_z})"));
-
-                                    SelectedMotionPosition = null; 
-                                    if (ReloadMotionPosition())
-                                    {
-                                    }
+                                    SelectedMotionPosition = null;
+                                    MotionPositionsDatas = _DataBaseModule.ReloadMotionPositions();
                                     break;
                                 }
                             case EngStageSubPageEnum.Delete:
                                 {
-                                    //_Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Delete", $"欲刪除:{SelectedMotionPosition.Name}"));
-                                    MotionPositionsDatas.Remove(SelectedMotionPosition);
+                                    _DataBaseModule.DeleteMotionPosition(SelectedMotionPosition.Name);
+                                    MotionPositionsDatas = _DataBaseModule.ReloadMotionPositions();
                                     SelectedMotionPosition = null;
                                     break;
                                 }
@@ -1951,7 +1900,6 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
             });
-            //SelectedMotionPosition.PosX, SelectedMotionPosition.PosY, SelectedMotionPosition.PosZ);
 
             MotionToolLastMotion = string.Empty;
 
@@ -2517,6 +2465,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeLaserControls()
         {
+            LaserSettingDatas = _DataBaseModule.ReloadLaserSettings();
+
             string module = _Config.LaserModule;       //LaserControlFile.GetKeyValue("LaserControl", "Module", "Default");
             string deviceModel = _Config.LaserDeviceModel;  //LaserControlFile.GetKeyValue("LaserControl", "DeviceModel", "Default");
             
@@ -2540,66 +2490,18 @@ namespace SimpleSuperbIN_472.ViewModel
             SaveParameterCommand = new RelayCommand(param =>
             {
                 string flag = param as string;
-                List<string> dbNames = new List<string>();
-                List<string> memoryNames = new List<string>();
                 switch (flag)
                 {
                     case "Laser.Setting":
-                        // 1. 取得DB現有Name清單
-                        dbNames = _DataBaseModule.GetLaserSettings().Select(x => x.Name).ToList();
-
-                        // 2. 取得Memory現有Name清單
-                        memoryNames = LaserSettingDatas.Select(x => x.Name).ToList();
-
-                        // 3. Insert or Update
-                        foreach (var model in LaserSettingDatas)
-                        {
-                            if (dbNames.Contains(model.Name))
-                                _DataBaseModule.UpdateLaserSetting(model);
-                            else
-                                _DataBaseModule.InsertLaserSetting(model);
-                        }
-
-                        // 4. Delete
-                        foreach (var dbName in dbNames)
-                        {
-                            if (!memoryNames.Contains(dbName))
-                                _DataBaseModule.DeleteDBSetting("Laser_Setting", dbName);
-                        }
-
+                        _DataBaseModule.SyncLaserSettings(LaserSettingDatas);
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "LaserSettingDatas已同步到資料庫"));
                         break;
                     case "Laser.Measurement":
-                        {
-                            // 1. 取得DB現有Name清單
-                            dbNames = _DataBaseModule.GetPWMeasurements().Select(x => x.Name).ToList();
-
-                            // 2. 取得Memory現有Name清單
-                            memoryNames = PWMeasurementDatas.Select(x => x.Name).ToList();
-
-                            // 3. Insert or Update
-                            foreach (var model in PWMeasurementDatas)
-                            {
-                                if (dbNames.Contains(model.Name))
-                                    _DataBaseModule.UpdatePWMeasurement(model);
-                                else
-                                    _DataBaseModule.InsertPWMeasurement(model);
-                            }
-
-                            // 4. Delete
-                            foreach (var dbName in dbNames)
-                            {
-                                if (!memoryNames.Contains(dbName))
-                                    _DataBaseModule.DeleteDBSetting("PWMeasurement", dbName);
-                            }
-
-                            _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "PWMeasurementDatas已同步到資料庫"));
-                            break;
-                        }
+                        _DataBaseModule.SyncPWMeasurements(PWMeasurementDatas);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterCommand", "Save", "PWMeasurementDatas已同步到資料庫"));
+                        break;
                     case "Laser.MeasurementData":
-                        {
-                            break;
-                        }
+                        break;
                 }
             });
 
@@ -2609,17 +2511,20 @@ namespace SimpleSuperbIN_472.ViewModel
                 switch (flag)
                 {
                     case "Laser.Setting":
-                        var newItem = new LaserSettingModel
+                        string copyName = SelectedLaserSettingItem.Name + "_Copy";
+                        _DataBaseModule.CopyLaserSetting(SelectedLaserSettingItem.Name, copyName);
+                        LaserSettingDatas = _DataBaseModule.ReloadLaserSettings();
+                        var copySetting = LaserSettingDatas.FirstOrDefault(x => x.Name == copyName);
+                        SelectedLaserSettingItem = copySetting;
+                        if (null != copySetting)
                         {
-                            Name = SelectedLaserSettingItem.Name + "_Copy",
-                            WaveLength = SelectedLaserSettingItem.WaveLength,
-                            AttnValue = SelectedLaserSettingItem.AttnValue,
-                            LaserEnergy = SelectedLaserSettingItem.LaserEnergy
-                        };
-                        LaserSettingDatas.Add(newItem);
-                        SelectedLaserSettingItem = newItem;
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterAsCommand", "Save As", $"已複製設定檔: {newItem.Name}"));
-                        break;
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterAsCommand", "Save As", $"已複製設定檔: {copySetting.Name}"));
+                        }
+                        else
+                        {
+                            _Messenger?.Send(new LogMessage(LogSource.SYS, "SaveParameterAsCommand", "Save As", $"複製設定檔失敗: {copyName}"));
+                        }
+                            break;
                     case "Laser.Measurement":
                         {
                             break;
@@ -2868,38 +2773,13 @@ namespace SimpleSuperbIN_472.ViewModel
             _DataBaseModule = new DataBaseModule(db, databasePath);
             if (_DataBaseModule.IsDatabaseReady())
             {
-                AccountDatas = _DataBaseModule.GetAccounts();
-                AuthorityByUserLevelDatas = _DataBaseModule.GetAuthorityByUserLevels();
+                _DataBaseModule.LoadAllData(this);
                 UserMode = 2; // 預設 Operator 登入
-                LCIGalvoControlDatas = _DataBaseModule.GetLCIGalvoControls();
-                LaserSettingDatas = _DataBaseModule.GetLaserSettings();
                 SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))
                     ?? (LaserSettingDatas.Count > 0 ? LaserSettingDatas[0] : null);
-                PWMeasurementDatas = _DataBaseModule.GetPWMeasurements();
                 SelectedPWMeasurement = PWMeasurementDatas.FirstOrDefault(x => x.Name.Contains("532"))
                     ?? (PWMeasurementDatas.Count > 0 ? PWMeasurementDatas[0] : null);
-                DioSettingDatas = _DataBaseModule.GetDioSettings();
-                ErrorListDatas = _DataBaseModule.GetErrorList();
-                GaugeLimitDatas = _DataBaseModule.GetGaugeLimits();
-                MotionPositionsDatas = _DataBaseModule.GetMotionPositions();
-                MotionSettingDatas = _DataBaseModule.GetMotionSettings();
-                RecipeListDatas = _DataBaseModule.GetRecipeList();
-                StatisticsDatas = _DataBaseModule.GetStatistics();
             }
-        }
-
-        public bool ReloadMotionPosition()
-        {
-            try
-            {
-                MotionPositionsDatas = _DataBaseModule.ReloadMotionPosition();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"ReloadMotionPosition failed: {ex.Message}");
-                return false;
-            }
-            return true;
         }
 
         #region Fields

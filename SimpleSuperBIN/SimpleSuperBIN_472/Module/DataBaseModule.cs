@@ -1,9 +1,10 @@
-﻿using System;
-using System.Collections.ObjectModel;
+﻿using SimpleSuperbIN_472.Data;
+using SimpleSuperbIN_472.ViewModel;
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using SimpleSuperbIN_472.Data;
 using Win_SuperBBase_DLL.Model.SQLite;
 
 namespace SimpleSuperbIN_472.Module
@@ -24,123 +25,47 @@ namespace SimpleSuperbIN_472.Module
             return _db != null && File.Exists(_dbPath);
         }
 
-        // 取得所有帳號
-        public ObservableCollection<AccountModel> GetAccounts()
-        {
-            return _db.GetAccounts();
-        }
+        #region Get & Reload Data
 
-        // 取得權限
-        public ObservableCollection<AuthorityByUserLevelModel> GetAuthorityByUserLevels()
-        {
-            return _db.GetAuthorityByUserLevels();
-        }
+        public ObservableCollection<AccountModel> ReloadAccounts() => _db.GetAccounts();
+        public ObservableCollection<AuthorityByUserLevelModel> ReloadAuthorityByUserLevels() => _db.GetAuthorityByUserLevels();
+        public ObservableCollection<LCIGalvoControlModel> ReloadLCIGalvoControls() => _db.GetLCIGalvoControls();
+        public ObservableCollection<LaserSettingModel> ReloadLaserSettings() => _db.GetLaserSettings();
+        public ObservableCollection<PWMeasurementModel> ReloadPWMeasurements() => _db.GetPWMeasurements();
+        public ObservableCollection<DioSettingModel> ReloadDioSettings() => _db.GetDioSettings();
+        public ObservableCollection<ErrorListModel> ReloadErrorList() => _db.GetErrorList();
+        public ObservableCollection<GaugeLimitModel> ReloadGaugeLimits() => _db.GetGaugeLimits();
+        public ObservableCollection<MotionPositionsModel> ReloadMotionPositions() => _db.GetMotionPositions();
+        public ObservableCollection<MotionSettingModel> ReloadMotionSettings() => _db.GetMotionSettings();
+        public ObservableCollection<RecipeListModel> ReloadRecipeList() => _db.GetRecipeList();
+        public ObservableCollection<StatisticsModel> ReloadStatistics() => _db.GetStatistics();
 
-        // 取得 Galvo 設定
-        public ObservableCollection<LCIGalvoControlModel> GetLCIGalvoControls()
-        {
-            return _db.GetLCIGalvoControls();
-        }
+        public ObservableCollection<AccountModel> GetAccounts() => _db.GetAccounts();
+        public ObservableCollection<AuthorityByUserLevelModel> GetAuthorityByUserLevels() => _db.GetAuthorityByUserLevels();
+        public ObservableCollection<LCIGalvoControlModel> GetLCIGalvoControls() => _db.GetLCIGalvoControls();
+        public ObservableCollection<LaserSettingModel> GetLaserSettings() => _db.GetLaserSettings();
+        public ObservableCollection<PWMeasurementModel> GetPWMeasurements() => _db.GetPWMeasurements();
+        public ObservableCollection<DioSettingModel> GetDioSettings() => _db.GetDioSettings();
+        public ObservableCollection<ErrorListModel> GetErrorList() => _db.GetErrorList();
+        public ObservableCollection<GaugeLimitModel> GetGaugeLimits() => _db.GetGaugeLimits();
+        public ObservableCollection<MotionPositionsModel> GetMotionPositions() => _db.GetMotionPositions();
+        public ObservableCollection<MotionSettingModel> GetMotionSettings() => _db.GetMotionSettings();
+        public ObservableCollection<RecipeListModel> GetRecipeList() => _db.GetRecipeList();
+        public ObservableCollection<StatisticsModel> GetStatistics() => _db.GetStatistics();
 
-        // 取得雷射設定
-        public ObservableCollection<LaserSettingModel> GetLaserSettings()
-        {
-            return _db.GetLaserSettings();
-        }
+        #endregion
 
-        // 取得功率量測設定
-        public ObservableCollection<PWMeasurementModel> GetPWMeasurements()
-        {
-            return _db.GetPWMeasurements();
-        }
+        #region Add / Delete / Copy / Update
 
-        // 取得 DIO 設定
-        public ObservableCollection<DioSettingModel> GetDioSettings()
-        {
-            return _db.GetDioSettings();
-        }
+        public bool DatabaseFileExists() => File.Exists(_dbPath);
 
-        // 取得錯誤清單
-        public ObservableCollection<ErrorListModel> GetErrorList()
-        {
-            return _db.GetErrorList();
-        }
-
-        // 取得量測上下限
-        public ObservableCollection<GaugeLimitModel> GetGaugeLimits()
-        {
-            return _db.GetGaugeLimits();
-        }
-
-        // 取得馬達位置
-        public ObservableCollection<MotionPositionsModel> GetMotionPositions()
-        {
-            return _db.GetMotionPositions();
-        }
-
-        // 取得馬達設定
-        public ObservableCollection<MotionSettingModel> GetMotionSettings()
-        {
-            return _db.GetMotionSettings();
-        }
-
-        // 取得 Recipe 清單
-        public ObservableCollection<RecipeListModel> GetRecipeList()
-        {
-            return _db.GetRecipeList();
-        }
-
-        // 取得統計資料
-        public ObservableCollection<StatisticsModel> GetStatistics()
-        {
-            return _db.GetStatistics();
-        }
-
-        // 重新載入馬達位置
-        public ObservableCollection<MotionPositionsModel> ReloadMotionPosition()
-        {
-            return _db.ReloadMotionPosition();
-        }
-
-        // CRUD for MotionPositions
-        public bool UpdateMotionPosition(MotionPositionsModel model)
-        {
-            return _db.UpdateMotionPosition(model);
-        }
-
-        public bool InsertMotionPosition(MotionPositionsModel model)
-        {
-            return _db.InsertMotionPosition(model);
-        }
-
-        public bool DeleteMotionPosition(string name)
-        {
-            return _db.DeleteMotionPosition(name);
-        }
-
-        // CRUD for LaserSetting
-        public bool UpdateLaserSetting(LaserSettingModel model)
-        {
-            return _db.UpdateLaserSetting(model);
-        }
-
-        public bool InsertLaserSetting(LaserSettingModel model)
-        {
-            return _db.InsertLaserSetting(model);
-        }
-
-        // CRUD for PWMeasurement
-        public bool UpdatePWMeasurement(PWMeasurementModel model)
-        {
-            return _db.UpdatePWMeasurement(model);
-        }
-
-        public bool InsertPWMeasurement(PWMeasurementModel model)
-        {
-            return _db.InsertPWMeasurement(model);
-        }
-
-        // 刪除資料表資料
+        /// <summary>
+        /// 刪除指定資料表（白名單）中 Name 符合的資料列。
+        /// </summary>
+        /// <param name="sqlDBName">資料表名稱（需為 KnownTable enum 名稱）</param>
+        /// <param name="name">要刪除的 Name 欄位值</param>
+        /// <param name="logAction">可選的日誌回報</param>
+        /// <returns>刪除是否成功</returns>
         public bool DeleteDBSetting(string sqlDBName, string name, Action<string> logAction = null)
         {
             if (!System.Enum.TryParse<KnownTable>(sqlDBName, out var table))
@@ -151,12 +76,91 @@ namespace SimpleSuperbIN_472.Module
             return _db.DeleteByName(table, name);
         }
 
-        // 批次同步（Insert/Update/Delete）範例
+        public bool AddLaserSetting(LaserSettingModel model) => _db.InsertLaserSetting(model);
+        public bool UpdateLaserSetting(LaserSettingModel model) => _db.UpdateLaserSetting(model);
+        public bool DeleteLaserSetting(string name) => DeleteDBSetting("Laser_Setting", name);
+
+        public bool AddPWMeasurement(PWMeasurementModel model) => _db.InsertPWMeasurement(model);
+        public bool UpdatePWMeasurement(PWMeasurementModel model) => _db.UpdatePWMeasurement(model);
+        public bool DeletePWMeasurement(string name) => DeleteDBSetting("PWMeasurement", name);
+
+        public bool AddMotionPosition(MotionPositionsModel model) => _db.InsertMotionPosition(model);
+        public bool UpdateMotionPosition(MotionPositionsModel model) => _db.UpdateMotionPosition(model);
+        public bool DeleteMotionPosition(string name) => DeleteDBSetting("Motion_Positions", name);
+
+        public bool CopyLaserSetting(string sourceName, string newName)
+        {
+            var src = _db.GetLaserSettings().FirstOrDefault(x => x.Name == sourceName);
+            if (src == null) return false;
+            var copy = new LaserSettingModel
+            {
+                Name = newName,
+                LaserPower = src.LaserPower,
+                LaserEnergy = src.LaserEnergy,
+                LaserRepetitionRate = src.LaserRepetitionRate,
+                LaserPulseDuration = src.LaserPulseDuration,
+                LaserTriggerType = src.LaserTriggerType,
+                LaserBurstType = src.LaserBurstType,
+                LaserBurstCount = src.LaserBurstCount,
+                PfcFile = src.PfcFile,
+                AttnValue = src.AttnValue,
+                WaveLength = src.WaveLength
+            };
+            return _db.InsertLaserSetting(copy);
+        }
+
+        #endregion
+
+        #region Data check and unique name generation
+
+        public bool IsLaserSettingNameExists(string name) => _db.GetLaserSettings().Any(x => x.Name == name);
+        public bool IsMotionPositionNameExists(string name) => _db.GetMotionPositions().Any(x => x.Name == name);
+        public bool IsPWMeasurementNameExists(string name) => _db.GetPWMeasurements().Any(x => x.Name == name);
+
+        #endregion
+
+        #region Data Sync
+
+        public void SyncLaserSettings(IEnumerable<LaserSettingModel> memoryList)
+        {
+            var dbNames = _db.GetLaserSettings().Select(x => x.Name).ToList();
+            var memoryNames = memoryList.Select(x => x.Name).ToList();
+            foreach (var model in memoryList)
+            {
+                if (dbNames.Contains(model.Name))
+                    _db.UpdateLaserSetting(model);
+                else
+                    _db.InsertLaserSetting(model);
+            }
+            foreach (var dbName in dbNames)
+            {
+                if (!memoryNames.Contains(dbName))
+                    DeleteLaserSetting(dbName);
+            }
+        }
+
+        public void SyncPWMeasurements(IEnumerable<PWMeasurementModel> memoryList)
+        {
+            var dbNames = _db.GetPWMeasurements().Select(x => x.Name).ToList();
+            var memoryNames = memoryList.Select(x => x.Name).ToList();
+            foreach (var model in memoryList)
+            {
+                if (dbNames.Contains(model.Name))
+                    _db.UpdatePWMeasurement(model);
+                else
+                    _db.InsertPWMeasurement(model);
+            }
+            foreach (var dbName in dbNames)
+            {
+                if (!memoryNames.Contains(dbName))
+                    DeletePWMeasurement(dbName);
+            }
+        }
+
         public void SyncMotionPositions(IEnumerable<MotionPositionsModel> memoryList)
         {
             var dbNames = _db.GetMotionPositions().Select(x => x.Name).ToList();
             var memoryNames = memoryList.Select(x => x.Name).ToList();
-
             foreach (var model in memoryList)
             {
                 if (dbNames.Contains(model.Name))
@@ -167,10 +171,49 @@ namespace SimpleSuperbIN_472.Module
             foreach (var dbName in dbNames)
             {
                 if (!memoryNames.Contains(dbName))
-                    _db.DeleteMotionPosition(dbName);
+                    DeleteMotionPosition(dbName);
             }
         }
 
-        // 你可以依照需求增加更多批次同步方法
+        public void SyncRecipeList(IEnumerable<RecipeListModel> memoryList)
+        {
+            var dbNames = _db.GetRecipeList().Select(x => x.Name).ToList();
+            var memoryNames = memoryList.Select(x => x.Name).ToList();
+            foreach (var model in memoryList)
+            {
+                if (dbNames.Contains(model.Name))
+                    ; // 若有 UpdateRecipeList 可呼叫
+                else
+                    ; // 若有 InsertRecipeList 可呼叫
+            }
+            foreach (var dbName in dbNames)
+            {
+                if (!memoryNames.Contains(dbName))
+                    DeleteDBSetting("Recipe_List", dbName);
+            }
+        }
+
+        #endregion
+
+        #region Load Data to ViewModel
+
+        public void LoadAllData(MainWindowViewModel vm)
+        {
+            vm.AccountDatas = ReloadAccounts();
+            vm.AuthorityByUserLevelDatas = ReloadAuthorityByUserLevels();
+            vm.LCIGalvoControlDatas = ReloadLCIGalvoControls();
+            vm.LaserSettingDatas = ReloadLaserSettings();
+            vm.PWMeasurementDatas = ReloadPWMeasurements();
+            vm.DioSettingDatas = ReloadDioSettings();
+            vm.ErrorListDatas = ReloadErrorList();
+            vm.GaugeLimitDatas = ReloadGaugeLimits();
+            vm.MotionPositionsDatas = ReloadMotionPositions();
+            vm.MotionSettingDatas = ReloadMotionSettings();
+            vm.RecipeListDatas = ReloadRecipeList();
+            vm.StatisticsDatas = ReloadStatistics();
+        }
+
+        #endregion
+
     }
 }

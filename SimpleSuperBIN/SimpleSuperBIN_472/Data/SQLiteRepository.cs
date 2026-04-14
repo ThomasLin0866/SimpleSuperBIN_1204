@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
 using System.Data.SQLite;
-using System.Diagnostics;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
 
@@ -563,12 +562,6 @@ namespace SimpleSuperbIN_472.Data
             catch (Exception ex) { LogError("寫入Motion_Positions資料列錯誤", model.Name, ex); return false; }
         }
 
-        // 移除舊的 ReloadMotionPosition，改為標準回傳全部資料
-        public ObservableCollection<MotionPositionsModel> ReloadMotionPosition()
-        {
-            return GetMotionPositions();
-        }
-
         public bool UpdateMotionPosition(MotionPositionsModel model)
         {
             const string sql = @"UPDATE Motion_Positions
@@ -593,28 +586,6 @@ namespace SimpleSuperbIN_472.Data
                 return true;
             }
             catch (Exception ex) { LogError("更新Motion_Positions資料列錯誤", model.Name, ex); return false; }
-        }
-
-        public bool DeleteMotionPosition(string name)
-        {
-            const string sql = "DELETE FROM Motion_Positions WHERE Name=@Name AND (Deletable=1)";
-            try
-            {
-                using (var conn = OpenConnection())
-                using (var cmd = new SQLiteCommand(sql, conn))
-                {
-                    cmd.Parameters.AddWithValue("@Name", name ?? "");
-                    int affected = cmd.ExecuteNonQuery();
-                    if (affected == 0)
-                    {
-                        _messenger?.Send(new LogMessage(LogSource.SYS, "刪除Motion_Positions資料列未執行",
-                     $"Name='{name}' 不存在或 Deletable=0", ""));
-                        return false;
-                    }
-                }
-                return true;
-            }
-            catch (Exception ex) { LogError("刪除Motion_Positions資料列錯誤", name, ex); return false; }
         }
 
         // ════════════════════════════════════════════════════════════════
@@ -740,6 +711,9 @@ namespace SimpleSuperbIN_472.Data
             // 使用 enum 轉換資料表名，避免字串拼接造成 SQL Injection
             string tableName = table.ToString();
             string sql = $"DELETE FROM {tableName} WHERE Name=@Name";
+            if (table == KnownTable.Motion_Positions)
+                sql = $"DELETE FROM {tableName} WHERE Name=@Name AND (Deletable=1)";
+
             try
             {
                 using (var conn = OpenConnection())
@@ -750,7 +724,7 @@ namespace SimpleSuperbIN_472.Data
                     if (affected == 0)
                     {
                         _messenger?.Send(new LogMessage(LogSource.SYS,
-                 $"刪除{tableName}資料列未執行",
+                            $"刪除{tableName}資料列未執行",
                             $"Name='{name}' 不存在", ""));
                         return false;
                     }
