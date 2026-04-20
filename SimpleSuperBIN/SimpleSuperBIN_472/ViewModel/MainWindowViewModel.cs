@@ -100,7 +100,11 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<LoginWindowMessage>(this, HandleLoginWindowMessage);
             messenger.Register<BeamViewTaskCommandMessage>(this, HandleBeamViewTaskCommandMessage);
 
-            _AcsControllerService = new AcsControllerService(new AcsApiAdapt(), _Messenger);
+            _AcsApiAdapt = new AcsApiAdapt();
+            _BufferControlService = new BufferControlService(_AcsApiAdapt);
+            _MotionControlService = new MotionControlService(_AcsApiAdapt);
+            _IOControlService = new IOControlService(_AcsApiAdapt);
+            _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _IOControlService, _Messenger);
 
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
@@ -3124,7 +3128,11 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region Motion Control
 
+        private readonly IAcsApiAdapt _AcsApiAdapt;
         private readonly IAcsControllerService _AcsControllerService;
+        private readonly BufferControlService _BufferControlService;
+        private readonly MotionControlService _MotionControlService;
+        private readonly IOControlService _IOControlService;
 
         void PegHandler(object s, PegEventArgs e)
         {
@@ -3257,7 +3265,7 @@ namespace SimpleSuperbIN_472.ViewModel
         #region Digital IOControl
 
         private IOControlModule _IOControlModule;
-        private string _IOCardName = "PCIE-1756H,BID#0";//"DemoDevice,BID#0";//"PCIE-1756H,BID#0";
+        private string _IOCardName = "DemoDevice,BID#0";//"DemoDevice,BID#0";//"PCIE-1756H,BID#0";
         private int _IntervalTime = 100; // 預設輪詢間隔時間 ms
         public int IntervalTime { get => _IntervalTime; set { SetProperty(ref _IntervalTime, value); } }
 
@@ -3278,9 +3286,12 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (DOPorts.Count > GreenLightIndex)
             {
-                AlertTowerUserControlModel.IsRedLightOn = DOPorts[RedLightIndex].Value;
-                AlertTowerUserControlModel.IsYellowLightOn = DOPorts[YellowLightIndex].Value;
-                AlertTowerUserControlModel.IsGreenLightOn = DOPorts[GreenLightIndex].Value;
+                //AlertTowerUserControlModel.IsRedLightOn = DOPorts[RedLightIndex].Value;
+                //AlertTowerUserControlModel.IsYellowLightOn = DOPorts[YellowLightIndex].Value;
+                //AlertTowerUserControlModel.IsGreenLightOn = DOPorts[GreenLightIndex].Value;
+                AlertTowerUserControlModel.RedState = DOPorts[RedLightIndex].Value ? TowerLightState.Blink : TowerLightState.Off;
+                AlertTowerUserControlModel.YellowState = DOPorts[YellowLightIndex].Value ? TowerLightState.Blink : TowerLightState.Off;
+                AlertTowerUserControlModel.GreenState = DOPorts[GreenLightIndex].Value ? TowerLightState.Blink : TowerLightState.Off;
             }
         }
 

@@ -4,28 +4,30 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:SimpleSuperbIN_472.View.UserControls"
+             xmlns:vm="clr-namespace:SimpleSuperbIN_472.ViewModel.ControlModel"
              mc:Ignorable="d">
     <UserControl.Resources>
+        <vm:EnumToBoolConverter x:Key="EnumToBoolConvertor"/> 
+
         <!-- 紅燈樣式 -->
-        <Style x:Key="RedLightCheckBoxStyle" TargetType="CheckBox">
+        <Style x:Key="RedLightRadioButtonStyle" TargetType="RadioButton">
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
+                    <ControlTemplate TargetType="RadioButton">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
-								 Stroke="DarkRed" StrokeThickness="2"
-								 Fill="{StaticResource BrushAlert-Red-Off}"/>
-                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
+                            <Rectangle x:Name="LightRect" Width="28" Height="28"
+                        Stroke="DarkRed" StrokeThickness="2"
+                        Fill="{StaticResource BrushAlert-Red-Off}"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsRedLightVisible}" Value="True">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Red-On}"/>
+                            <DataTrigger Binding="{Binding IsRedLightOn}" Value="True">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Red-On}"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsRedLightVisible}" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Red-Off}"/>
+                            <DataTrigger Binding="{Binding IsRedLightOn}" Value="False">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Red-Off}"/>
                             </DataTrigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="LightRect" Property="Opacity" Value="0.5"/>
                                 <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -34,25 +36,24 @@
             </Setter>
         </Style>
         <!-- 黃燈樣式 -->
-        <Style x:Key="YellowLightCheckBoxStyle" TargetType="CheckBox">
+        <Style x:Key="YellowLightRadioButtonStyle" TargetType="RadioButton">
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
+                    <ControlTemplate TargetType="RadioButton">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
-								 Stroke="Goldenrod" StrokeThickness="2"
-								 Fill="{StaticResource BrushAlert-Yellow-Off}"/>
-                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
+                            <Rectangle x:Name="LightRect" Width="28" Height="28"
+                        Stroke="Goldenrod" StrokeThickness="2"
+                        Fill="{StaticResource BrushAlert-Yellow-Off}"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsYellowLightVisible}" Value="True">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Yellow-On}"/>
+                            <DataTrigger Binding="{Binding IsYellowLightOn}" Value="True">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Yellow-On}"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsYellowLightVisible}" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Yellow-Off}"/>
+                            <DataTrigger Binding="{Binding IsYellowLightOn}" Value="False">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Yellow-Off}"/>
                             </DataTrigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="LightRect" Property="Opacity" Value="0.5"/>
                                 <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -61,25 +62,24 @@
             </Setter>
         </Style>
         <!-- 綠燈樣式 -->
-        <Style x:Key="GreenLightCheckBoxStyle" TargetType="CheckBox">
+        <Style x:Key="GreenLightRadioButtonStyle" TargetType="RadioButton">
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="CheckBox">
+                    <ControlTemplate TargetType="RadioButton">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Rectangle x:Name="LightEllipse" Width="28" Height="28"
-								 Stroke="DarkGreen" StrokeThickness="2"
-								 Fill="{StaticResource BrushAlert-Green-Off}"/>
-                            <!--<TextBlock Text="" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>-->
+                            <Rectangle x:Name="LightRect" Width="28" Height="28"
+                        Stroke="DarkGreen" StrokeThickness="2"
+                        Fill="{StaticResource BrushAlert-Green-Off}"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsGreenLightVisible}" Value="True">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Green-On}"/>
+                            <DataTrigger Binding="{Binding IsGreenLightOn}" Value="True">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Green-On}"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsGreenLightVisible}" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushAlert-Green-Off}"/>
+                            <DataTrigger Binding="{Binding IsGreenLightOn}" Value="False">
+                                <Setter TargetName="LightRect" Property="Fill" Value="{StaticResource BrushAlert-Green-Off}"/>
                             </DataTrigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="LightRect" Property="Opacity" Value="0.5"/>
                                 <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -89,9 +89,9 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Orientation="Vertical" HorizontalAlignment="Left" Margin="8">
-        <CheckBox Style="{StaticResource RedLightCheckBoxStyle}" IsChecked="{Binding IsRedLightOn}"/>
-        <CheckBox Style="{StaticResource YellowLightCheckBoxStyle}" IsChecked="{Binding IsYellowLightOn}"/>
-        <CheckBox Style="{StaticResource GreenLightCheckBoxStyle}" IsChecked="{Binding IsGreenLightOn}"/>
+        <RadioButton Style="{StaticResource RedLightRadioButtonStyle}" IsChecked="{Binding IsRedLightOn,Mode=TwoWay}"/>
+        <RadioButton Style="{StaticResource YellowLightRadioButtonStyle}" IsChecked="{Binding IsYellowLightOn,Mode=TwoWay}"/>
+        <RadioButton Style="{StaticResource GreenLightRadioButtonStyle}" IsChecked="{Binding IsGreenLightOn,Mode=TwoWay}"/>
     </StackPanel>
 
 </UserControl>

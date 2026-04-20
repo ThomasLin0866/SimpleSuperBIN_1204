@@ -1,17 +1,43 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Windows.Data;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.Messaging;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
 namespace SimpleSuperbIN_472.ViewModel.ControlModel
 {
+    public enum TowerLightState
+    {
+        Off = 0,
+        On = 1,
+        Blink = 2,
+        Toal = 3
+    }
+
     public class AlertTowerState
     {
-        public bool Red { get; set; }
-        public bool Yellow { get; set; }
-        public bool Green { get; set; }
+        public TowerLightState Red { get; set; } = TowerLightState.Off;
+        public TowerLightState Yellow { get; set; } = TowerLightState.Off;
+        public TowerLightState Green { get; set; } = TowerLightState.Off;
+    }
+
+    public class EnumToBoolConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value == null || parameter == null) return false;
+            return value.ToString() == parameter.ToString();
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if ((bool)value && parameter != null)
+                return System.Enum.Parse(targetType, parameter.ToString());
+            return Binding.DoNothing;
+        }
     }
 
     public class AlertTowerControlModel : NotifyObjectBase
@@ -24,9 +50,9 @@ namespace SimpleSuperbIN_472.ViewModel.ControlModel
             {
                 TowerStates.Add(i, new AlertTowerState
                 {
-                    Red = (i & 4) != 0,
-                    Yellow = (i & 2) != 0,
-                    Green = (i & 1) != 0
+                    Red = (i & 4) != 0 ? TowerLightState.On : TowerLightState.Off,
+                    Yellow = (i & 2) != 0 ? TowerLightState.On : TowerLightState.Off,
+                    Green = (i & 1) != 0 ? TowerLightState.On : TowerLightState.Off
                 });
             }
         }
@@ -56,111 +82,114 @@ namespace SimpleSuperbIN_472.ViewModel.ControlModel
             set { TowerStates[1] = value; OnPropertyChanged(nameof(CurrentState)); }
         }
 
-        private bool _isRedLightOn;
-        public bool IsRedLightOn
+        private TowerLightState _RedState;
+        public TowerLightState RedState
         {
-            get => _isRedLightOn;
+            get => _RedState;
             set
             {
-                bool oldVal = _isRedLightOn;
-                if (_isRedLightOn != value)
+                var oldVal = _RedState;
+                if (_RedState != value)
                 {
-                    _isRedLightOn = value;
+                    SetProperty(ref _RedState, value);
                     _Messenger?.Send(new LogMessage(LogSource.UI, "紅燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
-                    OnPropertyChanged(nameof(IsRedLightOn));
                     UpdateRedBlink();
                 }
             }
         }
 
-        private bool _isYellowLightOn;
-        public bool IsYellowLightOn
+        private TowerLightState _YellowState;
+        public TowerLightState YellowState
         {
-            get => _isYellowLightOn;
+            get => _YellowState;
             set
             {
-                bool oldVal = _isYellowLightOn;
-                if (_isYellowLightOn != value)
+                var oldVal = _YellowState;
+                if (_YellowState != value)
                 {
-                    _isYellowLightOn = value;
+                    SetProperty(ref _YellowState, value);
                     _Messenger?.Send(new LogMessage(LogSource.UI, "黃燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
-                    OnPropertyChanged(nameof(IsYellowLightOn));
                     UpdateYellowBlink();
                 }
             }
         }
 
-        private bool _isGreenLightOn;
-        public bool IsGreenLightOn
+        private TowerLightState _GreenState;
+        public TowerLightState GreenState
         {
-            get => _isGreenLightOn;
+            get => _GreenState;
             set
             {
-                bool oldVal = _isGreenLightOn;
-                if (_isGreenLightOn != value)
+                var oldVal = _GreenState;
+                if (_GreenState != value)
                 {
-                    _isGreenLightOn = value;
+                    SetProperty(ref _GreenState, value);
                     _Messenger?.Send(new LogMessage(LogSource.UI, "綠燈", "狀態改變", $"{oldVal.ToString()} > {value.ToString()}"));
-                    OnPropertyChanged(nameof(IsGreenLightOn)); UpdateGreenBlink();
+                    UpdateGreenBlink();
                 }
+            }
+        }
+
+        private bool _IsRedLightOn;
+        public bool IsRedLightOn
+        {
+            get => _IsRedLightOn;
+            set
+            {
+                SetProperty(ref _IsRedLightOn, value);
+            }
+        }
+
+        private bool _IsYellowLightOn;
+        public bool IsYellowLightOn
+        {
+            get => _IsYellowLightOn;
+            set
+            {
+                SetProperty(ref _IsYellowLightOn, value);
+            }
+        }
+
+        private bool _IsGreenLightOn;
+        public bool IsGreenLightOn
+        {
+            get => _IsGreenLightOn;
+            set
+            {
+                SetProperty(ref _IsGreenLightOn, value);
             }
         }
 
         #region Blink Control
 
-        private bool _isRedLightVisible;
-        public bool IsRedLightVisible
-        {
-            get => _isRedLightVisible;
-            set
-            {
-                if (_isRedLightVisible != value)
-                {
-                    _isRedLightVisible = value;
-                    OnPropertyChanged(nameof(IsRedLightVisible));
-                }
-            }
-        }
-
-        private DispatcherTimer _redBlinkTimer;
+        private DispatcherTimer _RedBlinkTimer;
         private void UpdateRedBlink()
         {
-            if (_redBlinkTimer == null)
+            if (_RedBlinkTimer == null)
             {
-                _redBlinkTimer = new DispatcherTimer();
-                _redBlinkTimer.Interval = TimeSpan.FromMilliseconds(500);
-                _redBlinkTimer.Tick += (s, e) =>
+                _RedBlinkTimer = new DispatcherTimer();
+                _RedBlinkTimer.Interval = TimeSpan.FromMilliseconds(500);
+                _RedBlinkTimer.Tick += (s, e) =>
                 {
-                    if (IsRedLightOn)
-                        IsRedLightVisible = !IsRedLightVisible;
+                    if (RedState == TowerLightState.Blink)
+                        IsRedLightOn = !IsRedLightOn;
                     else
-                        IsRedLightVisible = false;
+                        IsRedLightOn = (RedState == TowerLightState.On);
                 };
             }
 
-            if (IsRedLightOn)
+            if (RedState == TowerLightState.Blink)
             {
-                IsRedLightVisible = true; // 先亮
-                _redBlinkTimer.Start();
+                if (!_RedBlinkTimer.IsEnabled)
+                {
+                    IsRedLightOn = true; // 進入閃爍狀態時先亮
+                    _RedBlinkTimer.Start();
+                }
             }
             else
             {
-                _redBlinkTimer.Stop();
-                IsRedLightVisible = false;
-            }
-        }
-
-        private bool _isYellowLightVisible;
-        public bool IsYellowLightVisible
-        {
-            get => _isYellowLightVisible;
-            set
-            {
-                if (_isYellowLightVisible != value)
-                {
-                    _isYellowLightVisible = value;
-                    OnPropertyChanged(nameof(IsYellowLightVisible));
-                }
+                _RedBlinkTimer.Stop();
+                IsRedLightOn = (RedState == TowerLightState.On);
             }
         }
 
@@ -173,37 +202,25 @@ namespace SimpleSuperbIN_472.ViewModel.ControlModel
                 _YellowBlinkTimer.Interval = TimeSpan.FromMilliseconds(500);
                 _YellowBlinkTimer.Tick += (s, e) =>
                 {
-                    if (IsYellowLightOn)
-                        IsYellowLightVisible = !IsYellowLightVisible;
+                    if (YellowState == TowerLightState.Blink)
+                        IsYellowLightOn = !IsYellowLightOn;
                     else
-                        IsYellowLightVisible = false;
+                        IsYellowLightOn = (RedState == TowerLightState.On);
                 };
             }
 
-            if (IsYellowLightOn)
+            if (YellowState == TowerLightState.Blink)
             {
-                IsYellowLightVisible = true; // 先亮
-                _YellowBlinkTimer.Start();
+                if (!_YellowBlinkTimer.IsEnabled)
+                {
+                    IsYellowLightOn = true; // 進入閃爍狀態時先亮
+                    _YellowBlinkTimer.Start();
+                }
             }
             else
             {
                 _YellowBlinkTimer.Stop();
-                IsYellowLightVisible = false;
-            }
-        }
-
-
-        private bool _isGreenLightVisible;
-        public bool IsGreenLightVisible
-        {
-            get => _isGreenLightVisible;
-            set
-            {
-                if (_isGreenLightVisible != value)
-                {
-                    _isGreenLightVisible = value;
-                    OnPropertyChanged(nameof(IsGreenLightVisible));
-                }
+                IsYellowLightOn = (YellowState == TowerLightState.On);
             }
         }
 
@@ -216,22 +233,25 @@ namespace SimpleSuperbIN_472.ViewModel.ControlModel
                 _GreenBlinkTimer.Interval = TimeSpan.FromMilliseconds(500);
                 _GreenBlinkTimer.Tick += (s, e) =>
                 {
-                    if (IsGreenLightOn)
-                        IsGreenLightVisible = !IsGreenLightVisible;
+                    if (GreenState == TowerLightState.Blink)
+                        IsGreenLightOn = !IsGreenLightOn;
                     else
-                        IsGreenLightVisible = false;
+                        IsGreenLightOn = (RedState == TowerLightState.On);
                 };
             }
 
-            if (IsGreenLightOn)
+            if (GreenState == TowerLightState.Blink)
             {
-                IsGreenLightVisible = true; // 先亮
-                _GreenBlinkTimer.Start();
+                if (!_GreenBlinkTimer.IsEnabled)
+                {
+                    IsGreenLightOn = true; // 進入閃爍狀態時先亮
+                    _GreenBlinkTimer.Start();
+                }
             }
             else
             {
                 _GreenBlinkTimer.Stop();
-                IsGreenLightVisible = false;
+                IsGreenLightOn = (GreenState == TowerLightState.On);
             }
         }
 
