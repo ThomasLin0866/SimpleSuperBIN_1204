@@ -1590,6 +1590,8 @@ namespace SimpleSuperbIN_472.ViewModel
             _IOControlModule = new IOControlModule(_Messenger, dioSettings, IOControlVendor.Advantech, IOControlBoardType.PCIe, IntervalTime);
             _IOControlModule.StatusChanged += OnIOControlStatusChanged;
 
+            IOCardName = $"{_Config.BoardName},BID#{_Config.BoardIndex}";
+
             bool opened = false;
             try
             {
@@ -1603,7 +1605,7 @@ namespace SimpleSuperbIN_472.ViewModel
             }
             catch (Exception ex)
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "IO卡開啟失敗", "{IOCardName}", ex.Message));
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "IO卡開啟失敗", $"{IOCardName}", ex.Message));
             }
 
             foreach (var model in DOPorts)

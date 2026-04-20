@@ -1,4 +1,6 @@
-﻿namespace SimpleSuperbIN_472.Configuration
+﻿using System.Collections.ObjectModel;
+
+namespace SimpleSuperbIN_472.Configuration
 {
     public interface IAppConfiguration
     {
@@ -63,5 +65,21 @@
         // ── Motion / ACS（保留供未來 ini 擴充） ──────────────────────────
         /// <summary>ACS 控制器 IP</summary>
         string AcsIpAddress { get; }
+
+        // ── IO Card ──────────────────────────
+        string BoardName { get; }
+        int BoardIndex { get; }
+        int DIPortCountMax { get; }
+        ObservableCollection<string> DIBoardName { get; }
+        ObservableCollection<int> DIBoardIndex { get; }
+        int DOPortCountMax { get; }
+        ObservableCollection<string> DOBoardName { get; }
+        ObservableCollection<int> DOBoardIndex { get; }
+        int AIPortCountMax { get; }
+        ObservableCollection<string> AIBoardName { get; }
+        ObservableCollection<int> AIBoardIndex { get; }
+        int AOPortCountMax { get; }
+        ObservableCollection<string> AOBoardName { get; }
+        ObservableCollection<int> AOBoardIndex { get; }
     }
 }
