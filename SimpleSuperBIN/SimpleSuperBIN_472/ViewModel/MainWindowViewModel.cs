@@ -45,7 +45,6 @@ using Win_IOController_DLL.Event;
 using Win_LaserControl.ViewModel;
 using Win_LaserControl_DLL.Core;
 using Win_LaserControl_DLL.Model;
-using Win_RealSense_DLL.Model;
 using Win_RealSense_DLL.ViewModel;
 using Win_RemoteControl_DLL.Model;
 using Win_SerialControl_DLL.Enum;
