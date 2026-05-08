@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleSuperbIN_472", "Simpl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_DLL", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj", "{7E134B00-34E6-42FB-95F3-3055E6A9006C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_DXFConverter_DLL", "..\..\Win_DXFConverter\Win_DXFConverter\Win_DXFConverter_DLL\Win_DXFConverter_DLL.csproj", "{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_IOController_DLL", "..\..\Win_IOController\Win_IOController\Win_IOController_DLL\Win_IOController_DLL.csproj", "{F0D109C1-3B00-410C-B3C5-C572371B3390}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_LaserControl", "..\..\Win_LaserControl\Win_LaserControl\Win_LaserControl\Win_LaserControl.csproj", "{A6E570E1-5194-4AA2-A35F-E5493892A374}"
@@ -33,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_BeamView_DLL", "..\..\W
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_EnergyMax_DLL", "..\..\Win_SerialControl\Win_SerialControl\Win_EnergyMax_DLL\Win_EnergyMax_DLL.csproj", "{A66D4C1C-C5DA-4AAB-A9E2-783142440697}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_DXFConverter_DLL", "..\..\Win_DXFConverter\Win_DXFConverter\Win_DXFConverter_DLL\Win_DXFConverter_DLL.csproj", "{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -47,10 +47,6 @@ Global
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Debug|x64.Build.0 = Debug|x64
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|x64.ActiveCfg = Release|x64
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|x64.Build.0 = Release|x64
-		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|x64.ActiveCfg = Debug|x64
-		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|x64.Build.0 = Debug|x64
-		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|x64.ActiveCfg = Release|x64
-		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|x64.Build.0 = Release|x64
 		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Debug|x64.ActiveCfg = Debug|x64
 		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Debug|x64.Build.0 = Debug|x64
 		{F0D109C1-3B00-410C-B3C5-C572371B3390}.Release|x64.ActiveCfg = Release|x64
@@ -99,6 +95,10 @@ Global
 		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Debug|x64.Build.0 = Debug|x64
 		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Release|x64.ActiveCfg = Release|x64
 		{A66D4C1C-C5DA-4AAB-A9E2-783142440697}.Release|x64.Build.0 = Release|x64
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|x64.ActiveCfg = Debug|x64
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Debug|x64.Build.0 = Debug|x64
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|x64.ActiveCfg = Release|x64
+		{9DAF45E0-0F6E-4F95-9D57-EE568614EB97}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
