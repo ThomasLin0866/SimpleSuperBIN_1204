@@ -388,7 +388,10 @@
             </TabControl>
         </Grid>
         <Grid Grid.Row="1" Grid.Column="2" Grid.RowSpan="2">
-            <ListView ItemsSource="{Binding SnakeRows}" SelectedItem="{Binding SelectedSnakeRowsItem, Mode=TwoWay}" Background="Transparent">
+            <ListView ItemsSource="{Binding SnakeRows}" SelectedItem="{Binding SelectedSnakeRowsItem, Mode=TwoWay}" 
+                      Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                      Height="480" VerticalAlignment="Top"
+                      Width="540" HorizontalAlignment="Left">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
                         <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>

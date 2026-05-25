@@ -91,6 +91,9 @@ namespace SimpleSuperbIN_472.Model
                 }
             }
         }
+        public double PitchX { get; set; }
+        public double PitchY { get; set; }
+        public double WaferDiameter { get; set; }
     }
 
     public class RecipeManager

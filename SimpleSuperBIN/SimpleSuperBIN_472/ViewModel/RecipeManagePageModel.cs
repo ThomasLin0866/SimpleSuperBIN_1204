@@ -164,7 +164,10 @@ namespace SimpleSuperbIN_472.ViewModel
                                     Points = row0Pts,
                                     Attenuators = Enumerable.Repeat(tmpAttenuator, row0Pts.Count).ToList(),
                                     Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row0Pts.Count).ToList(),
-                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList()
+                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList(),
+                                    PitchX = RP_PitchX_Value,
+                                    PitchY = RP_PitchY_Value,
+                                    WaferDiameter = RP_Diameter_Value
                                 },
                                 new SnakeRowResult
                                 {
@@ -173,7 +176,10 @@ namespace SimpleSuperbIN_472.ViewModel
                                     Points = row1Pts,
                                     Attenuators = Enumerable.Repeat(tmpAttenuator, row1Pts.Count).ToList(),
                                     Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row0Pts.Count).ToList(),
-                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList()
+                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList(),
+                                    PitchX = RP_PitchX_Value,
+                                    PitchY = RP_PitchY_Value,
+                                    WaferDiameter = RP_Diameter_Value
                                 }
                             };
 
@@ -451,6 +457,12 @@ namespace SimpleSuperbIN_472.ViewModel
                         TabSampleRecipeSelectedIndex = 0; // S-Type
                         TabSampleRecipeChecked_SType = true;
                         TabSampleRecipeChecked_UType = false;
+                    }
+                    if (SnakeRows.Count > 0)
+                    {
+                        RP_PitchX_Value = SnakeRows[0].PitchX;
+                        RP_PitchY_Value = SnakeRows[0].PitchY;
+                        RP_Diameter_Value = SnakeRows[0].WaferDiameter;
                     }
                 }
                 ApplyRecipe();
