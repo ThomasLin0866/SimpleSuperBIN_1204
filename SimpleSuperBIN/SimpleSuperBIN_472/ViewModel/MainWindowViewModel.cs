@@ -344,7 +344,8 @@ namespace SimpleSuperbIN_472.ViewModel
             if (e.PropertyName == "DXFVM")
             {
                 DXFVM.AllParsedModels = RecipeManagePageVM.DXFVM.AllParsedModels;
-                DXFVM.UpdateDisplay(false, true);
+                DXFVM.UpdateDisplay(true, true);
+                //DXFVM.Scale = 1.0;
                 SelectedDXFControl = DXFVM;
                 DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
                 var hasGalvo = LaserSettingDatas.Any(x => x.Name.Contains("Galvo"));
@@ -399,6 +400,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 RecipeManagerList.Add(tempRecipeManager);
                 OnDxfCanvasesUpdated?.Invoke("Add");
+                //DXFVM.ResetView();
             }
             if (e.PropertyName == nameof(RecipeManagePageVM.GeneratedRecipeManagers))
             {
@@ -409,6 +411,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 // 如果你 UI 還需要 DXFSegmentsListItems（列表顯示），可以展平
                 DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(
                     RecipeManagerList.SelectMany(rm => rm.RecipeDxfPathInfos));
+                //DXFVM.ResetView();
                 return;
             }
         }
@@ -1128,7 +1131,9 @@ namespace SimpleSuperbIN_472.ViewModel
                 MotionDashboardViewModel.SetAxisDataAsDefault();
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Start, "FlowControl Start", TimeSpan.FromMilliseconds(10)));
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
+
                 PFCDataSeries.Clear();
+                UpdateAllCharts(1);
 
                 #endregion
 
@@ -2461,7 +2466,7 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.DrawThick = _Config.DxfDrawThick;
             DXFVM.IsUseSupportLine = _Config.DxfIsUseSupportLine;
             DXFVM.IsUseSpotLight = true;
-            DXFVM.CurrentMouseMode = MouseModeEnum.Zoom;
+            DXFVM.CurrentMouseMode = MouseModeEnum.Disabled; //MouseModeEnum.Zoom;
             DXFVM.AllowSelectedListSize = 1;
             DXFVM.PropertyChanged += DXFVM_PropertyChanged;
 
@@ -4031,6 +4036,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case PageEnum.Home:
                     TabMainSelectedIndex = 1;
+                    DXFVM.ResetView();
+                    DXFVM.IsUseSpotLight = false;
                     OnPropertyChanged(nameof(RecipeFileName));
                     BeamViewControlVM.RefreshProfileCommand.Execute(null);
                     break;
@@ -4503,8 +4510,11 @@ namespace SimpleSuperbIN_472.ViewModel
                             return tmpVal;
                         });
 
-                        PFCDataSeries.Add(new DataPoint(CurrentAttenValue, peakVal));
-                        UpdateAllCharts(1);
+                        await Application.Current.Dispatcher.InvokeAsync(() =>
+                        {
+                            PFCDataSeries.Add(new DataPoint(capturedAttenValue, peakVal));
+                            UpdateAllCharts(1);
+                        });
                         break;
                 }
             }
@@ -4576,7 +4586,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     else if (axis == MotionDashboardViewModel.AxisY)
                     {
                         //_Messenger?.Send(new LogMessage(LogSource.SYS, $"ACS AxisY Move To {position}", "Move", isSuccess ? "OK" : "Fail"));
-                        DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (position - motion_XY_LaserOffset.Position_y);
+                        //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (position - motion_XY_LaserOffset.Position_y);
+                        DXFVM.SpotLightPosY = position - motion_XY_LaserOffset.Position_y;
                     }
                     break;
                 case MotionTaskCommand.MoveTo_Position_Axes:
@@ -4594,8 +4605,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         }
                         if (axis2 == MotionDashboardViewModel.AxisY)
                         {
-                            //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
-                            DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (dependencyPosition - motion_XY_LaserOffset.Position_y);
+                            //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (dependencyPosition - motion_XY_LaserOffset.Position_y);
+                            DXFVM.SpotLightPosY = dependencyPosition - motion_XY_LaserOffset.Position_y;
                         }
                         break;
                     }
@@ -4643,7 +4654,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
                 case FlowControlTaskCommand.Reset:
                     DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                    DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                    //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                    DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
                     MotionDashboardViewModel.SetAxisDataAsDefault();
                     //_AcsControllerService.StopPeg(AxisX);
                     Debug.WriteLine($"Reset:SpotLigh({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue})");
@@ -4655,7 +4667,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         _taskTimer.Start();
                         OnPropertyChanged(nameof(TaskElapsedTimeString));
                         DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                        DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                        //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                        DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
                         break;
                     }
                 case FlowControlTaskCommand.Stop:
@@ -4670,7 +4683,8 @@ namespace SimpleSuperbIN_472.ViewModel
                             _taskTimer.Stop();
                             OnPropertyChanged(nameof(TaskElapsedTimeString)); 
                             DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                            DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                            //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
+                            DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
                             //_AcsControllerService.StopPeg(AxisX);
                             MotionDashboardViewModel.SetAxisDataAsDefault();
                         }
@@ -4768,7 +4782,10 @@ namespace SimpleSuperbIN_472.ViewModel
         public void FlowControl_Insert_AutoRun()
         {
             _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
-
+            DXFVM.IsUseSpotLight = true;
+            DXFVM.Scale = 1;
+            DXFVM.ZoomToScale(1);
+            
             StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
             StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
             StatusAlertWindowVM.ButtonType = 1;

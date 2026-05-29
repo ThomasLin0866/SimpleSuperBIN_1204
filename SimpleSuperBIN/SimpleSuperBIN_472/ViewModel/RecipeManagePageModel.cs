@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using IxMilia.Dxf.Entities;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using OxyPlot;
@@ -45,8 +46,9 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
             DXFVM.ControlHeight = 180;
+            DXFVM.CurrentMouseMode = MouseModeEnum.Zoom;
             DXFVM.AllowSelectedListSize = 1;
-            DXFVM.DrawThick = 1;
+            DXFVM.DrawThick = 0.5;
             DXFVM.IsUseSupportLine = true;
 
             InitializeCommands();
@@ -129,7 +131,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             foreach (var row in rows)
                             {
                                 if (row?.Points != null && row.Points.Count >= 2)
-                                    DXFVM.AddDXFPath(row.Points);
+                                    DXFVM.AddDXFPath(row.Points, DxfEntityType.LwPolyline);
                             }
 
                             // 4) 若需要「總 Attenuators」debug，可把各 row 串起來
@@ -191,8 +193,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                 laserControlType: LaserControlType.FixedBeam);
 
                             // 4) DXFVM Preview：顯示 2 條 polyline
-                            DXFVM.AddDXFPath(row0Pts); // 第一條水平線
-                            DXFVM.AddDXFPath(row1Pts); // 第二條水平線
+                            DXFVM.AddDXFPath(row0Pts, DxfEntityType.LwPolyline); // 第一條水平線
+                            DXFVM.AddDXFPath(row1Pts, DxfEntityType.LwPolyline); // 第二條水平線
 
                             // 可選：如果還要維持舊的 LastSnakeAttenuators debug 值（非必要）
                             LastSnakeAttenuators = SnakeRows.SelectMany(r => r.Attenuators).ToList();
@@ -207,7 +209,7 @@ namespace SimpleSuperbIN_472.ViewModel
                                 defaultAttenuator: SelectedLaserSetting.AttnValue);
 
                             LastSnakeAttenuators = result.Attenuators.ToList();
-                            DXFVM.AddDXFPath(result.Points.ToList());
+                            DXFVM.AddDXFPath(result.Points.ToList(), DxfEntityType.LwPolyline);
                             break;
                         case "UType_Backup":
                             TabSampleRecipeSelectedIndex = 1;
@@ -219,7 +221,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             positionArray.Add(new Point(0 + RP_PitchX_Value, 0));
                             positionArray.Add(new Point(0 + RP_PitchX_Value, 0 + RP_PitchY_Value));
                             positionArray.Add(new Point(0, 0 + RP_PitchY_Value));
-                            DXFVM.AddDXFPath(positionArray.ToList());
+                            DXFVM.AddDXFPath(positionArray.ToList(), DxfEntityType.LwPolyline);
                             break;
                         default:
                             break;
@@ -473,7 +475,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 foreach (var row in SnakeRows)
                 {
                     if (row?.Points != null && row.Points.Count >= 2)
-                        DXFVM.AddDXFPath(row.Points);
+                        DXFVM.AddDXFPath(row.Points, DxfEntityType.LwPolyline);
                 }
                 DXFVM.UpdateDisplay(true, true);
                 DXFVM.ResetView();
@@ -660,6 +662,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     SetProperty(ref _SelectedSnakeRowsItem, value);
                     OnPropertyChanged(nameof(SelectedSnakeRowsItem));
                     DXFVM.UpdateDisplay(false, true);
+                    DXFVM.ResetView();
                     if (null != _SelectedSnakeRowsItem)
                     {
                         DXFVM.HighLightObject(_SelectedSnakeRowsItem.RowIndex, Brushes.Yellow);

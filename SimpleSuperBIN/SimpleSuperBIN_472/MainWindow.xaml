@@ -561,7 +561,7 @@
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="60"/>
+                                            <RowDefinition Height="120"/>
                                         </Grid.RowDefinitions>
                                         <Grid Grid.Row="0" TextElement.Foreground="{StaticResource BrushWhite}">
                                             <Grid.ColumnDefinitions>

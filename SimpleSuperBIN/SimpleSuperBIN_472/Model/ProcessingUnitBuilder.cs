@@ -38,10 +38,13 @@ namespace SimpleSuperbIN_472.Model
             {
                 var row = rows[i];
                 var pathInfo = BuildPolylinePathInfo(row.Points, layerName: $"Row{i:00}_Snake");
+                pathInfo.Index = i + 1;
+                pathInfo.Handle = (ulong)(pathInfo.Index);
+                pathInfo.EntityType = DxfEntityType.LwPolyline;
 
                 var rm = new RecipeManager
                 {
-                    Index = i,
+                    Index = pathInfo.Index,
                     LaserControl = laserControlType,
                     LaserSettingName = laserSetting,
                     RecipeName = recipeName,

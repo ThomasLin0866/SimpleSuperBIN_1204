@@ -368,7 +368,10 @@ namespace SimpleSuperbIN_472.Model
                     Points = pts,
                     Attenuators = atts,
                     Energies = energies,
-                    BurstCounts = burstCounts
+                    BurstCounts = burstCounts,
+                    PitchX = pitchX,
+                    PitchY = pitchY,
+                    WaferDiameter = waferDiameter
                 });
             }
 
