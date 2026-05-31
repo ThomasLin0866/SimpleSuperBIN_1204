@@ -1597,7 +1597,14 @@ namespace SimpleSuperbIN_472.ViewModel
                         ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
                         ErrorListDatas.Remove(errorData);
                     }
-                    if (!_IsMotorHomeAxisXBuffer)
+
+                    var axisXStatus = _AcsControllerService.GetAxisStatus(AxisX);
+                    var axisYStatus = _AcsControllerService.GetAxisStatus(AxisY);
+
+                    bool isAxisXHomed = axisXStatus != null && axisXStatus.IsHomed;
+                    bool isAxisYHomed = axisYStatus != null && axisYStatus.IsHomed;
+
+                    if (!isAxisXHomed)
                     {
                         errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15309));
                         if (null != errorData)
@@ -1605,7 +1612,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         else
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisX尚未回Home"));
                     }
-                    if (!_IsMotorHomeAxisYBuffer)
+                    if (!isAxisYHomed)
                     {
                         errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15319));
                         if (null != errorData)
@@ -1613,7 +1620,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         else
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisY尚未回Home"));
                     }
-                    if (_IsMotorHomeAxisXBuffer && _IsMotorHomeAxisYBuffer)
+                    if (isAxisXHomed && isAxisYHomed)
                     {
                         foreach (var axis in MotionDashboardViewModel.AxisDatas)
                         {
@@ -3298,8 +3305,8 @@ namespace SimpleSuperbIN_472.ViewModel
             set { SetProperty(ref _IsZAxisEnabled, value); }
         }
 
-        private bool _IsMotorHomeAxisXBuffer = false;
-        private bool _IsMotorHomeAxisYBuffer = false;
+        private bool _HasRunMotorHomeAxisXBuffer = false;
+        private bool _HasRunMotorHomeAxisYBuffer = false;
 
         #region Serial Control
 
@@ -4926,15 +4933,14 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         var programBuffer = message.Parameters.ContainsKey("ProgramBuffer") ? (ACS.SPiiPlusNET.ProgramBuffer)System.Enum.Parse(typeof(ACS.SPiiPlusNET.ProgramBuffer), message.Parameters["ProgramBuffer"]) : ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE;
                         if (programBuffer == ProgramBuffer.ACSC_BUFFER_0)
-                            _IsMotorHomeAxisXBuffer = true;
+                            _HasRunMotorHomeAxisXBuffer = true;
                         if (programBuffer == ProgramBuffer.ACSC_BUFFER_1)
-                            _IsMotorHomeAxisYBuffer = true;
-                        Debug.WriteLine($"ProgramBuffer={programBuffer}, XHome={_IsMotorHomeAxisXBuffer}, YHome={_IsMotorHomeAxisYBuffer}");
+                            _HasRunMotorHomeAxisYBuffer = true;
                         _Messenger?.Send(new LogMessage(
                             LogSource.SYS,
                             "ACS",
                             "Run_Buffer",
-                            $"ProgramBuffer={programBuffer}, XHome={_IsMotorHomeAxisXBuffer}, YHome={_IsMotorHomeAxisYBuffer}"));
+                            $"ProgramBuffer={programBuffer}, HasRunX={_HasRunMotorHomeAxisXBuffer}, HasRunY={_HasRunMotorHomeAxisYBuffer}"));
                         break;
                     }
             }
