@@ -13,6 +13,7 @@ namespace SimpleSuperbIN_472.Configuration
         private readonly CIniFile _laserControlFile;
         private readonly CIniFile _beamViewFile;
         private readonly CIniFile _ioCardFile;
+        private readonly CIniFile _energyMaxFile;
         private static readonly string FilesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files");
 
         public IniAppConfiguration()
@@ -23,6 +24,7 @@ namespace SimpleSuperbIN_472.Configuration
             _laserControlFile = new CIniFile(Path.Combine(FilesDir, "LaserControl.ini"));
             _beamViewFile = new CIniFile(Path.Combine(FilesDir, "BeamView.ini"));
             _ioCardFile = new CIniFile(Path.Combine(FilesDir, "IOCard.ini"));
+            _energyMaxFile = new CIniFile(Path.Combine(FilesDir, "EnergyMax.ini"));
 
             _DIBoardName = new ObservableCollection<string>();
             _DIBoardIndex = new ObservableCollection<int>();

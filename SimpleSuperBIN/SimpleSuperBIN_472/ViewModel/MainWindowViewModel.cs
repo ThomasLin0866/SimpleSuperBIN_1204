@@ -108,12 +108,6 @@ namespace SimpleSuperbIN_472.ViewModel
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
-            Task.Run(() =>
-            {
-                _FlowControl.StartAsync(FlowControlToken).ConfigureAwait(false);
-                _FlowControlAbort = false;
-            });
-
             DispatcherTimer busySyncTimer = new DispatcherTimer();
             busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
             busySyncTimer.Tick += (s, e) => 
@@ -165,6 +159,142 @@ namespace SimpleSuperbIN_472.ViewModel
             ClockControlModel = new ClockControlModel();
             ClockControlModel.Initial();
 
+            //var brush = (SolidColorBrush)Application.Current.FindResource("BrushWhite");
+            //var oxyColorWhite = OxyColor.FromArgb(
+            //    brush.Color.A,
+            //    brush.Color.R,
+            //    brush.Color.G,
+            //    brush.Color.B
+            //);
+
+            StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
+            StatusAlertWindowVM.ButtonType = 1;
+
+            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
+            ErrorCodeAlertWindowVM.ButtonType = 1;
+
+            _CheckMachineStatusTimer = new DispatcherTimer();
+            _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
+            _CheckMachineStatusTimer.Tick += async (s, e) =>
+            {
+                if (!_Disposed)
+                    await CheckStatus();
+            };
+            _CheckMachineStatusTimer.Start();
+
+            _taskTimer = new DispatcherTimer();
+            _taskTimer.Interval = TimeSpan.FromMilliseconds(50);
+            _taskTimer.Tick += (s, e) =>
+            {
+                if (_taskStartTime.HasValue && _FlowControl.IsBusy)
+                {
+                    _taskElapsed = DateTime.Now - _taskStartTime.Value;
+                    OnPropertyChanged(nameof(TaskElapsedTimeString));
+                }
+            };
+
+            _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
+        }
+
+        private Task _flowControlStartTask;
+        private bool _IsInitialized = false;
+
+        public async Task InitializeAsync(ISQLiteRepository db = null)
+        {
+            if (_Disposed)
+                throw new ObjectDisposedException(nameof(MainWindowViewModel));
+
+            if (_IsInitialized)
+                return;
+
+            _FlowControlAbort = false;
+            _FlowControlRunningAbort = false;
+
+            await StartFlowControlAsync().ConfigureAwait(false);
+
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                InitializeSQLite(db, _Config.DatabasePath);
+                InitializeCommands();
+                InitializeIOControls();
+                InitializeMotionControls();
+                InitializeVisionControls();
+                InitializeSerialControls();
+                InitializeRemoteControls();
+                InitializeDXFControls();
+                InitializeLaserControls();
+
+                RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
+                RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
+                RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
+
+                LoginWindowVM = new LoginWindowViewModel(_Messenger);
+                LoginWindowVM.AccountDatas = AccountDatas;
+
+                var ctx = new RecipeRuntimeContext();
+                ctx.Acs = _AcsControllerService;
+                ctx.IOControl = _IOControlModule.IOService.IOAdapt;
+                ctx.LaserProvider = () => CurrentLaser;
+                ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
+                ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
+                ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+                ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+                RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
+
+                ClockControlModel = new ClockControlModel();
+                ClockControlModel.Initial();
+
+                InitializeUiCollectionsAndCharts();
+                InitializeTimers();
+
+                RunInitializeRecipe();
+            });
+
+            _IsInitialized = true;
+        }
+
+        private async Task StartFlowControlAsync()
+        {
+            if (_Disposed)
+                throw new ObjectDisposedException(nameof(MainWindowViewModel));
+
+            if (_flowControlStartTask != null && !_flowControlStartTask.IsCompleted)
+                return;
+
+            try
+            {
+                _flowControlStartTask = _FlowControl.StartAsync(FlowControlToken);
+
+                // 讓 StartAsync 至少有機會進入 its working loop
+                await Task.Delay(100).ConfigureAwait(false);
+
+                if (_flowControlStartTask.IsFaulted)
+                {
+                    throw _flowControlStartTask.Exception?.GetBaseException()
+                          ?? new InvalidOperationException("FlowControl failed to start.");
+                }
+
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "FlowControl",
+                    "StartAsync",
+                    "FlowControl 啟動完成"));
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "FlowControl",
+                    "StartAsync Exception",
+                    ex.Message));
+                throw;
+            }
+        }
+
+        #region Helper Methods
+
+        private void InitializeUiCollectionsAndCharts()
+        {
             Mapping2D_ZoneList = new ObservableCollection<string>()
             {
                 "Null",
@@ -174,45 +304,29 @@ namespace SimpleSuperbIN_472.ViewModel
             Mapping2D_ZoneListSelectedIndex = 0;
 
             RecipeList = new ObservableCollection<string>();
-            string recipesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","Recipes");
-            if (System.IO.Directory.Exists(recipesDir))
+            string recipesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "Recipes");
+            if (Directory.Exists(recipesDir))
             {
-                var files = System.IO.Directory.GetFiles(recipesDir, "*.rcp");
+                var files = Directory.GetFiles(recipesDir, "*.rcp");
                 foreach (var file in files)
-                {
-                    string fileName = System.IO.Path.GetFileNameWithoutExtension(file);
-                    RecipeList.Add(fileName);
-                }
-            }
-            else
-            {
-                // 資料夾不存在可選擇建立或提示
+                    RecipeList.Add(Path.GetFileNameWithoutExtension(file));
             }
             SelectedRecipeItem = RecipeList.Count > 0 ? RecipeList[0] : string.Empty;
 
             PFCFileList.Clear();
             string supportDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports");
-            if (System.IO.Directory.Exists(supportDir))
+            if (Directory.Exists(supportDir))
             {
-                var files = System.IO.Directory.GetFiles(supportDir, "*.pfc");
+                var files = Directory.GetFiles(supportDir, "*.pfc");
                 foreach (var file in files)
-                {
-                    string fileName = System.IO.Path.GetFileName(file);
-                    PFCFileList.Add(fileName);
-                }
-            }
-            else
-            {
-                // 資料夾不存在可選擇建立或提示
+                    PFCFileList.Add(Path.GetFileName(file));
             }
 
-            //var brush = (SolidColorBrush)Application.Current.FindResource("BrushWhite");
-            //var oxyColorWhite = OxyColor.FromArgb(
-            //    brush.Color.A,
-            //    brush.Color.R,
-            //    brush.Color.G,
-            //    brush.Color.B
-            //);
+            InitializePlotModels();
+        }
+
+        private void InitializePlotModels()
+        {
 
             var xAxis1 = new OxyPlot.Axes.LinearAxis
             {
@@ -286,7 +400,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             if (PFCFileList.Count > 0)
             {
-                SelectedPFCFileItem = PFCFileList.FirstOrDefault(x=> x.Contains("532"));
+                SelectedPFCFileItem = PFCFileList.FirstOrDefault(x => x.Contains("532"));
                 LoadLaserSettingPFC(_SelectedPFCFileItem, 2);
                 UpdateAllCharts(0);
             }
@@ -307,14 +421,28 @@ namespace SimpleSuperbIN_472.ViewModel
                 Minimum = 0,                    // Y軸最小值
                 Maximum = 4000                  // Y軸最大值
             });
+        }
 
-            StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
-            StatusAlertWindowVM.ButtonType = 1;
-
-            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
-            ErrorCodeAlertWindowVM.ButtonType = 1;
-
-            RunInitializeRecipe();
+        private void InitializeTimers()
+        {
+            DispatcherTimer busySyncTimer = new DispatcherTimer();
+            busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
+            busySyncTimer.Tick += (s, e) =>
+            {
+                if (_FlowControl.IsBusy)
+                {
+                    IsBusy = true;
+                    _LastBusyTimeStamp = DateTime.Now;
+                }
+                else if (IsBusy)
+                {
+                    if ((DateTime.Now - _LastBusyTimeStamp).TotalMilliseconds > 1000)
+                    {
+                        IsBusy = false;
+                    }
+                }
+            };
+            busySyncTimer.Start();
 
             _CheckMachineStatusTimer = new DispatcherTimer();
             _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
@@ -335,9 +463,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     OnPropertyChanged(nameof(TaskElapsedTimeString));
                 }
             };
-
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
+
+        #endregion
 
         private void RecipeManagePageVM_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -1133,7 +1261,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 MotionDashboardViewModel.AxesEnabledCommand.Execute(null);
 
                 PFCDataSeries.Clear();
-                UpdateAllCharts(1);
+                UpdateAllCharts(1); 
+                if (EnergyMaxControlVM != null)
+                {
+                    EnergyMaxControlVM.PFCDataSeries.Clear();
+                    EnergyMaxControlVM.UpdateAllCharts();
+                }
 
                 #endregion
 
@@ -1627,7 +1760,10 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 int port = e.Port.Value;
                 int value = e.Value.Value;
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{e.Direction} Port:{e.Port.Value}", $"{e.Value}"));
+                if (!IOCardName.Contains("DemoDevice"))
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "IO訊號變化", $"{e.Direction} Port:{e.Port.Value}", $"{e.Value}"));
+                }
                 for (int i = 0; i < 8; i++)
                 {
                     bool newValue = ((value >> i) & 0x01) != 0;
@@ -2660,14 +2796,14 @@ namespace SimpleSuperbIN_472.ViewModel
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
                 ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
                 ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
-                //ctx.PathProvider = pathProvider;
+                ctx.IOControl = _IOControlModule.IOService.IOAdapt;
 
-                var factory = new Recipes.RecipeFactory();
-                var xamlPath = System.IO.Path.Combine(
+                var factory = new RecipeFactory();
+                var xamlPath = Path.Combine(
                     AppDomain.CurrentDomain.BaseDirectory,
                     "Files", "Recipes", "Initialize.xaml");
 
-                if (!System.IO.File.Exists(xamlPath))
+                if (!File.Exists(xamlPath))
                 {
                     _Messenger?.Send(new LogMessage(LogSource.SYS,
                         "Initialize Recipe", "File Not Found", xamlPath));
@@ -2684,7 +2820,18 @@ namespace SimpleSuperbIN_472.ViewModel
                     return;
                 }
 
-                foreach (var task in factory.Compile(recipe, ctx))
+                var compiledTasks = factory.Compile(recipe, ctx).ToList();
+
+                foreach (var task in compiledTasks)
+                {
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "Initialize Recipe",
+                        "Compiled Task",
+                        $"{task.GetType().Name} | {task.Description}"));
+                }
+
+                foreach (var task in compiledTasks)
                     _FlowControl.AddTask(task);
 
                 _Messenger?.Send(new LogMessage(LogSource.SYS,
@@ -4451,6 +4598,11 @@ namespace SimpleSuperbIN_472.ViewModel
                                     }
                                     break;
                                 }
+                            default:
+                                {
+                                    Debug.WriteLine($"HandleLogMessage:{message.LogEntry.Detail}");
+                                    break;
+                                }
                         }
                         break;
                     }
@@ -4512,8 +4664,16 @@ namespace SimpleSuperbIN_472.ViewModel
 
                         await Application.Current.Dispatcher.InvokeAsync(() =>
                         {
-                            PFCDataSeries.Add(new DataPoint(capturedAttenValue, peakVal));
+                            var point = new DataPoint(capturedAttenValue, peakVal);
+
+                            PFCDataSeries.Add(point);
                             UpdateAllCharts(1);
+
+                            if (EnergyMaxControlVM != null)
+                            {
+                                EnergyMaxControlVM.PFCDataSeries.Add(point);
+                                EnergyMaxControlVM.UpdateAllCharts();
+                            }
                         });
                         break;
                 }
@@ -4631,6 +4791,12 @@ namespace SimpleSuperbIN_472.ViewModel
                             _IsMotorHomeAxisXBuffer = true;
                         if (programBuffer == ProgramBuffer.ACSC_BUFFER_1)
                             _IsMotorHomeAxisYBuffer = true;
+                        Debug.WriteLine($"ProgramBuffer={programBuffer}, XHome={_IsMotorHomeAxisXBuffer}, YHome={_IsMotorHomeAxisYBuffer}");
+                        _Messenger?.Send(new LogMessage(
+                            LogSource.SYS,
+                            "ACS",
+                            "Run_Buffer",
+                            $"ProgramBuffer={programBuffer}, XHome={_IsMotorHomeAxisXBuffer}, YHome={_IsMotorHomeAxisYBuffer}"));
                         break;
                     }
             }
@@ -4766,7 +4932,6 @@ namespace SimpleSuperbIN_472.ViewModel
         public RelayCommand FlowControlStopCommand { get; private set; }
         public RelayCommand SaveLogFileCommand { get; private set; }
         public RelayCommand ChangePreViewCommand { get; private set; }
-
         public RelayCommand SaveParameterCommand { get; private set; }
         public RelayCommand SaveParameterAsCommand { get; private set; }
         public RelayCommand DeleteParameterCommand { get; private set; }
