@@ -35,7 +35,7 @@ namespace SimpleSuperbIN_472
             e.Handled = false; // 或 true 讓程式繼續
         }
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
 
@@ -46,8 +46,11 @@ namespace SimpleSuperbIN_472
 
             _serviceProvider = services.BuildServiceProvider();
 
+            var vm = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
+            await vm.InitializeAsync();
+
             var shell = new MainWindow();
-            shell.DataContext = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
+            shell.DataContext = vm;
             shell.Show();
         }
 

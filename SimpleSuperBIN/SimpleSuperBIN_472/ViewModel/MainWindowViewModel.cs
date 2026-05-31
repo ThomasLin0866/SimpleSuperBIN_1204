@@ -81,8 +81,11 @@ namespace SimpleSuperbIN_472.ViewModel
             _Config = config;
             _FlowControl = flowControl;
             _RecipeManager = recipeManager;
+            _db = db;
 
             _PathDat = _Config.DatabasePath;
+
+            _uiDispatcher = Application.Current != null ? Application.Current.Dispatcher : null;
 
             messenger.Register<VisionTaskCommandMessage>(this, HandleVisionTaskCommandMessage);
             messenger.Register<LightControlTaskCommandMessage>(this, HandleLightControlTaskCommandMessage);
@@ -108,98 +111,13 @@ namespace SimpleSuperbIN_472.ViewModel
             LogMessageControlModel = logMessageControlModel;
             LogMessageControlModel.UpdateMode = LogListUpdateMode.InsertAtTop;
 
-            DispatcherTimer busySyncTimer = new DispatcherTimer();
-            busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
-            busySyncTimer.Tick += (s, e) => 
-            {
-                if (_FlowControl.IsBusy)
-                {
-                    IsBusy = true;
-                    _LastBusyTimeStamp = DateTime.Now;
-                }
-                else if (IsBusy)
-                {
-                    if ((DateTime.Now - _LastBusyTimeStamp).TotalMilliseconds > 1000)
-                    {
-                        IsBusy = false;
-                    }
-                }
-            };
-            busySyncTimer.Start();
-
-            InitializeSQLite(db, _Config.DatabasePath);
-            InitializeCommands();
-            InitializeIOControls();
-            InitializeMotionControls();
-            InitializeVisionControls();
-            InitializeSerialControls();
-            InitializeRemoteControls();
-            InitializeDXFControls();
-            InitializeLaserControls();
-
-            RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
-            RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
-            RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
-
-            LoginWindowVM = new LoginWindowViewModel(_Messenger);
-            LoginWindowVM.AccountDatas = AccountDatas;
-
-            var ctx = new RecipeRuntimeContext();
-            ctx.Acs = _AcsControllerService;
-            ctx.IOControl = _IOControlModule.IOService.IOAdapt;
-            ctx.LaserProvider = () => CurrentLaser;
-            ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
-            ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
-            ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
-            ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
-            //ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
-            //ctx.PathProvider = pathProvider;
-            RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
-
-            ClockControlModel = new ClockControlModel();
-            ClockControlModel.Initial();
-
-            //var brush = (SolidColorBrush)Application.Current.FindResource("BrushWhite");
-            //var oxyColorWhite = OxyColor.FromArgb(
-            //    brush.Color.A,
-            //    brush.Color.R,
-            //    brush.Color.G,
-            //    brush.Color.B
-            //);
-
-            StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
-            StatusAlertWindowVM.ButtonType = 1;
-
-            ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
-            ErrorCodeAlertWindowVM.ButtonType = 1;
-
-            _CheckMachineStatusTimer = new DispatcherTimer();
-            _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
-            _CheckMachineStatusTimer.Tick += async (s, e) =>
-            {
-                if (!_Disposed)
-                    await CheckStatus();
-            };
-            _CheckMachineStatusTimer.Start();
-
-            _taskTimer = new DispatcherTimer();
-            _taskTimer.Interval = TimeSpan.FromMilliseconds(50);
-            _taskTimer.Tick += (s, e) =>
-            {
-                if (_taskStartTime.HasValue && _FlowControl.IsBusy)
-                {
-                    _taskElapsed = DateTime.Now - _taskStartTime.Value;
-                    OnPropertyChanged(nameof(TaskElapsedTimeString));
-                }
-            };
-
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式啟動初始化", "初始化MainWindowViewModel", "DONE"));
         }
 
         private Task _flowControlStartTask;
         private bool _IsInitialized = false;
 
-        public async Task InitializeAsync(ISQLiteRepository db = null)
+        public async Task InitializeAsync()
         {
             if (_Disposed)
                 throw new ObjectDisposedException(nameof(MainWindowViewModel));
@@ -212,9 +130,15 @@ namespace SimpleSuperbIN_472.ViewModel
 
             await StartFlowControlAsync().ConfigureAwait(false);
 
-            Application.Current.Dispatcher.Invoke(() =>
+            var dispatcher = _uiDispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                return;
+            dispatcher.Invoke(() =>
             {
-                InitializeSQLite(db, _Config.DatabasePath);
+                if (_Disposed)
+                    return;
+
+                InitializeSQLite(_db, _Config.DatabasePath);
                 InitializeCommands();
                 InitializeIOControls();
                 InitializeMotionControls();
@@ -230,6 +154,12 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 LoginWindowVM = new LoginWindowViewModel(_Messenger);
                 LoginWindowVM.AccountDatas = AccountDatas;
+
+                StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
+                StatusAlertWindowVM.ButtonType = 1;
+
+                ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
+                ErrorCodeAlertWindowVM.ButtonType = 1;
 
                 var ctx = new RecipeRuntimeContext();
                 ctx.Acs = _AcsControllerService;
@@ -425,10 +355,18 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void InitializeTimers()
         {
-            DispatcherTimer busySyncTimer = new DispatcherTimer();
-            busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
-            busySyncTimer.Tick += (s, e) =>
+            if (_busySyncTimer != null)
             {
+                _busySyncTimer.Stop();
+                _busySyncTimer = null;
+            }
+
+            _busySyncTimer = new DispatcherTimer();
+            _busySyncTimer.Interval = TimeSpan.FromMilliseconds(100);
+            _busySyncTimer.Tick += (s, e) =>
+            {
+                if (_Disposed)
+                    return;
                 if (_FlowControl.IsBusy)
                 {
                     IsBusy = true;
@@ -442,7 +380,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
             };
-            busySyncTimer.Start();
+            _busySyncTimer.Start();
 
             _CheckMachineStatusTimer = new DispatcherTimer();
             _CheckMachineStatusTimer.Interval = TimeSpan.FromMilliseconds(100);
@@ -457,6 +395,9 @@ namespace SimpleSuperbIN_472.ViewModel
             _taskTimer.Interval = TimeSpan.FromMilliseconds(50);
             _taskTimer.Tick += (s, e) =>
             {
+                if (_Disposed)
+                    return;
+
                 if (_taskStartTime.HasValue && _FlowControl.IsBusy)
                 {
                     _taskElapsed = DateTime.Now - _taskStartTime.Value;
@@ -546,27 +487,49 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public new void Dispose()
         {
+            if (_Disposed)
+                return;
+
             _Disposed = true;
             _Messenger?.Send(new LogMessage(LogSource.SYS, "程式關閉", "程式關閉", "Dispose"));
 
-            ClockControlModel?.Dispose();
+            #region Unsubscribe events and dispose modules
 
-            if (UseEagleView)
+            if (_IOControlModule != null)
             {
-                if (_RealSenseControlVM.IsConnected)
-                {
-                    _RealSenseControlVM.Disconnect();
-                    _RealSenseControlVM.Dispose();
-                }
+                _IOControlModule.StatusChanged -= OnIOControlStatusChanged;
+            }
+            if (RecipeManagePageVM != null)
+            {
+                RecipeManagePageVM.PropertyChanged -= RecipeManagePageVM_PropertyChanged;
+            }
+            if (VisionControlVM != null)
+            {
+                VisionControlVM.PropertyChanged -= VisionControlVM_PropertyChanged;
+            }
+            if (RealSenseControlVM != null)
+            {
+                RealSenseControlVM.PropertyChanged -= RealSenseControlVM_PropertyChanged;
+            }
+            if (DXFVM != null)
+            {
+                DXFVM.PropertyChanged -= DXFVM_PropertyChanged;
             }
 
-            _flowControlCts.Cancel();
-            _FlowControl.Stop();
+            #endregion
+
+            #region Stop timers
 
             if (_RemoteControlPollingTimer != null)
             {
                 _RemoteControlPollingTimer.Stop();
                 _RemoteControlPollingTimer = null;
+            }
+
+            if (_busySyncTimer != null)
+            {
+                _busySyncTimer.Stop();
+                _busySyncTimer = null;
             }
 
             if (_serialPollingTimer != null)
@@ -575,39 +538,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 _serialPollingTimer = null;
             }
 
-            if (_SerialControl != null && _SerialControl.IsOpen)
-            {
-                try
-                {
-                    Task.Run(() => _SerialControl.DisconnectAsync()).Wait(2000);
-                }
-                catch { /* Dispose 階段不拋出例外 */ }
-                finally
-                {
-                    _SerialControl.Dispose();
-                    _SerialControl = null;
-                }
-            }
-
             if (_CheckMachineStatusTimer != null)
             {
                 _CheckMachineStatusTimer.Stop();
                 _CheckMachineStatusTimer = null;
-            }
-
-            if (OPTLightControlModel.IsConnected)
-            {
-                OPTLightControlModel.Disconnect();
-            }
-
-            if (VisionControlVM.IsConnected)
-            {
-                VisionControlVM.Disconnect();
-            }
-
-            if (UseEagleView && RealSenseControlVM.IsConnected)
-            {
-                RealSenseControlVM.Disconnect();
             }
 
             if (_LaserControlPollingTimer != null)
@@ -616,14 +550,147 @@ namespace SimpleSuperbIN_472.ViewModel
                 _LaserControlPollingTimer = null;
             }
 
+            if (_taskTimer != null)
+            {
+                _taskTimer.Stop();
+                _taskTimer = null;
+            }
+
+            #endregion
+
+            #region Stop flow control
+
+            if (_flowControlCts != null)
+            {
+                _flowControlCts.Cancel();
+                _flowControlCts.Dispose();
+                _flowControlCts = null;
+            }
+
+            _FlowControl?.Stop();
+
+            #endregion
+
+            #region Release UI-related resources
+
+            if (_ErrorCodeAlertWindowSingleton != null)
+            {
+                try
+                {
+                    _ErrorCodeAlertWindowSingleton.Close();
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    _ErrorCodeAlertWindowSingleton = null;
+                }
+            }
+
+            #endregion
+
+            #region Disconnect and dispose modules
+
+            ClockControlModel?.Dispose();
+
+            if (_SerialControl != null)
+            {
+                try
+                {
+                    if (_SerialControl.IsOpen)
+                    {
+                        Task.Run(() => _SerialControl.DisconnectAsync()).Wait(2000);
+                    }
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    _SerialControl.Dispose();
+                    _SerialControl = null;
+                }
+            }
+
+            if (_RCMModel != null)
+            {
+                try
+                {
+                    _RCMModel.Disconnect();
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    _RCMModel.Dispose();
+                    _RCMModel = null;
+                }
+            }
+
+            if (OPTLightControlModel != null && OPTLightControlModel.IsConnected)
+            {
+                OPTLightControlModel.Disconnect();
+            }
+
+            if (VisionControlVM != null)
+            {
+                try
+                {
+                    if (VisionControlVM.IsConnected)
+                        VisionControlVM.Disconnect();
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    VisionControlVM.Dispose();
+                    VisionControlVM = null;
+                }
+            }
+
+            if (RealSenseControlVM != null)
+            {
+                try
+                {
+                    if (RealSenseControlVM.IsConnected)
+                        RealSenseControlVM.Disconnect();
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    RealSenseControlVM.Dispose();
+                    RealSenseControlVM = null;
+                }
+            }
+
+            if (RecipeEditorVM != null)
+            {
+                RecipeEditorVM.Dispose();
+                RecipeEditorVM = null;
+            }
+
             _LaserControlModule?.Dispose();
+            _LaserControlModule = null;
 
             _EnergyMaxModule?.Dispose();
+            _EnergyMaxModule = null;
 
             if (_IOControlModule != null)
             {
                 _IOControlModule.Dispose();
+                _IOControlModule = null;
             }
+
+            _AcsControllerService?.Dispose();
+
+            #endregion
+
+            _Messenger?.UnregisterAll(this);
 
             base.Dispose();
         }
@@ -953,9 +1020,14 @@ namespace SimpleSuperbIN_472.ViewModel
                 _FlowControl.Stop();
                 Task.Run(async () =>
                 {
-                    await Task.Delay(1000);
+                    await Task.Delay(1000).ConfigureAwait(false);
+                    if (_Disposed)
+                        return;
                     await _FlowControl.StartAsync(FlowControlToken).ConfigureAwait(false);
-                    _FlowControlAbort = false;
+                    if (!_Disposed)
+                    {
+                        _FlowControlAbort = false;
+                    }
                 });
             });
 
@@ -1423,6 +1495,12 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private async Task CheckStatus()
         {
+            if (_Disposed)
+                return;
+            var app = Application.Current;
+            if (app == null)
+                return;
+
             bool IsErrorCodeAlertWindowOpen = false;
             IsErrorCodeAlertWindowOpen = Application.Current.Windows.OfType<ErrorCodeAlertWindow>().Any(w => w.IsActive);
             bool needToShowErrorCodeWindow = false;
@@ -1756,6 +1834,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private void OnIOControlStatusChanged(object sender, IOStatusChangedEventArgs e)
         {
+            if (_Disposed)
+                return;
+
             if (e.Port.HasValue && e.Value.HasValue)
             {
                 int port = e.Port.Value;
@@ -1778,24 +1859,48 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                     if (model?.Value != newValue)
                     {
-                        // 只在有變化時才更新
-                        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                        var dispatcher = _uiDispatcher;
+                        if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                            return;
+
+                        dispatcher.BeginInvoke(new Action(() =>
                         {
-                            model.Value = newValue;
+                            if (!_Disposed)
+                            {
+                                model.Value = newValue;
+                            }
                         }));
                     }
                 }
-                if (!DIPorts[0].Value) //緊急停止
+
+                if (!_Disposed && DIPorts != null && DIPorts.Count > 0 && !DIPorts[0].Value) //緊急停止
                 {
-                    DOPorts[3].Value = true;
+                    if (DOPorts != null && DOPorts.Count > 3)
+                    {
+                        DOPorts[3].Value = true;
+                    }
                 }
-                SyncAlertTowerFromDOPorts();
+
+                if (!_Disposed)
+                {
+                    SyncAlertTowerFromDOPorts();
+                }
             }
         }
 
         private IEnumerable<DioSettingModel> LoadDioSettings()
         {
             var list = new List<DioSettingModel>();
+
+            if (DioSettingDatas == null || DioSettingDatas.Count < 96)
+            {
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "LoadDioSettings",
+                    "DioSettingDatas",
+                    $"資料不足，Count={DioSettingDatas?.Count ?? 0}，預期至少 96 筆"));
+                //return list;
+            }
 
             // DI/DO: 4 ports, 8 bits each
             for (int port = 0; port < 4; port++)
@@ -2464,6 +2569,8 @@ namespace SimpleSuperbIN_472.ViewModel
                 _serialPollingTimer.Interval = TimeSpan.FromMilliseconds(66);
                 _serialPollingTimer.Tick += async (s, e) =>
                 {
+                    if (_Disposed)
+                        return;
                     if (_IsSerialPolling) return;
                     _IsSerialPolling = true;
 
@@ -2549,6 +2656,8 @@ namespace SimpleSuperbIN_472.ViewModel
             _RemoteControlPollingTimer.Interval = TimeSpan.FromMilliseconds(66);
             _RemoteControlPollingTimer.Tick += async (s, e) =>
             {
+                if (_Disposed)
+                    return;
                 if (_IsRemoteControlPolling) return;
                 _IsRemoteControlPolling = true;
                 try
@@ -2693,12 +2802,12 @@ namespace SimpleSuperbIN_472.ViewModel
                                 File.WriteAllText(saveFileDialog.FileName, sb.ToString(), Encoding.UTF8);
                                 PFCFileList.Clear();
                                 string supportDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports");
-                                if (System.IO.Directory.Exists(supportDir))
+                                if (Directory.Exists(supportDir))
                                 {
-                                    var files = System.IO.Directory.GetFiles(supportDir, "*.pfc");
+                                    var files = Directory.GetFiles(supportDir, "*.pfc");
                                     foreach (var file in files)
                                     {
-                                        string fileName = System.IO.Path.GetFileName(file);
+                                        string fileName = Path.GetFileName(file);
                                         PFCFileList.Add(fileName);
                                     }
                                     if (PFCFileList.Count > 0)
@@ -2735,6 +2844,8 @@ namespace SimpleSuperbIN_472.ViewModel
             _LaserControlPollingTimer.Interval = TimeSpan.FromMilliseconds(1100);
             _LaserControlPollingTimer.Tick += async (s, e) =>
             {
+                if (_Disposed)
+                    return;
                 if (_IsLaserControlPolling) return; // 防止重疊執行
                 _IsLaserControlPolling = true;
 
@@ -2944,6 +3055,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private DataBaseModule _DataBaseModule;
         private readonly IAppConfiguration _Config;
         private readonly RecipeManagerService _RecipeManager;
+        private readonly ISQLiteRepository _db;
 
         private bool _Disposed = false;
         private readonly IMessenger _Messenger;
@@ -2961,6 +3073,8 @@ namespace SimpleSuperbIN_472.ViewModel
         DispatcherTimer _LaserControlPollingTimer;
         private bool _IsLaserControlPolling = false;
         private int _LaserPollIndex = 0;
+
+        private readonly Dispatcher _uiDispatcher;
 
         /// <summary>
         /// EKSPA HTTP API 的輪詢 key 清單。
@@ -3061,6 +3175,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private DateTime? _taskStartTime;
         private DispatcherTimer _taskTimer;
+        private DispatcherTimer _busySyncTimer;
         private TimeSpan _taskElapsed = TimeSpan.Zero;
         public string TaskElapsedTimeString
         {
@@ -3852,11 +3967,11 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(PathDFCFile) || !System.IO.File.Exists(PathDFCFile))
+                if (string.IsNullOrWhiteSpace(PathDFCFile) || !File.Exists(PathDFCFile))
                     return;
 
                 var points = new ObservableCollection<DataPoint>();
-                var lines = System.IO.File.ReadAllLines(PathDFCFile, Encoding.UTF8);
+                var lines = File.ReadAllLines(PathDFCFile, Encoding.UTF8);
 
                 foreach (var line in lines)
                 {
@@ -4087,9 +4202,9 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             get
             {
-                if (System.IO.File.Exists(_BeamViewControlVM.DefaultProfileImagePath))
+                if (File.Exists(_BeamViewControlVM.DefaultProfileImagePath))
                 {
-                    return System.IO.File.GetLastWriteTime(_BeamViewControlVM.DefaultProfileImagePath).ToString("yyyy/MM/dd HH:mm:ss");
+                    return File.GetLastWriteTime(_BeamViewControlVM.DefaultProfileImagePath).ToString("yyyy/MM/dd HH:mm:ss");
                 }
                 else return "N/A";
             }
@@ -4636,6 +4751,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private async void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
         {
+            if (_Disposed)
+                return;
             try
             {
                 switch (message.Instruction)
@@ -4647,23 +4764,41 @@ namespace SimpleSuperbIN_472.ViewModel
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "CallbackForUpdateValue",
                             isSuccess ? "OK" : "Fail"));
 
+                        if (_Disposed || _EnergyMaxModule == null)
+                            return;
+
                         double capturedAttenValue = CurrentAttenValue;
 
                         double peakVal = await Task.Run(async () =>
                         {
+                            if (_Disposed || _EnergyMaxModule == null)
+                                return 0.0;
+
                             double tmpVal = _EnergyMaxModule.EnergyValue;
                             for (int i = 0; i < 10; i++)
                             {
-                                await Task.Delay(100);
+                                if (_Disposed || _EnergyMaxModule == null)
+                                    return tmpVal;
+                                await Task.Delay(100).ConfigureAwait(false);
                                 double current = _EnergyMaxModule.EnergyValue;
                                 Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
                                 tmpVal = Math.Max(tmpVal, current);
                             }
                             return tmpVal;
-                        });
+                        }).ConfigureAwait(false);
 
-                        await Application.Current.Dispatcher.InvokeAsync(() =>
+                        if (_Disposed)
+                            return;
+
+                        var dispatcher = _uiDispatcher;
+                        if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                            return;
+
+                        await dispatcher.InvokeAsync(() =>
                         {
+                            if (_Disposed)
+                                return;
+
                             var point = new DataPoint(capturedAttenValue, peakVal);
 
                             PFCDataSeries.Add(point);
@@ -4680,7 +4815,10 @@ namespace SimpleSuperbIN_472.ViewModel
             }
             catch (Exception ex)
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "HandleCallback", ex.Message));
+                if (!_Disposed)
+                {
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "EnergyMax", "HandleCallback", ex.Message));
+                }
             }
         }
 
