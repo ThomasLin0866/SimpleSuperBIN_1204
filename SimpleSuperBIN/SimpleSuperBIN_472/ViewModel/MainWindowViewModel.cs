@@ -1600,11 +1600,21 @@ namespace SimpleSuperbIN_472.ViewModel
 
                     var axisXStatus = _AcsControllerService.GetAxisStatus(AxisX);
                     var axisYStatus = _AcsControllerService.GetAxisStatus(AxisY);
+                    var axisZStatus = _AcsControllerService.GetAxisStatus(AxisZ);
+
+                    bool requireAxisXHome = IsAxisHomeRequired(AxisX);
+                    bool requireAxisYHome = IsAxisHomeRequired(AxisY);
+                    bool requireAxisZHome = IsAxisHomeRequired(AxisZ);
 
                     bool isAxisXHomed = axisXStatus != null && axisXStatus.IsHomed;
                     bool isAxisYHomed = axisYStatus != null && axisYStatus.IsHomed;
+                    bool isAxisZHomed = axisZStatus != null && axisZStatus.IsHomed;
 
-                    if (!isAxisXHomed)
+                    bool isAxisXReady = !requireAxisXHome || isAxisXHomed;
+                    bool isAxisYReady = !requireAxisYHome || isAxisYHomed;
+                    bool isAxisZReady = !requireAxisZHome || isAxisZHomed;
+
+                    if (requireAxisXHome && !isAxisXHomed)
                     {
                         errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15309));
                         if (null != errorData)
@@ -1612,7 +1622,11 @@ namespace SimpleSuperbIN_472.ViewModel
                         else
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisX尚未回Home"));
                     }
-                    if (!isAxisYHomed)
+                    else
+                    {
+                        RemoveHomeErrorCodeIfExists(15309);
+                    }
+                    if (requireAxisYHome && !isAxisYHomed)
                     {
                         errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15319));
                         if (null != errorData)
@@ -1620,7 +1634,23 @@ namespace SimpleSuperbIN_472.ViewModel
                         else
                             ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisY尚未回Home"));
                     }
-                    if (isAxisXHomed && isAxisYHomed)
+                    else
+                    {
+                        RemoveHomeErrorCodeIfExists(15319);
+                    }
+                    if (requireAxisZHome && !isAxisZHomed)
+                    {
+                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15329));
+                        if (null != errorData)
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                        else
+                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisZ尚未回Home"));
+                    }
+                    else
+                    {
+                        RemoveHomeErrorCodeIfExists(15329);
+                    }
+                    if (isAxisXReady && isAxisYReady && isAxisZReady)
                     {
                         foreach (var axis in MotionDashboardViewModel.AxisDatas)
                         {
@@ -3307,6 +3337,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private bool _HasRunMotorHomeAxisXBuffer = false;
         private bool _HasRunMotorHomeAxisYBuffer = false;
+        private bool _HasRunMotorHomeAxisZBuffer = false;
 
         #region Serial Control
 
@@ -4689,6 +4720,14 @@ namespace SimpleSuperbIN_472.ViewModel
                                                 default, default, default, default));
                                             //MotionDashboardViewModel.AxisHomeCommand.Execute("AxisY");
                                         }
+                                        if (MotionDashboardViewModel.MotorHomeAxisZBuffer != ACS.SPiiPlusNET.ProgramBuffer.ACSC_NONE)
+                                        {
+                                            _FlowControl.AddTask(new AcsRunBufferTask(
+                                                _AcsControllerService,
+                                                MotionDashboardViewModel.MotorHomeAxisZBuffer,
+                                                default, default, default, default));
+                                            //MotionDashboardViewModel.AxisHomeCommand.Execute("AxisZ");
+                                        }
                                         _FlowControl.AddTask(new AcsMoveTask(
                                             _AcsControllerService, 
                                             AxisX, AxisY, 
@@ -4936,11 +4975,16 @@ namespace SimpleSuperbIN_472.ViewModel
                             _HasRunMotorHomeAxisXBuffer = true;
                         if (programBuffer == ProgramBuffer.ACSC_BUFFER_1)
                             _HasRunMotorHomeAxisYBuffer = true;
+                        if (programBuffer == ProgramBuffer.ACSC_BUFFER_2)
+                            _HasRunMotorHomeAxisZBuffer = true;
                         _Messenger?.Send(new LogMessage(
                             LogSource.SYS,
                             "ACS",
                             "Run_Buffer",
-                            $"ProgramBuffer={programBuffer}, HasRunX={_HasRunMotorHomeAxisXBuffer}, HasRunY={_HasRunMotorHomeAxisYBuffer}"));
+                            $"ProgramBuffer={programBuffer}, " +
+                            $"HasRunX={_HasRunMotorHomeAxisXBuffer}, " +
+                            $"HasRunY={_HasRunMotorHomeAxisYBuffer}, " +
+                            $"HasRunZ={_HasRunMotorHomeAxisZBuffer}"));
                         break;
                     }
             }
@@ -5350,6 +5394,37 @@ namespace SimpleSuperbIN_472.ViewModel
         public static int Clamp(int value, int min, int max)
         {
             return value < min ? min : (value > max ? max : value);
+        }
+
+        #endregion
+
+        #region Helpers
+
+        private bool IsAxisHomeRequired(ACS.SPiiPlusNET.Axis axis)
+        {
+            if (MotionDashboardViewModel == null)
+                return false;
+
+            if (axis == AxisX)
+                return MotionDashboardViewModel.MotorHomeAxisXBuffer != ProgramBuffer.ACSC_NONE;
+
+            if (axis == AxisY)
+                return MotionDashboardViewModel.MotorHomeAxisYBuffer != ProgramBuffer.ACSC_NONE;
+
+            if (axis == AxisZ)
+                return MotionDashboardViewModel.MotorHomeAxisZBuffer != ProgramBuffer.ACSC_NONE;
+
+            return false;
+        }
+
+        private void RemoveHomeErrorCodeIfExists(int code)
+        {
+            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == code);
+            if (errorData != null)
+            {
+                ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                ErrorListDatas.Remove(errorData);
+            }
         }
 
         #endregion
