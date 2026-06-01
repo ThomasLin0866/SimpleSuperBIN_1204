@@ -12,6 +12,9 @@ using System.Linq;
 using System.Windows.Data;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
+using SimpleSuperbIN_472.FlowControl;
+using Win_ACSController_472.Model;
+using Win_LaserControl_DLL.Model;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
@@ -90,19 +93,7 @@ namespace SimpleSuperbIN_472.ViewModel
             CurrentRecipe = new RecipeDefinition { Name = "NewRecipe", Version = "1.0" };
             Steps = new ObservableCollection<RecipeStep>(CurrentRecipe.Steps);
 
-            StepTypeOptions = new ObservableCollection<string>(new[]
-            {
-                "FlowStep",
-                "DelayStep",
-                "MoveAxesStep",
-                "MotionStep",
-                "LaserStep",
-                "MovePathStep",
-                "BeamViewStep",
-                "EnergyMaxStep",
-            });
-            SelectedStepTypeOption = StepTypeOptions.FirstOrDefault();
-
+            InitializeOptionSources();
             InitializeCommands();
 
             HookDirtyTracking();
@@ -190,8 +181,6 @@ namespace SimpleSuperbIN_472.ViewModel
             set { _StatusMessage = value; OnPropertyChanged(nameof(StatusMessage)); }
         }
 
-        public ObservableCollection<string> StepTypeOptions { get; private set; }
-
         private string _SelectedStepTypeOption;
         public string SelectedStepTypeOption
         {
@@ -225,6 +214,118 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             get => _ErrorText;
             set => SetProperty(ref _ErrorText, value);
+        }
+
+        #endregion
+
+        #region Options
+
+        public ObservableCollection<string> StepTypeOptions { get; private set; }
+
+        public ObservableCollection<FlowControlTaskCommand> FlowCommandOptions { get; private set; }
+
+        public ObservableCollection<string> MotionCommandOptions { get; private set; }
+
+        public ObservableCollection<string> MotionAxisOptions { get; private set; }
+
+        public ObservableCollection<string> LaserActionOptions { get; private set; }
+
+        public ObservableCollection<string> LaserModeOptions { get; private set; }
+
+        public ObservableCollection<string> LaserValueStrOptions { get; private set; }
+
+        private void InitializeOptionSources()
+        {
+            StepTypeOptions = new ObservableCollection<string>(new[]
+            {
+                "FlowStep",
+                "DelayStep",
+                "MoveAxesStep",
+                "MotionStep",
+                "LaserStep",
+                "MovePathStep",
+                "BeamViewStep",
+                "EnergyMaxStep",
+                "RunBufferStep",
+                "DIOStep",
+            });
+            SelectedStepTypeOption = StepTypeOptions.FirstOrDefault();
+
+            FlowCommandOptions = new ObservableCollection<FlowControlTaskCommand>(new[]
+            {
+                FlowControlTaskCommand.Start,
+                FlowControlTaskCommand.Stop,
+                FlowControlTaskCommand.Reset,
+                FlowControlTaskCommand.Delay
+            });
+
+            MotionCommandOptions = new ObservableCollection<string>(new[]
+            {
+                MotionTaskCommand.MoveTo_Position_Axes.ToString(),
+                MotionTaskCommand.MoveTo_Position.ToString(),
+                MotionTaskCommand.Set_Velocity.ToString(),
+                MotionTaskCommand.Wait_Until_Stop.ToString(),
+                MotionTaskCommand.Wait_Until_Position.ToString(),
+                MotionTaskCommand.Wait_Until_Settled.ToString(),
+                MotionTaskCommand.Halt.ToString(),
+                MotionTaskCommand.Run_Buffer.ToString(),
+                MotionTaskCommand.Set_PEG.ToString()
+            });
+
+            MotionAxisOptions = new ObservableCollection<string>(new[]
+            {
+                "",
+                "X",
+                "Y",
+                "Z",
+                "R",
+                "T1",
+                "T2"
+            });
+
+            LaserActionOptions = new ObservableCollection<string>(new[]
+            {
+                LaserTaskCommand.Run.ToString(),
+                LaserTaskCommand.Stop.ToString(),
+                LaserTaskCommand.Fire.ToString(),
+                LaserTaskCommand.Energy.ToString(),
+                LaserTaskCommand.Burst.ToString(),
+                LaserTaskCommand.Attenuator.ToString(),
+                LaserTaskCommand.PGConfig.ToString(),
+                LaserTaskCommand.Wait.ToString()
+            });
+
+            LaserModeOptions = new ObservableCollection<string>(new[]
+            {
+                "",
+                "RunStop",
+                "SetEnergyLevel",
+                "SetBurstLength",
+                "SetBurstMode",
+                "SetAttnValue355nm",
+                "SetAttnValue532nm",
+                "SetAttnValue1064nm",
+                "355nm",
+                "532nm",
+                "1064nm",
+                "Wait"
+            });
+
+            LaserValueStrOptions = new ObservableCollection<string>(new[]
+            {
+                "",
+                "Run",
+                "Stop",
+                "OFF",
+                "Adjustment",
+                "Maximum",
+                "Continuous",
+                "Burst",
+                "Trigger",
+                "355nm",
+                "532nm",
+                "1064nm"
+            });
         }
 
         #endregion
@@ -418,15 +519,63 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             switch (name)
             {
-                case "FlowStep":      return new FlowStep();         // Command/WaitTimeMs 由 UI 編輯
-                case "DelayStep":     return new DelayStep();
-                case "MoveAxesStep":  return new MoveAxesStep();
-                case "MotionStep":    return new MotionStep();
-                case "LaserStep":     return new LaserStep();        // ActionText/Mode/Value... 由 UI 編輯
-                case "MovePathStep":  return new MovePathStep();
-                case "BeamViewStep":  return new BeamViewStep();
-                case "EnergyMaxStep": return new EnergyMaxStep();
-                default:              return null;
+                case "FlowStep":
+                    return new FlowStep
+                    {
+                        Command = FlowControlTaskCommand.Delay,
+                        WaitTimeMs = 100
+                    };
+                case "DelayStep":
+                    return new DelayStep
+                    {
+                        Milliseconds = 1000
+                    };
+                case "MoveAxesStep":
+                    return new MoveAxesStep
+                    {
+                        X = 0,
+                        Y = 0,
+                        WaitUntilStop = true,
+                        PreMoveDelayMs = 0,
+                        MoveDelayMs = 0,
+                        ExtraDelayMs = 0
+                    };
+                case "MotionStep":
+                    return new MotionStep
+                    {
+                        CommandText = MotionTaskCommand.MoveTo_Position_Axes.ToString(),
+                        Axis = "X",
+                        DependencyAxis = "Y",
+                        WaitUntilStop = true,
+                        PreMoveDelayMs = 0,
+                        MoveDelayMs = 0,
+                        ExtraDelayMs = 0,
+                        Description = "",
+                        FailOnUnknown = false
+                    };
+                case "LaserStep":
+                    return new LaserStep
+                    {
+                        ActionText = LaserTaskCommand.Energy.ToString(),
+                        Mode = "SetEnergyLevel",
+                        ValueStr = "Maximum",
+                        Value = 0,
+                        WaitTimeMs = 100,
+                        Description = "",
+                        FailOnUnknown = false
+                    };
+                case "MovePathStep":
+                    return new MovePathStep();
+                case "BeamViewStep":
+                    return new BeamViewStep();
+                case "EnergyMaxStep":
+                    return new EnergyMaxStep();
+                case "RunBufferStep":
+                    return new RunBufferStep();
+                case "DIOStep":
+                    return new DIOStep();
+                default:
+                    return null;
             }
         }
 

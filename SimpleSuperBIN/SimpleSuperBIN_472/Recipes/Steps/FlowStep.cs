@@ -17,20 +17,30 @@ namespace SimpleSuperbIN_472.Recipes.Steps
     {
         public FlowControlTaskCommand Command { get; set; }
         public int WaitTimeMs { get; set; } = 10;
+        public string Description { get; set; } = "";
 
         public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
         {
-            yield return new FlowTask(Command, $"Flow {Command}", TimeSpan.FromMilliseconds(WaitTimeMs));
+            var description = string.IsNullOrWhiteSpace(Description)
+                ? $"Flow {Command}"
+                : Description;
+
+            yield return new FlowTask(Command, description, TimeSpan.FromMilliseconds(WaitTimeMs));
         }
     }
 
     public sealed class DelayStep : RecipeStep
     {
         public int Milliseconds { get; set; } = 1000;
+        public string Description { get; set; } = "";
+
         public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
         {
             if (ctx.IsAbortRequested?.Invoke() == true) yield break;
-            yield return new DelayTask(Milliseconds);
+            var description = string.IsNullOrWhiteSpace(Description)
+                ? $"Delay {Milliseconds} ms"
+                : Description;
+            yield return new DelayTask(Milliseconds, description);
         }
     }
 
@@ -169,10 +179,15 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         public int PreMoveDelayMs { get; set; } = 0;
         public int MoveDelayMs { get; set; } = 0;
         public int ExtraDelayMs { get; set; } = 0;
+        public string Description { get; set; } = "";
 
         public override IEnumerable<IDeviceTask> BuildTasks(RecipeRuntimeContext ctx)
         {
             if (ctx.IsAbortRequested?.Invoke() == true) yield break;
+
+            var description = string.IsNullOrWhiteSpace(Description)
+                ? $"Move XY -> ({X:0.###},{Y:0.###})"
+                : Description;
 
             yield return new AcsMoveTask(
                 ctx.Acs,
@@ -180,7 +195,7 @@ namespace SimpleSuperbIN_472.Recipes.Steps
                 MotionTaskCommand.MoveTo_Position_Axes,
                 X, Y,
                 WaitUntilStop,
-                description: $"Move XY -> ({X:0.###},{Y:0.###})",
+                description,
                 pollTimeout: default,
                 moveTimeout: TimeSpan.FromSeconds(MoveDelayMs),
                 extraTimeout: TimeSpan.FromMilliseconds(ExtraDelayMs),
@@ -531,6 +546,8 @@ namespace SimpleSuperbIN_472.Recipes.Steps
         public bool Value { get; set; } = false;
 
         public int DelayAfterMs { get; set; } = 50;
+
+        public string Description { get; set; } = "";
 
         public override IEnumerable<string> Validate(RecipeRuntimeContext ctx)
         {

@@ -11,6 +11,8 @@
         xmlns:od="clr-namespace:System.Windows.Data;assembly=PresentationFramework"
         xmlns:recipes="clr-namespace:SimpleSuperbIN_472.Recipes"
         xmlns:step="clr-namespace:SimpleSuperbIN_472.Recipes.Steps"
+        xmlns:ioenum="clr-namespace:Win_IOController_DLL.Enum;assembly=Win_IOController_DLL"
+        xmlns:acs="clr-namespace:ACS.SPiiPlusNET;assembly=ACS.SPiiPlusNET"
         mc:Ignorable="d"
         Title="RecipeEditorView" Height="450" Width="1024"
         Background="{StaticResource BrushBlue-2}">
@@ -118,10 +120,53 @@
             <Setter Property="Margin"       Value="0,4"/>
         </Style>
         <Style TargetType="ComboBox">
-            <Setter Property="Margin"       Value="0,2"/>
-            <Setter Property="MinWidth"     Value="120"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="MinWidth" Value="120"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushGray-8}"/>
+            <Setter Property="Background" Value="{StaticResource BrushGray-4}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushGray-8}"/>
+            <Setter Property="Padding" Value="4,2"/>
         </Style>
-
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource BrushGray-7}"/>
+            <Setter Property="Background" Value="{StaticResource BrushGray-4}"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushGray-4}"/>
+                    <Setter Property="Foreground" Value="{StaticResource BrushGray-7}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource BrushGray-4}"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushGray-4}"/>
+                    <Setter Property="Foreground" Value="{StaticResource BrushGray-7}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource BrushGray-4}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RecipeEditorComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Foreground" Value="{StaticResource BrushGray-8}"/>
+            <Setter Property="Background" Value="{StaticResource BrushGray-4}"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushGray-7}"/>
+                    <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BrushGray-8}"/>
+                    <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        
+        <DataTemplate x:Key="RecipeEditorComboBoxTextTemplate">
+            <TextBlock Text="{Binding}"
+               Foreground="{StaticResource BrushGray-8}"
+               Background="Transparent"/>
+        </DataTemplate>
+        
         <DataTemplate x:Key="StepRowTemplate">
             <StackPanel Orientation="Horizontal" Margin="2">
                 <TextBlock Text="{Binding ., Converter={StaticResource StepIndexConverter},
@@ -144,7 +189,11 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Command"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Command,    UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.FlowCommandOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding Command, UpdateSourceTrigger=PropertyChanged}"
+                      ItemTemplate="{StaticResource RecipeEditorComboBoxTextTemplate}"
+                      ItemContainerStyle="{StaticResource RecipeEditorComboBoxItemStyle}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -153,6 +202,14 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="WaitTimeMs"/>
                     <TextBox   Grid.Column="1" Text="{Binding WaitTimeMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -169,6 +226,14 @@
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Milliseconds"/>
                     <TextBox   Grid.Column="1" Text="{Binding Milliseconds, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
             </StackPanel>
         </DataTemplate>
 
@@ -182,7 +247,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="X"/>
-                    <TextBox   Grid.Column="1" Text="{Binding X,             UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox   Grid.Column="1" Text="{Binding X, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -190,7 +255,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Y"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Y,             UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox   Grid.Column="1" Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -206,7 +271,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="PreMoveDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding PreMoveDelayMs,  UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox   Grid.Column="1" Text="{Binding PreMoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -214,7 +279,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="MoveDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding MoveDelayMs,     UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox   Grid.Column="1" Text="{Binding MoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -222,7 +287,15 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="ExtraDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding ExtraDelayMs,    UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox   Grid.Column="1" Text="{Binding ExtraDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -237,7 +310,9 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="CommandText"/>
-                    <TextBox   Grid.Column="1" Text="{Binding CommandText,       UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.MotionCommandOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding CommandText, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -245,7 +320,10 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Axis"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Axis,              UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.MotionAxisOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding Axis, UpdateSourceTrigger=PropertyChanged}"
+                      IsEditable="False"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -253,7 +331,10 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="DependencyAxis"/>
-                    <TextBox   Grid.Column="1" Text="{Binding DependencyAxis,    UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.MotionAxisOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding DependencyAxis, UpdateSourceTrigger=PropertyChanged}"
+                      IsEditable="False"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -261,7 +342,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="X (Position)"/>
-                    <TextBox   Grid.Column="1" Text="{Binding X,                 UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding X, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -269,7 +350,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Y (Dep. Position)"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Y,                 UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -285,7 +366,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="PreMoveDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding PreMoveDelayMs,    UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding PreMoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -293,7 +374,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="MoveDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding MoveDelayMs,       UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding MoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -301,7 +382,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="ExtraDelayMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding ExtraDelayMs,      UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding ExtraDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -309,7 +390,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Description,       UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -317,7 +398,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="FailOnUnknown"/>
-                    <CheckBox  Grid.Column="1" IsChecked="{Binding FailOnUnknown,UpdateSourceTrigger=PropertyChanged}"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding FailOnUnknown, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -332,7 +413,9 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="ActionText"/>
-                    <TextBox   Grid.Column="1" Text="{Binding ActionText,  UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.LaserActionOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding ActionText, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -340,31 +423,93 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Mode"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Mode,        UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.LaserModeOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding Mode, UpdateSourceTrigger=PropertyChanged}"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"/>
                 </Grid>
+                <TextBlock Margin="0,4,0,2" Foreground="{StaticResource BrushGray-4}" FontStyle="Italic">
+                    依 ActionText / Mode 顯示對應輸入欄位
+                </TextBlock>
+
+                <!-- ValueStr: Energy / PGConfig / Run / Stop / Wait / Burst(SetBurstMode) -->
                 <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActionText}" Value="Energy">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ActionText}" Value="PGConfig">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ActionText}" Value="Run">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ActionText}" Value="Stop">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ActionText}" Value="Wait">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ActionText}" Value="Burst"/>
+                                        <Condition Binding="{Binding Mode}" Value="SetBurstMode"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="ValueStr"/>
-                    <TextBox   Grid.Column="1" Text="{Binding ValueStr,    UpdateSourceTrigger=PropertyChanged}"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding DataContext.LaserValueStrOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                      SelectedItem="{Binding ValueStr, UpdateSourceTrigger=PropertyChanged}"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"/>
                 </Grid>
+
+                <!-- Numeric Value: Attenuator / Burst(SetBurstLength) -->
                 <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ActionText}" Value="Attenuator">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ActionText}" Value="Burst"/>
+                                        <Condition Binding="{Binding Mode}" Value="SetBurstLength"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Value (numeric)"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Value,       UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
+
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="150"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="WaitTimeMs"/>
-                    <TextBox   Grid.Column="1" Text="{Binding WaitTimeMs,  UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding WaitTimeMs, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -372,7 +517,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
-                    <TextBox   Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -380,7 +525,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource FieldLabel}" Text="FailOnUnknown"/>
-                    <CheckBox  Grid.Column="1" IsChecked="{Binding FailOnUnknown, UpdateSourceTrigger=PropertyChanged}"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding FailOnUnknown, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -504,7 +649,289 @@
                 </Grid>
             </StackPanel>
         </DataTemplate>
-        
+
+        <ObjectDataProvider x:Key="PathSourceValues"
+                    MethodName="GetValues"
+                    ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="recipes:PathSource"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <DataTemplate DataType="{x:Type step:MovePathStep}">
+            <StackPanel Margin="4">
+                <TextBlock Text="● MovePathStep" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" Foreground="{StaticResource BrushGray-3}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Source"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Source={StaticResource PathSourceValues}}"
+                      SelectedItem="{Binding Source, UpdateSourceTrigger=PropertyChanged}"
+                      ItemTemplate="{StaticResource RecipeEditorComboBoxTextTemplate}"
+                      ItemContainerStyle="{StaticResource RecipeEditorComboBoxItemStyle}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="WaitUntilStop"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding WaitUntilStop, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="PreMoveDelayMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding PreMoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="MoveDelayMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding MoveDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="CornerAngleThresholdDeg"/>
+                    <TextBox Grid.Column="1" Text="{Binding CornerAngleThresholdDeg, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="CornerExtraDelayMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding CornerExtraDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="ExtraDelayMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding ExtraDelayMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Separator Margin="0,6"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="TriggerAfterEachPoint"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding TriggerAfterEachPoint, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="TriggerWaitMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding TriggerWaitMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="TriggerDescription"/>
+                    <TextBox Grid.Column="1" Text="{Binding TriggerDescription, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Separator Margin="0,6"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="ApplyPointAttenuator"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding ApplyPointAttenuator, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="AttenuatorMode"/>
+                    <TextBox Grid.Column="1" Text="{Binding AttenuatorMode, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="AttenuatorWaitMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding AttenuatorWaitMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="AttenuatorMin"/>
+                    <TextBox Grid.Column="1" Text="{Binding AttenuatorMin, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="AttenuatorMax"/>
+                    <TextBox Grid.Column="1" Text="{Binding AttenuatorMax, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
+        <ObjectDataProvider x:Key="IOControlTypeValues"
+                    MethodName="GetValues"
+                    ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="ioenum:IOControlType"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <ObjectDataProvider x:Key="IOControlDirectionValues"
+                    MethodName="GetValues"
+                    ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="ioenum:IOControlDirection"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <DataTemplate DataType="{x:Type step:DIOStep}">
+            <StackPanel Margin="4">
+                <TextBlock Text="● DIOStep" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" Foreground="{StaticResource BrushGray-3}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="ControlType"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Source={StaticResource IOControlTypeValues}}"
+                      SelectedItem="{Binding ControlType, UpdateSourceTrigger=PropertyChanged}"
+                      ItemTemplate="{StaticResource RecipeEditorComboBoxTextTemplate}"
+                      ItemContainerStyle="{StaticResource RecipeEditorComboBoxItemStyle}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="ControlDirection"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Source={StaticResource IOControlDirectionValues}}"
+                      SelectedItem="{Binding ControlDirection, UpdateSourceTrigger=PropertyChanged}"
+                      ItemTemplate="{StaticResource RecipeEditorComboBoxTextTemplate}"
+                      ItemContainerStyle="{StaticResource RecipeEditorComboBoxItemStyle}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Port"/>
+                    <TextBox Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Bit"/>
+                    <TextBox Grid.Column="1" Text="{Binding Bit, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Value"/>
+                    <CheckBox Grid.Column="1" IsChecked="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="DelayAfterMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding DelayAfterMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
+        <ObjectDataProvider x:Key="ProgramBufferValues"
+                    MethodName="GetValues"
+                    ObjectType="{x:Type sys:Enum}">
+            <ObjectDataProvider.MethodParameters>
+                <x:Type TypeName="acs:ProgramBuffer"/>
+            </ObjectDataProvider.MethodParameters>
+        </ObjectDataProvider>
+        <DataTemplate DataType="{x:Type step:RunBufferStep}">
+            <StackPanel Margin="4">
+                <TextBlock Text="● RunBufferStep" FontWeight="Bold" FontSize="13" Margin="0,0,0,6" Foreground="{StaticResource BrushGray-3}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Buffer"/>
+                    <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Source={StaticResource ProgramBufferValues}}"
+                      SelectedItem="{Binding Buffer, UpdateSourceTrigger=PropertyChanged}"
+                      ItemTemplate="{StaticResource RecipeEditorComboBoxTextTemplate}"
+                      ItemContainerStyle="{StaticResource RecipeEditorComboBoxItemStyle}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description"/>
+                    <TextBox Grid.Column="1" Text="{Binding BufferDesc, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="WaitAfterMs"/>
+                    <TextBox Grid.Column="1" Text="{Binding WaitAfterMs, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -549,7 +976,7 @@
         <!-- ── 主內容：Left = Step List，Right = Editor/XAML Tab ── -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320" MinWidth="180"/>
+                <ColumnDefinition Width="450" MinWidth="180"/>
                 <ColumnDefinition Width="4"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
@@ -584,7 +1011,7 @@
                                                Foreground="{StaticResource BrushWhite}"/>
                                     <TextBlock Text="{Binding Description}"
                                                Foreground="{StaticResource BrushGray-6}" FontSize="11"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="100"/>
+                                               TextTrimming="CharacterEllipsis" MaxWidth="230"/>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
