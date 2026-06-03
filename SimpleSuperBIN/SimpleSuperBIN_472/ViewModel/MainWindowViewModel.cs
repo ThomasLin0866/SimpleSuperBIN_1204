@@ -60,6 +60,7 @@ using Win_SuperBBase_DLL.Model.SQLite;
 using Win_SuperBBase_DLL.ViewModel;
 using Win_VisionControl_DLL.Model;
 using Win_VisionControl_DLL.ViewModel;
+using static SimpleSuperbIN_472.Enum.SystemEnum;
 
 namespace SimpleSuperbIN_472.ViewModel
 {
@@ -117,6 +118,12 @@ namespace SimpleSuperbIN_472.ViewModel
         private Task _flowControlStartTask;
         private bool _IsInitialized = false;
 
+        private volatile bool _IsInitializingRecipe = false;
+        private volatile bool _InitializationRecipeCompleted = false;
+        private volatile bool _InitializationRecipeFailed = false;
+        private string _InitializationAbortReason = string.Empty;
+        private InitStage _CurrentInitStage = InitStage.None;
+
         public async Task InitializeAsync()
         {
             if (_Disposed)
@@ -128,59 +135,98 @@ namespace SimpleSuperbIN_472.ViewModel
             _FlowControlAbort = false;
             _FlowControlRunningAbort = false;
 
-            await StartFlowControlAsync().ConfigureAwait(false);
+            _IsInitializingRecipe = true;
+            _InitializationRecipeCompleted = false;
+            _InitializationRecipeFailed = false;
+            _InitializationAbortReason = string.Empty;
+            _CurrentInitStage = InitStage.StartingFlowControl;
 
-            var dispatcher = _uiDispatcher;
-            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
-                return;
-            dispatcher.Invoke(() =>
+            try
             {
-                if (_Disposed)
+                await StartFlowControlAsync().ConfigureAwait(false);
+
+                var dispatcher = _uiDispatcher;
+                if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
                     return;
 
-                InitializeSQLite(_db, _Config.DatabasePath);
-                InitializeCommands();
-                InitializeIOControls();
-                InitializeMotionControls();
-                InitializeVisionControls();
-                InitializeSerialControls();
-                InitializeRemoteControls();
-                InitializeDXFControls();
-                InitializeLaserControls();
+                dispatcher.Invoke(() =>
+                {
+                    if (_Disposed)
+                        return;
 
-                RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
-                RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
-                RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
+                    _CurrentInitStage = InitStage.InitializingModules;
 
-                LoginWindowVM = new LoginWindowViewModel(_Messenger);
-                LoginWindowVM.AccountDatas = AccountDatas;
+                    InitializeSQLite(_db, _Config.DatabasePath);
+                    InitializeCommands();
+                    InitializeIOControls();
+                    InitializeMotionControls();
+                    InitializeVisionControls();
+                    InitializeSerialControls();
+                    InitializeRemoteControls();
+                    InitializeDXFControls();
+                    InitializeLaserControls();
 
-                StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
-                StatusAlertWindowVM.ButtonType = 1;
+                    RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
+                    RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
+                    RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
 
-                ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
-                ErrorCodeAlertWindowVM.ButtonType = 1;
+                    LoginWindowVM = new LoginWindowViewModel(_Messenger);
+                    LoginWindowVM.AccountDatas = AccountDatas;
 
-                var ctx = new RecipeRuntimeContext();
-                ctx.Acs = _AcsControllerService;
-                ctx.IOControl = _IOControlModule.IOService.IOAdapt;
-                ctx.LaserProvider = () => CurrentLaser;
-                ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
-                ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
-                ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
-                ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
-                RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
+                    StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
+                    StatusAlertWindowVM.ButtonType = 1;
 
-                ClockControlModel = new ClockControlModel();
-                ClockControlModel.Initial();
+                    ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
+                    ErrorCodeAlertWindowVM.ButtonType = 1;
 
-                InitializeUiCollectionsAndCharts();
-                InitializeTimers();
+                    var ctx = new RecipeRuntimeContext();
+                    ctx.Acs = _AcsControllerService;
+                    ctx.IOControl = _IOControlModule.IOService.IOAdapt;
+                    ctx.LaserProvider = () => CurrentLaser;
+                    ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
+                    ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
+                    ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+                    ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+                    ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
 
-                RunInitializeRecipe();
-            });
+                    RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
 
-            _IsInitialized = true;
+                    ClockControlModel = new ClockControlModel();
+                    ClockControlModel.Initial();
+
+                    InitializeUiCollectionsAndCharts();
+                    InitializeTimers();
+                });
+
+                _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
+
+                bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
+                if (!initOk)
+                {
+                    _InitializationRecipeFailed = true;
+                    _CurrentInitStage = InitStage.Failed;
+                    return;
+                }
+
+                _CurrentInitStage = InitStage.Completed;
+                _IsInitialized = true;
+            }
+            catch (Exception ex)
+            {
+                _InitializationRecipeFailed = true;
+                _CurrentInitStage = InitStage.Failed;
+                _InitializationAbortReason = ex.Message;
+
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "InitializeAsync",
+                    "Exception",
+                    ex.Message));
+            }
+            finally
+            {
+                _IsInitializingRecipe = false;
+            }
         }
 
         private async Task StartFlowControlAsync()
@@ -387,7 +433,7 @@ namespace SimpleSuperbIN_472.ViewModel
             _CheckMachineStatusTimer.Tick += async (s, e) =>
             {
                 if (!_Disposed)
-                    await CheckStatus();
+                    await CheckStatusAsync();
             };
             _CheckMachineStatusTimer.Start();
 
@@ -1366,7 +1412,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", delayValue));
 
-                for (double curAttenValue = pwMeasurement.StartPW; curAttenValue < pwMeasurement.EndPW; curAttenValue += pwMeasurement.IncrementalPW)
+                for (double curAttenValue = pwMeasurement.StartPW; curAttenValue <= pwMeasurement.EndPW; curAttenValue += pwMeasurement.IncrementalPW)
                 {
                     if (isUseLaser)
                     {
@@ -1375,8 +1421,16 @@ namespace SimpleSuperbIN_472.ViewModel
                         _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for measurement {pwMeasurement.MeasurementTime}", (int)pwMeasurement.MeasurementTime));
                     }
                     _FlowControl.AddTask(new EnergyMaxTask(_EnergyMaxModule?.ControlVM?.EnergyMaxAdapter, EnergyMaxTaskCommand.CallbackForUpdateValue, "CallbackForUpdateValue", delayValue));
+                    if (isUseLaser)
+                    {
+                        _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Wait, laserSetting.WaveLength, "", 0, $"Measurement wait for cooling {pwMeasurement.CoolingTime}", (int)pwMeasurement.MeasurementTime));
+                    }
                 }
-                if (isUseLaser) AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
+                if (isUseLaser)
+                {
+                    _FlowControl.AddTask(new LaserTask(CurrentLaser, LaserTaskCommand.Wait, "Wait", "", 0, "", 5000));
+                    AddLaserShutdownTask(laserSetting.WaveLength, delayValue, "Measurement Finish, Laser Off");
+                }
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Stop, "FlowControl Finish", TimeSpan.FromMilliseconds(10)));
                 _FlowControl.AddTask(new FlowTask(FlowControlTaskCommand.Reset, "FlowControl Finish, Reset count", TimeSpan.FromMilliseconds(10)));
             }, _ => !_IsBusy);
@@ -1493,307 +1547,99 @@ namespace SimpleSuperbIN_472.ViewModel
             OnPropertyChanged(e.PropertyName);
         }
 
-        private async Task CheckStatus()
+        private async Task CheckStatusAsync()
         {
-            if (_Disposed)
-                return;
-            var app = Application.Current;
-            if (app == null)
-                return;
-
-            bool IsErrorCodeAlertWindowOpen = false;
-            IsErrorCodeAlertWindowOpen = Application.Current.Windows.OfType<ErrorCodeAlertWindow>().Any(w => w.IsActive);
             bool needToShowErrorCodeWindow = false;
-            for (int i = 0; i < DIPorts.Count; i++)
-            {
-                switch (i)
-                {
-                    case 0: //緊急停止
-                        {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 10601);
-                            if (!DIPorts[i].Value)
-                            {
-                                DOPorts[3].Value = true;
-                                SyncAlertTowerFromDOPorts();
-                                needToShowErrorCodeWindow = true;
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "緊急停止"));
-                                if (IsLaserConnected && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                                {
-                                    await Task.Run(async () =>
-                                    {
-                                        await _LaserControlModule.StopAsync();
-                                        await Task.Delay(1000);
-                                    });
-                                }
-                                if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                                {
-                                    #if DEBUG
-                                    Debug.WriteLine($"緊急停止");
-                                    #else
-                                    _FlowControlAbort = true;
-                                    #endif
-                                }
-                            }
-                            else
-                            {
-                                if (null != errorData)
-                                {
-                                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
-                                    ErrorListDatas.Remove(errorData);
-                                }
-                            }
-                            break;
-                        }
-                    case 1: //門檢
-                        {
-                            var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 15610);
-                            if (!DIPorts[i].Value && !ErrorCodeAlertWindowVM.IsDoorCheckByPass)
-                            {
-                                DOPorts[0].Value = true;
-                                SyncAlertTowerFromDOPorts();
-                                needToShowErrorCodeWindow = true;
-                                if (null != errorData)
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                else
-                                    ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "DIPorts", "門檢"));
-                                if (IsLaserConnected && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                                {
-                                    AddLaserShutdownTask(SelectedLaserSettingItem?.Clone().WaveLength, 1000, "Exit, Laser Off");
-                                    await Task.Run(async () =>
-                                    {
-                                        await _LaserControlModule.ShutdownAsync();
-                                        await _LaserControlModule.StopAsync();
-                                        await Task.Delay(1000);
-                                    });
-                                }
-                                if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                                {
-                                    _FlowControlAbort = true;
-                                }
-                            }
-                            else
-                            {
-                                if (null != errorData)
-                                {
-                                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
-                                    ErrorListDatas.Remove(errorData);
-                                }
-                            }
-                        }
-                        break;
-                }
-            }
 
-            if (null != _AcsControllerService)
+            // 初始化配方執行中：只顯示告警，不直接中止流程
+            bool suppressAbort = _IsInitializingRecipe && !_InitializationRecipeCompleted;
+
+            // ===== Motion / ACS =====
+            if (MotionDashboardViewModel != null)
             {
                 var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20301);
-                if (_AcsControllerService.IsConnected)
-                {
-                    if (null != errorData)
-                    {
-                        ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
-                        ErrorListDatas.Remove(errorData);
-                    }
 
-                    var axisXStatus = _AcsControllerService.GetAxisStatus(AxisX);
-                    var axisYStatus = _AcsControllerService.GetAxisStatus(AxisY);
-                    var axisZStatus = _AcsControllerService.GetAxisStatus(AxisZ);
-
-                    bool requireAxisXHome = IsAxisHomeRequired(AxisX);
-                    bool requireAxisYHome = IsAxisHomeRequired(AxisY);
-                    bool requireAxisZHome = IsAxisHomeRequired(AxisZ);
-
-                    bool isAxisXHomed = axisXStatus != null && axisXStatus.IsHomed;
-                    bool isAxisYHomed = axisYStatus != null && axisYStatus.IsHomed;
-                    bool isAxisZHomed = axisZStatus != null && axisZStatus.IsHomed;
-
-                    bool isAxisXReady = !requireAxisXHome || isAxisXHomed;
-                    bool isAxisYReady = !requireAxisYHome || isAxisYHomed;
-                    bool isAxisZReady = !requireAxisZHome || isAxisZHomed;
-
-                    if (requireAxisXHome && !isAxisXHomed)
-                    {
-                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15309));
-                        if (null != errorData)
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                        else
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisX尚未回Home"));
-                    }
-                    else
-                    {
-                        RemoveHomeErrorCodeIfExists(15309);
-                    }
-                    if (requireAxisYHome && !isAxisYHomed)
-                    {
-                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15319));
-                        if (null != errorData)
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                        else
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisY尚未回Home"));
-                    }
-                    else
-                    {
-                        RemoveHomeErrorCodeIfExists(15319);
-                    }
-                    if (requireAxisZHome && !isAxisZHomed)
-                    {
-                        errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (15329));
-                        if (null != errorData)
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                        else
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "AxisZ尚未回Home"));
-                    }
-                    else
-                    {
-                        RemoveHomeErrorCodeIfExists(15329);
-                    }
-                    if (isAxisXReady && isAxisYReady && isAxisZReady)
-                    {
-                        foreach (var axis in MotionDashboardViewModel.AxisDatas)
-                        {
-                            //var axisStatus = _AcsControllerService.GetAllAxisStatus(axis.AxisNo);
-                            string targetAxis = "";
-                            int basicCode = 0;
-                            switch (axis.MotionAxis)
-                            {
-                                case MotionAxis.X: targetAxis = "X"; basicCode = 15303; break;
-                                case MotionAxis.Y: targetAxis = "Y"; basicCode = 15313; break;
-                                case MotionAxis.Z: targetAxis = "Z"; basicCode = 15323; break;
-                                case MotionAxis.R: targetAxis = "R"; basicCode = 15353; break;
-                                case MotionAxis.T1: targetAxis = "T1"; basicCode = 15333; break;
-                                case MotionAxis.T2: targetAxis = "T2"; basicCode = 15343; break;
-                                default: break;
-                            }
-
-                            MotionSettingModel msm = null;
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_R_LIMIT");
-                            if (null != msm)
-                            {
-                                msm.Value = axis.RightLimit;
-                                if (msm.Value)
-                                {
-                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 1));
-                                    if (null != errorData)
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                    else
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "RightLimit"));
-                                }
-                            }
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_L_LIMIT");
-                            if (null != msm)
-                            {
-                                msm.Value = axis.LeftLimit;
-                                if (msm.Value)
-                                {
-                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 0));
-                                    if (null != errorData)
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                    else
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "LeftLimit"));
-                                }
-                            }
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SRLIMIT");
-                            if (null != msm)
-                            {
-                                msm.Value = axis.SoftwareRightLimit;
-                                if (msm.Value)
-                                {
-                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 3));
-                                    if (null != errorData)
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                    else
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareRightLimit"));
-                                }
-                            }
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_SLLIMIT");
-                            if (null != msm)
-                            {
-                                msm.Value = axis.SoftwareLeftLimit;
-                                if (msm.Value)
-                                {
-                                    errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == (basicCode + 2));
-                                    if (null != errorData)
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                                    else
-                                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(-999, "Unknown", "AxisStatus", "SoftwareLeftLimit"));
-                                }
-                            }
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ACCELE");
-                            if (null != msm) msm.Value = axis.IsAccelerating;
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}_ENABLED");
-                            if (null != msm) msm.Value = axis.IsEnable;
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}__INPOS");
-                            if (null != msm) msm.Value = axis.IsInPosition;
-                            msm = MotionStatus.FirstOrDefault(cell => cell.Name == $"{targetAxis}____MOV");
-                            if (null != msm) msm.Value = axis.IsMoving;
-                        }
-                    }
-                }
-                else
+                if (!MotionDashboardViewModel.IsConnected)
                 {
                     needToShowErrorCodeWindow = true;
-                    if (null != errorData)
+
+                    if (errorData != null)
                         ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
                     else
-                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20301, "警告停機 Warning - Stop", "執行前後 Pre/Post", "平移台控制器尚未連線 Stage controller not connected"));
-                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+                        ErrorCodeAlertWindowVM.AddErrorCode(
+                            new ErrorCodeModel(20301, "警告停機 Warning - Stop", "執行前後 Pre/Post", "平移台控制器尚未連線 Stage controller not connected"));
+
+                    if (!suppressAbort && !_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
                     {
                         _FlowControlAbort = true;
+                        _InitializationAbortReason = "ACS not connected.";
                     }
                 }
-            }
-
-            if (_EnergyMaxModule != null)
-            {
-                if (!_IsEnergyMaxInitializing)
-                {
-                    var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
-                    if (!_EnergyMaxModule.IsConnected)
-                    {
-                        needToShowErrorCodeWindow = true;
-                        if (null != errorData)
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                        else
-                            ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20701, "警告停機 Warning - Stop", "執行前後 Pre/Post", "EnergyMax 尚未連線 EnergyMax not connected"));
-                        if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                        {
-                            _FlowControlAbort = true;
-                        }
-                    }
-                    else if (null != errorData)
-                    {
-                        ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
-                        ErrorListDatas.Remove(errorData);
-                    }
-                }
-            }
-
-            if (null != BeamViewControlVM)
-            {
-                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20801);
-                if (!BeamViewControlVM.IsConnected)
-                {
-                    needToShowErrorCodeWindow = true;
-                    if (null != errorData)
-                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
-                    else
-                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(20801, "警告停機 Warning - Stop", "執行前後 Pre/Post", "BeamView 尚未連線 BeamView not connected"));
-                    if (!_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
-                    {
-                        _FlowControlAbort = true;
-                    }
-                }
-                else if (null != errorData)
+                else if (errorData != null)
                 {
                     ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
                     ErrorListDatas.Remove(errorData);
                 }
             }
 
-            if (!IsErrorCodeAlertWindowOpen && needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+            // ===== EnergyMax =====
+            if (_EnergyMaxModule != null && !_IsEnergyMaxInitializing)
+            {
+                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20701);
+
+                if (!_EnergyMaxModule.IsConnected)
+                {
+                    needToShowErrorCodeWindow = true;
+
+                    if (errorData != null)
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                    else
+                        ErrorCodeAlertWindowVM.AddErrorCode(
+                            new ErrorCodeModel(20701, "警告停機 Warning - Stop", "執行前後 Pre/Post", "EnergyMax 尚未連線 EnergyMax not connected"));
+
+                    if (!suppressAbort && !_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+                    {
+                        _FlowControlAbort = true;
+                        _InitializationAbortReason = "EnergyMax not connected.";
+                    }
+                }
+                else if (errorData != null)
+                {
+                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                    ErrorListDatas.Remove(errorData);
+                }
+            }
+
+            // ===== BeamView =====
+            if (BeamViewControlVM != null)
+            {
+                var errorData = ErrorListDatas.FirstOrDefault(cell => cell.Code == 20801);
+
+                if (!BeamViewControlVM.IsConnected)
+                {
+                    needToShowErrorCodeWindow = true;
+
+                    if (errorData != null)
+                        ErrorCodeAlertWindowVM.AddErrorCode(new ErrorCodeModel(errorData));
+                    else
+                        ErrorCodeAlertWindowVM.AddErrorCode(
+                            new ErrorCodeModel(20801, "警告停機 Warning - Stop", "執行前後 Pre/Post", "BeamView 尚未連線 BeamView not connected"));
+
+                    if (!suppressAbort && !_FlowControlAbort && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
+                    {
+                        _FlowControlAbort = true;
+                        _InitializationAbortReason = "BeamView not connected.";
+                    }
+                }
+                else if (errorData != null)
+                {
+                    ErrorCodeAlertWindowVM.RemoveErrorCode(errorData.Code);
+                    ErrorListDatas.Remove(errorData);
+                }
+            }
+
+            // ===== 顯示告警視窗 =====
+            if (needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
             {
                 if (_ErrorCodeAlertWindowSingleton == null || !_ErrorCodeAlertWindowSingleton.IsVisible)
                 {
@@ -1804,14 +1650,15 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
                 else
                 {
-                    // 若已存在，BringToFront 或更新內容即可
                     _ErrorCodeAlertWindowSingleton.Activate();
                 }
 
-                if (_FlowControlAbort)
+                // 只有非初始化階段才真的停 Flow
+                if (!suppressAbort && _FlowControlAbort)
                 {
                     FlowControlStopCommand.Execute(null);
                 }
+
                 await Task.Delay(1000);
             }
         }
@@ -2770,6 +2617,8 @@ namespace SimpleSuperbIN_472.ViewModel
             });
             UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
             BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
+            BeamViewControlVM.Initialize(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files"));
+            BeamViewControlVM.StartBeamViewAutoConnect();
 
             _EnergyMaxModule = new EnergyMaxModule(_Messenger);
             _IsEnergyMaxInitializing = true;
@@ -2932,7 +2781,7 @@ namespace SimpleSuperbIN_472.ViewModel
             };
         }
 
-        private void RunInitializeRecipe()
+        private async Task<bool> RunInitializeRecipeAsync()
         {
             try
             {
@@ -2953,22 +2802,42 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 if (!File.Exists(xamlPath))
                 {
-                    _Messenger?.Send(new LogMessage(LogSource.SYS,
-                        "Initialize Recipe", "File Not Found", xamlPath));
-                    return;
+                    _InitializationAbortReason = "Initialize.xaml not found: " + xamlPath;
+
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "Initialize Recipe",
+                        "File Not Found",
+                        xamlPath));
+
+                    return false;
                 }
 
                 var recipe = factory.LoadFromXaml(xamlPath);
                 var errors = factory.Validate(recipe, ctx);
                 if (errors != null && errors.Count > 0)
                 {
-                    _Messenger?.Send(new LogMessage(LogSource.SYS,
-                        "Initialize Recipe", "Validate Error",
-                        string.Join("\r\n", errors)));
-                    return;
+                    _InitializationAbortReason = string.Join("\r\n", errors);
+
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "Initialize Recipe",
+                        "Validate Error",
+                        _InitializationAbortReason));
+
+                    return false;
                 }
 
                 var compiledTasks = factory.Compile(recipe, ctx).ToList();
+                if (compiledTasks.Count == 0)
+                {
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "Initialize Recipe",
+                        "Skip",
+                        "No tasks compiled."));
+                    return true;
+                }
 
                 foreach (var task in compiledTasks)
                 {
@@ -2976,20 +2845,95 @@ namespace SimpleSuperbIN_472.ViewModel
                         LogSource.SYS,
                         "Initialize Recipe",
                         "Compiled Task",
-                        $"{task.GetType().Name} | {task.Description}"));
+                        task.GetType().Name + " | " + task.Description));
                 }
 
                 foreach (var task in compiledTasks)
                     _FlowControl.AddTask(task);
 
-                _Messenger?.Send(new LogMessage(LogSource.SYS,
-                    "Initialize Recipe", "Enqueued", "Initialize.xaml OK"));
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "Initialize Recipe",
+                    "Enqueued",
+                    "Initialize.xaml OK"));
+
+                _CurrentInitStage = InitStage.WaitingInitializeRecipe;
+
+                bool completed = await WaitInitializeRecipeFinishedAsync(
+                    expectedTaskCount: compiledTasks.Count,
+                    timeout: TimeSpan.FromMinutes(3))
+                    .ConfigureAwait(false);
+
+                if (!completed)
+                {
+                    _InitializationAbortReason = string.IsNullOrWhiteSpace(_InitializationAbortReason)
+                        ? "Initialize recipe timeout or aborted."
+                        : _InitializationAbortReason;
+
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "Initialize Recipe",
+                        "Failed",
+                        _InitializationAbortReason));
+
+                    return false;
+                }
+
+                _InitializationRecipeCompleted = true;
+
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "Initialize Recipe",
+                    "Completed",
+                    "Initialize.xaml finished successfully."));
+
+                return true;
             }
             catch (Exception ex)
             {
-                _Messenger?.Send(new LogMessage(LogSource.SYS,
-                    "Initialize Recipe", "Error", ex.Message));
+                _InitializationAbortReason = ex.Message;
+
+                _Messenger?.Send(new LogMessage(
+                    LogSource.SYS,
+                    "Initialize Recipe",
+                    "Error",
+                    ex.Message));
+
+                return false;
             }
+        }
+
+        private async Task<bool> WaitInitializeRecipeFinishedAsync(int expectedTaskCount, TimeSpan timeout)
+        {
+            var sw = Stopwatch.StartNew();
+
+            while (sw.Elapsed < timeout)
+            {
+                if (_Disposed)
+                {
+                    _InitializationAbortReason = "ViewModel disposed during initialization.";
+                    return false;
+                }
+
+                if (_FlowControlAbort || _FlowControlRunningAbort)
+                {
+                    _InitializationAbortReason = "Initialization aborted by flow control.";
+                    return false;
+                }
+
+                // 如果 FlowControl 已經把這批初始化任務跑完
+                if (_FlowControl != null &&
+                    _FlowControl.FinishedTaskCount >= expectedTaskCount &&
+                    !_FlowControl.IsBusy)
+                {
+                    return true;
+                }
+
+                await Task.Delay(100).ConfigureAwait(false);
+            }
+
+            _InitializationAbortReason = "WaitInitializeRecipeFinishedAsync timeout.";
+            return false;
         }
 
         #region FlowControl
@@ -4825,7 +4769,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 if (_Disposed || _EnergyMaxModule == null)
                                     return tmpVal;
-                                await Task.Delay(100).ConfigureAwait(false);
+                                await Task.Delay(200).ConfigureAwait(false);
                                 double current = _EnergyMaxModule.EnergyValue;
                                 Debug.WriteLine($"EnergyMax:{capturedAttenValue}, {tmpVal}, {current}");
                                 tmpVal = Math.Max(tmpVal, current);

@@ -789,13 +789,13 @@
                                                  Content="Camera" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.BeamView}"
-                                                 Content="BeamView" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
+                                                 Content="BeamProfile" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.EnergyMax}"
-                                                 Content="EnergyMax" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
+                                                 Content="PowerMeter" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.Laser}"
-                                                 Content="Laser" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
+                                                 Content="Power Measure" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>
                                     <RadioButton Command="{Binding SelectEngPageTypeCommand}"
                                                  CommandParameter="{x:Static pgTypes:EngSubPageEnum.PointSensor}" Visibility="Collapsed"
                                                  Content="Point Sensor" GroupName="EngineerSubPageGroup" Height="50" Style="{StaticResource TextRadioButtonStyle}"/>

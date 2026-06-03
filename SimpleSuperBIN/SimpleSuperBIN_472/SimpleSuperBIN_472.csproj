@@ -76,6 +76,7 @@
     <Compile Include="Data\ISQLiteRepository.cs" />
     <Compile Include="Data\SQLiteRepository.cs" />
     <Compile Include="Enum\LaserControlEnum.cs" />
+    <Compile Include="Enum\SystemEnum.cs" />
     <Compile Include="Event\IOMessage.cs" />
     <Compile Include="FlowControl\FlowControl.cs" />
     <Compile Include="FlowControl\FlowTask.cs" />

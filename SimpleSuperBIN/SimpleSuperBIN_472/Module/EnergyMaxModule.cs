@@ -39,5 +39,17 @@ namespace SimpleSuperbIN_472.Module
             Task.Run(async () => await DisconnectAsync()).Wait(2000);
             ControlVM = null;
         }
+
+        public void SetTriggerLevel(double range)
+        {
+            if (ControlVM != null && ControlVM.IsConnected)
+            {
+                if (range < 0.001) range = 0.001;
+                if (range > 30.0) range = 30.0;
+                ControlVM.SendCmdText = "TRIGger:LEVel";
+                ControlVM.SendCmdParameterText = $"{range}";
+                ControlVM.SendCommand.Execute(null);
+            }
+        }
     }
 }

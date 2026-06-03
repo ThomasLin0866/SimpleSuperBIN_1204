@@ -21,27 +21,37 @@ namespace SimpleSuperbIN_472.FlowControl
             _Messenger = messenger ?? WeakReferenceMessenger.Default;
         }
 
+        #region Fields
+
         private readonly IMessenger _Messenger;
+        private readonly ConcurrentQueue<IDeviceTask> _tasks = new ConcurrentQueue<IDeviceTask>();
+        private CancellationTokenSource _cts;
+
+        private volatile bool _isRunning = false;
+        private bool _isPaused = false;
+        private bool _IsBusy = false;
+
+        private IDeviceTask _currentTask;
+        private int _QueueTaskCount = 0;
+        private int _FinishedTaskCount = 0;
+
+        #endregion
+
+        #region Properties
 
         public event Action<IDeviceTask> TaskStarted;
         public event Action<IDeviceTask> TaskCompleted;
         public event Action<IDeviceTask, Exception> TaskFailed;
 
-        private readonly ConcurrentQueue<IDeviceTask> _tasks = new ConcurrentQueue<IDeviceTask>();
-        private volatile bool _isRunning = false;
         public bool IsRunning => _isRunning;
-        private CancellationTokenSource _cts;
-        private bool _isPaused = false;
         public bool IsPaused => _isPaused;
-
-        private bool _IsBusy = false;
         public bool IsBusy => _IsBusy;
 
-        private IDeviceTask _currentTask;
+        public int FinishedTaskCount => _FinishedTaskCount;
+        public int QueueTaskCount => _QueueTaskCount;
         public IDeviceTask CurrentTask => _currentTask;
 
-        private int _QueueTaskCount = 0;
-        private int _FinishedTaskCount = 0;
+        #endregion
 
         public void AddTask(IDeviceTask task)
         {
