@@ -47,11 +47,11 @@ namespace SimpleSuperbIN_472
             _serviceProvider = services.BuildServiceProvider();
 
             var vm = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
-            await vm.InitializeAsync();
 
             var shell = new MainWindow();
             shell.DataContext = vm;
             shell.Show();
+            await vm.InitializeAsync();
         }
 
         private static void RegisterInfrastructure(IServiceCollection services)

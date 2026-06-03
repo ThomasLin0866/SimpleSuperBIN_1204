@@ -1639,12 +1639,24 @@ namespace SimpleSuperbIN_472.ViewModel
             }
 
             // ===== 顯示告警視窗 =====
+            // 初始化階段只記錄錯誤碼，不彈視窗、不停止 Flow。
+            // 避免 MainWindow 尚未建立時，ErrorCodeAlertWindow 被 WPF 視為 Application.Current.MainWindow。
+            if (suppressAbort)
+            {
+                return;
+            }
             if (needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass)
             {
                 if (_ErrorCodeAlertWindowSingleton == null || !_ErrorCodeAlertWindowSingleton.IsVisible)
                 {
                     _ErrorCodeAlertWindowSingleton = new ErrorCodeAlertWindow(_Messenger, ErrorCodeAlertWindowVM);
-                    _ErrorCodeAlertWindowSingleton.Owner = Application.Current.MainWindow;
+
+                    var owner = Application.Current != null ? Application.Current.MainWindow : null;
+                    if (owner != null && !ReferenceEquals(owner, _ErrorCodeAlertWindowSingleton))
+                    {
+                        _ErrorCodeAlertWindowSingleton.Owner = owner;
+                    }
+
                     _ErrorCodeAlertWindowSingleton.Closed += (s, e) => _ErrorCodeAlertWindowSingleton = null;
                     _ErrorCodeAlertWindowSingleton.Show();
                 }
@@ -1653,8 +1665,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     _ErrorCodeAlertWindowSingleton.Activate();
                 }
 
-                // 只有非初始化階段才真的停 Flow
-                if (!suppressAbort && _FlowControlAbort)
+                if (_FlowControlAbort)
                 {
                     FlowControlStopCommand.Execute(null);
                 }
