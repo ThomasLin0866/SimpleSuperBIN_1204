@@ -3060,7 +3060,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private VisionUserControlModel _VisionControlVM;
         private OPTLightControlModel _OPTLightControlModel;
         private RealSenseControlModel _RealSenseControlVM;
-        public bool IsLaserConnected => _LaserControlModule.IsConnected;
+        public bool IsLaserConnected => _LaserControlModule?.IsConnected == true;
 
         DispatcherTimer _LaserControlPollingTimer;
         private bool _IsLaserControlPolling = false;
@@ -4183,23 +4183,25 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public WriteableBitmap BeamViewImageSource
         {
-            get => _BeamViewControlVM.BeamViewImageSource;
+            get => _BeamViewControlVM?.BeamViewImageSource;
         }
 
         public string BeamViewFileName
         {
-            get => BeamViewControlVM.ProfileImageName;
+            get => _BeamViewControlVM?.ProfileImageName ?? string.Empty;
         }
 
         public string BeamViewFileDateTime
         {
             get
             {
-                if (File.Exists(_BeamViewControlVM.DefaultProfileImagePath))
+                var path = _BeamViewControlVM?.DefaultProfileImagePath;
+                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
                 {
-                    return File.GetLastWriteTime(_BeamViewControlVM.DefaultProfileImagePath).ToString("yyyy/MM/dd HH:mm:ss");
+                    return File.GetLastWriteTime(path).ToString("yyyy/MM/dd HH:mm:ss");
                 }
-                else return "N/A";
+
+                return "N/A";
             }
         }
 
