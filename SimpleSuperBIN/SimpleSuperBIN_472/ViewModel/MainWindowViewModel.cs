@@ -2141,7 +2141,7 @@ namespace SimpleSuperbIN_472.ViewModel
             var axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
             var T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");
             var T1_Pos_P1 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P1");
-            if (null != axisT1Data && null != T1_Pos_P0 && null != T1_Pos_P1)
+            if (null != axisT1Data && null != axisT1Data && null != T1_Pos_P0 && null != T1_Pos_P1)
             {
                 axisT1Data.TargetPosition_0 = T1_Pos_P0.Position_t1;
                 axisT1Data.TargetPosition_1 = T1_Pos_P1.Position_t1;
@@ -3186,6 +3186,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private async Task<bool> WaitInitializeRecipeFinishedAsync(int expectedTaskCount, TimeSpan timeout)
         {
             var sw = Stopwatch.StartNew();
+            int idleStableCount = 0;
 
             while (sw.Elapsed < timeout)
             {
@@ -3201,15 +3202,32 @@ namespace SimpleSuperbIN_472.ViewModel
                     return false;
                 }
 
-                // 如果 FlowControl 已經把這批初始化任務跑完
-                if (_FlowControl != null &&
-                    _FlowControl.FinishedTaskCount >= expectedTaskCount &&
-                    !_FlowControl.IsBusy)
+                if (_FlowControl == null)
                 {
-                    return true;
+                    _InitializationAbortReason = "FlowControl is null.";
+                    return false;
                 }
 
-                await Task.Delay(100).ConfigureAwait(false);
+                bool noPendingTasks = !_FlowControl.PendingTasks.Any();
+                bool idle = !_FlowControl.IsBusy;
+
+                bool completedByCount = _FlowControl.FinishedTaskCount >= expectedTaskCount;
+                bool completedByReset = _FlowControl.FinishedTaskCount == 0 && _FlowControl.QueueTaskCount == 0;
+
+                if (noPendingTasks && idle && (completedByCount || completedByReset))
+                {
+                    idleStableCount++;
+
+                    // 避免剛 Dequeue、尚未 IsBusy=true 的短暫空窗誤判完成
+                    if (idleStableCount >= 3)
+                        return true;
+                }
+                else
+                {
+                    idleStableCount = 0;
+                }
+
+                await Task.Delay(1000).ConfigureAwait(false);
             }
 
             _InitializationAbortReason = "WaitInitializeRecipeFinishedAsync timeout.";
