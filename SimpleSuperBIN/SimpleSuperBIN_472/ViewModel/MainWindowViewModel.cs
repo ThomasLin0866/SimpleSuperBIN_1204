@@ -275,23 +275,23 @@ namespace SimpleSuperbIN_472.ViewModel
 
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureBeamView))
                     {
-                        UpdateStartupProgress(FeatureLaserControl, "初始化 BeamView", 19);
+                        UpdateStartupProgress(FeatureBeamView, "初始化 BeamView", 20);
                         InitializeBeamViewControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureBeamView, "略過 BeamView", 19);
+                        UpdateStartupProgress(FeatureBeamView, "略過 BeamView", 20);
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureBeamView, "Skipped"));
                     }
 
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureEnergyMax))
                     {
-                        UpdateStartupProgress(FeatureEnergyMax, "初始化 EnergyMax", 20);
+                        UpdateStartupProgress(FeatureEnergyMax, "初始化 EnergyMax", 22);
                         InitializeEnergyMaxControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureEnergyMax, "略過 EnergyMax", 20);
+                        UpdateStartupProgress(FeatureEnergyMax, "略過 EnergyMax", 22);
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureEnergyMax, "Skipped"));
                     }
 
@@ -337,7 +337,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 });
 
                 _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
-                UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
+                UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 24);
 
                 bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
                 if (!initOk)
@@ -4552,15 +4552,15 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region StarUp
 
-        private const string FeatureIOCard = "IOCard";
-        private const string FeatureMotionData = "MotionData";
-        private const string FeatureVision = "Vision";
-        private const string FeatureEnergyMax = "EnergyMax";
-        private const string FeatureBeamView = "BeamView";
-        private const string FeatureRemoteControl = "RemoteControl";
-        private const string FeatureDXF = "DXF";
-        private const string FeatureLaserControl = "LaserControl";
-        private const string FeatureSerialControl = "SerialControl";
+        private const string FeatureIOCard = "IOCard.ini";
+        private const string FeatureMotionData = "MotionData.ini";
+        private const string FeatureVision = "Vision.ini";
+        private const string FeatureEnergyMax = "EnergyMax.ini";
+        private const string FeatureBeamView = "BeamView.ini";
+        private const string FeatureRemoteControl = "RemoteControl.ini";
+        private const string FeatureDXF = "DXF.ini";
+        private const string FeatureLaserControl = "LaserControl.ini";
+        private const string FeatureSerialControl = "PowerMeter.ini";
 
         private string _StartupFlowStepName = string.Empty;
         public string StartupFlowStepName
