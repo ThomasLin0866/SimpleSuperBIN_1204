@@ -69,8 +69,6 @@ namespace SimpleSuperbIN_472
                 return;
             }
 
-            IEnumerable<StartupFeatureOption> startupFeatures = null;
-
             // 3. 顯示初始化讀條 / 轉圈視窗
             var progressWindow = default(StartupProgressWindow);
 

@@ -389,16 +389,22 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private bool IsStartupFeatureEnabled(IEnumerable<StartupFeatureOption> startupFeatures, string name)
+        private bool IsStartupFeatureEnabled(IEnumerable<StartupFeatureOption> startupFeatures, string iniName)
         {
             if (startupFeatures == null)
                 return true;
 
-            var feature = startupFeatures.FirstOrDefault(x =>
-                string.Equals(Path.GetFileNameWithoutExtension(x.Name), name, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            string targetName = Path.GetFileName(iniName);
+            string targetNameWithoutExtension = Path.GetFileNameWithoutExtension(iniName);
 
-            return feature == null || feature.IsEnabled;
+            var feature = startupFeatures.FirstOrDefault(x =>
+                string.Equals(Path.GetFileName(x.Name), targetName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(Path.GetFileNameWithoutExtension(x.Name), targetNameWithoutExtension, StringComparison.OrdinalIgnoreCase));
+
+            if (feature == null)
+                return true;
+
+            return feature.IsAvailable && feature.IsEnabled;
         }
 
         private async Task StartFlowControlAsync()
@@ -4676,6 +4682,18 @@ namespace SimpleSuperbIN_472.ViewModel
             _IsFlowControlProgressRegistered = false;
         }
 
+        private static readonly string[] StartupMainIniNames = new[]
+ {
+    "BeamView.ini",
+    "EnergyMax.ini",
+    "Vision.ini",
+    "IOCard.ini",
+    "MotionData.ini",
+    "LaserControl.ini",
+    "RemoteControl.ini",
+    "DXF.ini"
+};
+
         private ObservableCollection<StartupFeatureOption> _StartupFeatureOptions = new ObservableCollection<StartupFeatureOption>();
         public ObservableCollection<StartupFeatureOption> StartupFeatureOptions
         {
@@ -4683,22 +4701,77 @@ namespace SimpleSuperbIN_472.ViewModel
             set => SetProperty(ref _StartupFeatureOptions, value);
         }
 
+        private ObservableCollection<StartupFeatureOption> _StartupMainFeatureOptions = new ObservableCollection<StartupFeatureOption>();
+        public ObservableCollection<StartupFeatureOption> StartupMainFeatureOptions
+        {
+            get => _StartupMainFeatureOptions;
+            set => SetProperty(ref _StartupMainFeatureOptions, value);
+        }
+
+        private ObservableCollection<StartupFeatureOption> _StartupPlusInFeatureOptions = new ObservableCollection<StartupFeatureOption>();
+        public ObservableCollection<StartupFeatureOption> StartupPlusInFeatureOptions
+        {
+            get => _StartupPlusInFeatureOptions;
+            set => SetProperty(ref _StartupPlusInFeatureOptions, value);
+        }
+
         public void LoadStartupFeatureOptions()
         {
             StartupFeatureOptions.Clear();
+            StartupMainFeatureOptions.Clear();
+            StartupPlusInFeatureOptions.Clear();
 
             string filesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files");
-            if (!Directory.Exists(filesDir))
-                return;
 
-            foreach (var file in Directory.GetFiles(filesDir, "*.ini"))
+            var existingIniFiles = Directory.Exists(filesDir)
+                ? Directory.GetFiles(filesDir, "*.ini")
+                : Array.Empty<string>();
+
+            var existingIniMap = existingIniFiles
+                .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            // MainList：固定顯示指定 8 個 ini。
+            // 存在 => checked；不存在 => unchecked 且不可勾選。
+            foreach (var iniName in StartupMainIniNames)
             {
-                StartupFeatureOptions.Add(new StartupFeatureOption
+                bool exists = existingIniMap.TryGetValue(iniName, out string filePath);
+
+                var option = new StartupFeatureOption
                 {
-                    Name = Path.GetFileName(file),
+                    Name = iniName,
+                    FilePath = exists ? filePath : Path.Combine(filesDir, iniName),
+                    GroupName = "MainList",
+                    IsAvailable = exists,
+                    IsEnabled = exists
+                };
+
+                StartupMainFeatureOptions.Add(option);
+                StartupFeatureOptions.Add(option);
+            }
+
+            // PlusInList：其餘 ini，預設不勾選。
+            foreach (var file in existingIniFiles)
+            {
+                string fileName = Path.GetFileName(file);
+
+                bool isMainIni = StartupMainIniNames.Any(x =>
+                    string.Equals(x, fileName, StringComparison.OrdinalIgnoreCase));
+
+                if (isMainIni)
+                    continue;
+
+                var option = new StartupFeatureOption
+                {
+                    Name = fileName,
                     FilePath = file,
-                    IsEnabled = true
-                });
+                    GroupName = "PlusInList",
+                    IsAvailable = true,
+                    IsEnabled = false
+                };
+
+                StartupPlusInFeatureOptions.Add(option);
+                StartupFeatureOptions.Add(option);
             }
         }
 

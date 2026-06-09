@@ -28,7 +28,7 @@ namespace SimpleSuperbIN_472.View
             if (DataContext is MainWindowViewModel vm)
             {
                 foreach (var option in vm.StartupFeatureOptions)
-                    option.IsEnabled = true;
+                    option.IsEnabled = option.IsAvailable;
             }
         }
 

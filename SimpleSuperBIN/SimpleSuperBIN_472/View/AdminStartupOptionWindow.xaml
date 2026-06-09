@@ -91,26 +91,89 @@
             <TextBlock Text="Admin 啟動選項"
                        FontSize="22"
                        FontWeight="Bold"/>
-            <TextBlock Text="請選取本次要啟用的功能。預設全部啟用。"
-                       Margin="0,6,0,0"/>
+            <TextBlock Text="MainList 為主要啟動 ini；檔案存在則預設啟用，不存在則不可勾選。PlusInList 為其餘 ini，預設不啟用。"
+                       Margin="0,6,0,0"
+                       TextWrapping="Wrap"/>
         </StackPanel>
 
-        <ListBox Grid.Row="1"
-                 ItemsSource="{Binding StartupFeatureOptions}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <CheckBox IsChecked="{Binding IsEnabled}"
-                              Content="{Binding Name}"
-                              Margin="4"/>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="全選" Width="80" Margin="4" Click="SelectAll_Click"/>
-            <Button Content="全不選" Width="90" Margin="4" Click="SelectNone_Click"/>
-            <Button Content="啟動" Width="120" Margin="4" Click="DefaultStart_Click"/>
-            <Button Content="取消" Width="80" Margin="4" Click="Cancel_Click"/>
+            <!-- MainList -->
+            <GroupBox Grid.Column="0"
+                      Header="MainList"
+                      Foreground="{StaticResource BrushWhite}">
+                <ListBox ItemsSource="{Binding StartupMainFeatureOptions}"
+                         Margin="8">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding IsAvailable}"
+                                      Margin="4">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <TextBlock Text="  (不存在)"
+                                               Foreground="OrangeRed"
+                                               Margin="8,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </GroupBox>
+
+            <!-- PlusInList -->
+            <GroupBox Grid.Column="2"
+                      Header="PlusInList"
+                      Foreground="{StaticResource BrushWhite}">
+                <ListBox ItemsSource="{Binding StartupPlusInFeatureOptions}"
+                         Margin="8">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Content="{Binding Name}"
+                                      Margin="4"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </GroupBox>
+        </Grid>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button Content="全選"
+                    Width="80"
+                    Margin="4"
+                    Click="SelectAll_Click"/>
+            <Button Content="全不選"
+                    Width="90"
+                    Margin="4"
+                    Click="SelectNone_Click"/>
+            <Button Content="啟動"
+                    Width="120"
+                    Margin="4"
+                    Click="DefaultStart_Click"/>
+            <Button Content="取消"
+                    Width="80"
+                    Margin="4"
+                    Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>
