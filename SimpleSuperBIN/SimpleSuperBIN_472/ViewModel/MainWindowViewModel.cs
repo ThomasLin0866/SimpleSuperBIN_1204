@@ -196,37 +196,37 @@ namespace SimpleSuperbIN_472.ViewModel
 
                     InitializeCommands();
 
-                    if (IsStartupFeatureEnabled(startupFeatures, FeatureIOControl))
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureIOCard))
                     {
-                        UpdateStartupProgress(FeatureIOControl, "初始化 IO 控制模組", 6);
+                        UpdateStartupProgress(FeatureIOCard, "初始化 IO 控制模組", 6);
                         InitializeIOControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureIOControl, "略過 IO 控制模組", 6);
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureIOControl, "Skipped"));
+                        UpdateStartupProgress(FeatureIOCard, "略過 IO 控制模組", 6);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureIOCard, "Skipped"));
                     }
 
-                    if (IsStartupFeatureEnabled(startupFeatures, FeatureMotionControl))
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureMotionData))
                     {
-                        UpdateStartupProgress(FeatureMotionControl, "初始化 Motion / ACS 控制模組", 8);
+                        UpdateStartupProgress(FeatureMotionData, "初始化 Motion / ACS 控制模組", 8);
                         InitializeMotionControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureMotionControl, "略過 Motion / ACS 控制模組", 8);
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureMotionControl, "Skipped"));
+                        UpdateStartupProgress(FeatureMotionData, "略過 Motion / ACS 控制模組", 8);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureMotionData, "Skipped"));
                     }
 
-                    if (IsStartupFeatureEnabled(startupFeatures, FeatureVisionControl))
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureVision))
                     {
-                        UpdateStartupProgress(FeatureVisionControl, "初始化 Vision 控制模組", 10);
+                        UpdateStartupProgress(FeatureVision, "初始化 Vision 控制模組", 10);
                         InitializeVisionControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureVisionControl, "略過 Vision 控制模組", 10);
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureVisionControl, "Skipped"));
+                        UpdateStartupProgress(FeatureVision, "略過 Vision 控制模組", 10);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureVision, "Skipped"));
                     }
 
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureSerialControl))
@@ -251,26 +251,48 @@ namespace SimpleSuperbIN_472.ViewModel
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureRemoteControl, "Skipped"));
                     }
 
-                    if (IsStartupFeatureEnabled(startupFeatures, FeatureDXFControl))
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureDXF))
                     {
-                        UpdateStartupProgress(FeatureDXFControl, "初始化 DXF 控制模組", 16);
+                        UpdateStartupProgress(FeatureDXF, "初始化 DXF 控制模組", 16);
                         InitializeDXFControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureDXFControl, "略過 DXF 控制模組", 16);
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureDXFControl, "Skipped"));
+                        UpdateStartupProgress(FeatureDXF, "略過 DXF 控制模組", 16);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureDXF, "Skipped"));
                     }
 
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureLaserControl))
                     {
-                        UpdateStartupProgress(FeatureLaserControl, "初始化 Laser / BeamView / EnergyMax", 18);
+                        UpdateStartupProgress(FeatureLaserControl, "初始化 Laser", 18);
                         InitializeLaserControls();
                     }
                     else
                     {
-                        UpdateStartupProgress(FeatureLaserControl, "略過 Laser / BeamView / EnergyMax", 18);
+                        UpdateStartupProgress(FeatureLaserControl, "略過 Laser", 18);
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureLaserControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureBeamView))
+                    {
+                        UpdateStartupProgress(FeatureLaserControl, "初始化 BeamView", 19);
+                        InitializeBeamViewControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureBeamView, "略過 BeamView", 19);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureBeamView, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureEnergyMax))
+                    {
+                        UpdateStartupProgress(FeatureEnergyMax, "初始化 EnergyMax", 20);
+                        InitializeEnergyMaxControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureEnergyMax, "略過 EnergyMax", 20);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureEnergyMax, "Skipped"));
                     }
 
                     RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
@@ -3051,18 +3073,6 @@ namespace SimpleSuperbIN_472.ViewModel
                 var ok = await _LaserControlModule.ConnectAsync(); // 需在 LaserControlModel 加入 ConnectAsync
                 if (!ok) _Messenger?.Send(new LogMessage(LogSource.SYS, "LaserControl", "Connect", "連線失敗"));
             });
-            UseBeamView = _Config.UseBeamView;           //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
-            BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
-            BeamViewControlVM.Initialize(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files"));
-            BeamViewControlVM.StartBeamViewAutoConnect();
-
-            _EnergyMaxModule = new EnergyMaxModule(_Messenger);
-            _IsEnergyMaxInitializing = true;
-            Task.Run(async () =>
-            {
-                await _EnergyMaxModule.ConnectAsync();
-                _IsEnergyMaxInitializing = false;
-            });
 
             SaveParameterCommand = new RelayCommand(param =>
             {
@@ -3215,6 +3225,26 @@ namespace SimpleSuperbIN_472.ViewModel
                     _IsLaserControlPolling = false;
                 }
             };
+        }
+
+        private void InitializeBeamViewControls()
+        {
+            UseBeamView = _Config.UseBeamView; //BeamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
+            BeamViewControlVM = new BeamViewUserControlModel(_Messenger);
+            BeamViewControlVM.Initialize(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files"));
+            BeamViewControlVM.StartBeamViewAutoConnect();
+        }
+
+        private void InitializeEnergyMaxControls()
+        {
+
+            _EnergyMaxModule = new EnergyMaxModule(_Messenger);
+            _IsEnergyMaxInitializing = true;
+            Task.Run(async () =>
+            {
+                await _EnergyMaxModule.ConnectAsync();
+                _IsEnergyMaxInitializing = false;
+            });
         }
 
         private async Task<bool> RunInitializeRecipeAsync()
@@ -4532,12 +4562,14 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region StarUp
 
-        private const string FeatureIOControl = "IOControl";
-        private const string FeatureMotionControl = "MotionControl";
-        private const string FeatureVisionControl = "VisionControl";
+        private const string FeatureIOCard = "IOCard";
+        private const string FeatureMotionData = "MotionData";
+        private const string FeatureVision = "Vision";
+        private const string FeatureEnergyMax = "EnergyMax";
+        private const string FeatureBeamView = "BeamView";
         private const string FeatureSerialControl = "SerialControl";
         private const string FeatureRemoteControl = "RemoteControl";
-        private const string FeatureDXFControl = "DXFControl";
+        private const string FeatureDXF = "DXF";
         private const string FeatureLaserControl = "LaserControl";
         private const string FeatureInitializeRecipe = "InitializeRecipe";
 
