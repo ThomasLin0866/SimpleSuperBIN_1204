@@ -195,16 +195,83 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
 
                     InitializeCommands();
-                    InitializeIOControls();
-                    InitializeMotionControls();
-                    InitializeVisionControls();
-                    InitializeSerialControls();
 
-                    if (IsStartupFeatureEnabled(startupFeatures, "RemoteControl"))
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureIOControl))
+                    {
+                        UpdateStartupProgress(FeatureIOControl, "初始化 IO 控制模組", 6);
+                        InitializeIOControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureIOControl, "略過 IO 控制模組", 6);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureIOControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureMotionControl))
+                    {
+                        UpdateStartupProgress(FeatureMotionControl, "初始化 Motion / ACS 控制模組", 8);
+                        InitializeMotionControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureMotionControl, "略過 Motion / ACS 控制模組", 8);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureMotionControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureVisionControl))
+                    {
+                        UpdateStartupProgress(FeatureVisionControl, "初始化 Vision 控制模組", 10);
+                        InitializeVisionControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureVisionControl, "略過 Vision 控制模組", 10);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureVisionControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureSerialControl))
+                    {
+                        UpdateStartupProgress(FeatureSerialControl, "初始化 Serial 控制模組", 12);
+                        InitializeSerialControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureSerialControl, "略過 Serial 控制模組", 12);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureSerialControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureRemoteControl))
+                    {
+                        UpdateStartupProgress(FeatureRemoteControl, "初始化 RemoteControl / SuperbCON", 14);
                         InitializeRemoteControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureRemoteControl, "略過 RemoteControl / SuperbCON", 14);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureRemoteControl, "Skipped"));
+                    }
 
-                    InitializeDXFControls();
-                    InitializeLaserControls();
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureDXFControl))
+                    {
+                        UpdateStartupProgress(FeatureDXFControl, "初始化 DXF 控制模組", 16);
+                        InitializeDXFControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureDXFControl, "略過 DXF 控制模組", 16);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureDXFControl, "Skipped"));
+                    }
+
+                    if (IsStartupFeatureEnabled(startupFeatures, FeatureLaserControl))
+                    {
+                        UpdateStartupProgress(FeatureLaserControl, "初始化 Laser / BeamView / EnergyMax", 18);
+                        InitializeLaserControls();
+                    }
+                    else
+                    {
+                        UpdateStartupProgress(FeatureLaserControl, "略過 Laser / BeamView / EnergyMax", 18);
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureLaserControl, "Skipped"));
+                    }
 
                     RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
                     RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
@@ -229,10 +296,10 @@ namespace SimpleSuperbIN_472.ViewModel
                     var ctx = new RecipeRuntimeContext
                     {
                         Acs = _AcsControllerService,
-                        IOControl = _IOControlModule.IOService.IOAdapt,
+                        IOControl = _IOControlModule?.IOService?.IOAdapt,
                         LaserProvider = () => CurrentLaser,
                         EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter,
-                        BeamView = BeamViewControlVM.BeamViewAdapter,
+                        BeamView = BeamViewControlVM?.BeamViewAdapter,
                         AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0,
                         AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1,
                         IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort
@@ -250,13 +317,29 @@ namespace SimpleSuperbIN_472.ViewModel
                 _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
                 UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
 
-                bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
-                if (!initOk)
+                if (IsStartupFeatureEnabled(startupFeatures, FeatureInitializeRecipe))
                 {
-                    _InitializationRecipeFailed = true;
-                    _CurrentInitStage = InitStage.Failed;
-                    UpdateStartupProgress("Failed", _InitializationAbortReason, TaskProgress);
-                    return;
+                    _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
+                    UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
+
+                    bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
+                    if (!initOk)
+                    {
+                        _InitializationRecipeFailed = true;
+                        _CurrentInitStage = InitStage.Failed;
+                        UpdateStartupProgress("Failed", _InitializationAbortReason, TaskProgress);
+                        return;
+                    }
+                }
+                else
+                {
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "StartupFeature",
+                        FeatureInitializeRecipe,
+                        "Skipped"));
+
+                    UpdateStartupProgress("Initialize.xaml", "略過初始化 Recipe", 20);
                 }
 
                 _CurrentInitStage = InitStage.Completed;
@@ -3142,11 +3225,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 ctx.Acs = _AcsControllerService;
                 ctx.LaserProvider = () => CurrentLaser;
                 ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
-                ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
+                ctx.BeamView = BeamViewControlVM?.BeamViewAdapter;
                 ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
                 ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
                 ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
-                ctx.IOControl = _IOControlModule.IOService.IOAdapt;
+                ctx.IOControl = _IOControlModule?.IOService?.IOAdapt;
 
                 var factory = new RecipeFactory();
                 var xamlPath = Path.Combine(
@@ -4449,6 +4532,15 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region StarUp
 
+        private const string FeatureIOControl = "IOControl";
+        private const string FeatureMotionControl = "MotionControl";
+        private const string FeatureVisionControl = "VisionControl";
+        private const string FeatureSerialControl = "SerialControl";
+        private const string FeatureRemoteControl = "RemoteControl";
+        private const string FeatureDXFControl = "DXFControl";
+        private const string FeatureLaserControl = "LaserControl";
+        private const string FeatureInitializeRecipe = "InitializeRecipe";
+
         private string _StartupFlowStepName = string.Empty;
         public string StartupFlowStepName
         {
@@ -5457,11 +5549,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     //ExtraTimeSec = _RefProcessTimeMs;
                     break;
                 case FlowControlTaskCommand.Reset:
-                    DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                    //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
-                    DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
-                    MotionDashboardViewModel.SetAxisDataAsDefault();
-                    //_AcsControllerService.StopPeg(AxisX);
+                    SyncSpotLightToStage();
+                    MotionDashboardViewModel?.SetAxisDataAsDefault();
                     Debug.WriteLine($"Reset:SpotLigh({MotionDashboardViewModel.StagePosXValue}, {MotionDashboardViewModel.StagePosYValue})");
                     break;
                 case FlowControlTaskCommand.Start:
@@ -5470,9 +5559,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         _taskElapsed = TimeSpan.Zero;
                         _taskTimer.Start();
                         OnPropertyChanged(nameof(TaskElapsedTimeString));
-                        DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                        //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
-                        DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
+                        SyncSpotLightToStage();
+                        MotionDashboardViewModel?.SetAxisDataAsDefault();
                         break;
                     }
                 case FlowControlTaskCommand.Stop:
@@ -5485,12 +5573,9 @@ namespace SimpleSuperbIN_472.ViewModel
                             }
                             _taskElapsed = DateTime.Now - _taskStartTime.Value;
                             _taskTimer.Stop();
-                            OnPropertyChanged(nameof(TaskElapsedTimeString)); 
-                            DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
-                            //DXFVM.SpotLightPosY = DXFVM.DxfBoundsTop - (MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y);
-                            DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
-                            //_AcsControllerService.StopPeg(AxisX);
-                            MotionDashboardViewModel.SetAxisDataAsDefault();
+                            OnPropertyChanged(nameof(TaskElapsedTimeString));
+                            SyncSpotLightToStage();
+                            MotionDashboardViewModel?.SetAxisDataAsDefault();
                         }
                         break;
                     }
@@ -5866,6 +5951,30 @@ namespace SimpleSuperbIN_472.ViewModel
         #endregion
 
         #region Helpers
+
+        private bool CanSyncSpotLight()
+        {
+            return DXFVM != null &&
+                   MotionDashboardViewModel != null &&
+                   MotionPositionsDatas != null &&
+                   MotionPositionsDatas.Any(x => x.Name == "XY_Pos_LaserOffset");
+        }
+
+        private void SyncSpotLightToStage()
+        {
+            if (!CanSyncSpotLight())
+                return;
+
+            var motion_XY_LaserOffset = MotionPositionsDatas
+                .Select(x => x.Clone())
+                .FirstOrDefault(x => x.Name == "XY_Pos_LaserOffset");
+
+            if (motion_XY_LaserOffset == null)
+                return;
+
+            DXFVM.SpotLightPosX = MotionDashboardViewModel.StagePosXValue - motion_XY_LaserOffset.Position_x;
+            DXFVM.SpotLightPosY = MotionDashboardViewModel.StagePosYValue - motion_XY_LaserOffset.Position_y;
+        }
 
         private bool IsAxisHomeRequired(ACS.SPiiPlusNET.Axis axis)
         {

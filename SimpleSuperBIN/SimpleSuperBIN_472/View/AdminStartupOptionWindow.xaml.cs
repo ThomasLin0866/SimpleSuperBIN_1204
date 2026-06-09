@@ -22,5 +22,23 @@ namespace SimpleSuperbIN_472.View
             DialogResult = false;
             Close();
         }
+
+        private void SelectAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainWindowViewModel vm)
+            {
+                foreach (var option in vm.StartupFeatureOptions)
+                    option.IsEnabled = true;
+            }
+        }
+
+        private void SelectNone_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainWindowViewModel vm)
+            {
+                foreach (var option in vm.StartupFeatureOptions)
+                    option.IsEnabled = false;
+            }
+        }
     }
 }
