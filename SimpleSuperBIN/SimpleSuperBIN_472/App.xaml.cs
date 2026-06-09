@@ -4,9 +4,13 @@ using SimpleSuperbIN_472.Configuration;
 using SimpleSuperbIN_472.Data;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Recipes;
+using SimpleSuperbIN_472.View;
 using System;
+using System.Collections.Generic;
 using System.Windows;
+using Win_SuperBBase_472.View;
 using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472
 {
@@ -47,8 +51,47 @@ namespace SimpleSuperbIN_472
             _serviceProvider = services.BuildServiceProvider();
 
             var vm = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
-            await vm.InitializeAsync();
+            // 1. 只載入 DB 與帳號資料
+            await vm.InitializeForLoginAsync();
 
+            // 2. 顯示登入視窗
+            var loginWindow = new LoginWindowView(vm.LoginWindowVM);
+            bool? loginResult = loginWindow.ShowDialog();
+
+            if (loginResult != true)
+            {
+                Shutdown();
+                return;
+            }
+
+            IEnumerable<StartupFeatureOption> startupFeatures = null;
+
+            // 3. Admin 顯示啟動選項；OP / Eng 直接預設啟動
+            if (vm.UserMode == 0)
+            {
+                vm.LoadStartupFeatureOptions();
+
+                var optionWindow = new AdminStartupOptionWindow(vm);
+                bool? optionResult = optionWindow.ShowDialog();
+
+                if (optionResult != true)
+                {
+                    Shutdown();
+                    return;
+                }
+
+                startupFeatures = vm.StartupFeatureOptions;
+            }
+
+            // 4. 顯示初始化讀條 / 轉圈視窗
+            var progressWindow = new StartupProgressWindow(vm);
+            progressWindow.Show();
+
+            await vm.InitializeAfterLoginAsync(startupFeatures);
+
+            progressWindow.Close();
+
+            // 5. 顯示主視窗
             var shell = new MainWindow();
             shell.DataContext = vm;
             shell.Show();

@@ -124,7 +124,28 @@ namespace SimpleSuperbIN_472.ViewModel
         private string _InitializationAbortReason = string.Empty;
         private InitStage _CurrentInitStage = InitStage.None;
 
-        public async Task InitializeAsync()
+        private bool _IsDatabaseInitialized = false;
+
+        public async Task InitializeForLoginAsync()
+        {
+            if (_Disposed)
+                throw new ObjectDisposedException(nameof(MainWindowViewModel));
+
+            if (_IsDatabaseInitialized)
+                return;
+
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                InitializeSQLite(_db, _Config.DatabasePath);
+
+                LoginWindowVM = new LoginWindowViewModel(_Messenger);
+                LoginWindowVM.AccountDatas = AccountDatas;
+
+                _IsDatabaseInitialized = true;
+            });
+        }
+
+        public async Task InitializeAfterLoginAsync(IEnumerable<StartupFeatureOption> startupFeatures = null)
         {
             if (_Disposed)
                 throw new ObjectDisposedException(nameof(MainWindowViewModel));
@@ -141,28 +162,40 @@ namespace SimpleSuperbIN_472.ViewModel
             _InitializationAbortReason = string.Empty;
             _CurrentInitStage = InitStage.StartingFlowControl;
 
+            RegisterFlowControlProgressEvents();
+
             try
             {
+                UpdateStartupProgress("FlowControl", "啟動 FlowControl 排程器", 0);
                 await StartFlowControlAsync().ConfigureAwait(false);
 
                 var dispatcher = _uiDispatcher;
                 if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
                     return;
 
-                dispatcher.Invoke(() =>
+                await dispatcher.InvokeAsync(() =>
                 {
                     if (_Disposed)
                         return;
 
                     _CurrentInitStage = InitStage.InitializingModules;
+                    UpdateStartupProgress("Modules", "初始化硬體與子模組", 5);
 
-                    InitializeSQLite(_db, _Config.DatabasePath);
+                    if (!_IsDatabaseInitialized)
+                    {
+                        InitializeSQLite(_db, _Config.DatabasePath);
+                        _IsDatabaseInitialized = true;
+                    }
+
                     InitializeCommands();
                     InitializeIOControls();
                     InitializeMotionControls();
                     InitializeVisionControls();
                     InitializeSerialControls();
-                    InitializeRemoteControls();
+
+                    if (IsStartupFeatureEnabled(startupFeatures, "RemoteControl"))
+                        InitializeRemoteControls();
+
                     InitializeDXFControls();
                     InitializeLaserControls();
 
@@ -170,24 +203,33 @@ namespace SimpleSuperbIN_472.ViewModel
                     RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
                     RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
 
-                    LoginWindowVM = new LoginWindowViewModel(_Messenger);
-                    LoginWindowVM.AccountDatas = AccountDatas;
+                    if (LoginWindowVM == null)
+                    {
+                        LoginWindowVM = new LoginWindowViewModel(_Messenger);
+                        LoginWindowVM.AccountDatas = AccountDatas;
+                    }
 
-                    StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger);
-                    StatusAlertWindowVM.ButtonType = 1;
+                    StatusAlertWindowVM = new StatusAlertWindowViewModel(_Messenger)
+                    {
+                        ButtonType = 1
+                    };
 
-                    ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger);
-                    ErrorCodeAlertWindowVM.ButtonType = 1;
+                    ErrorCodeAlertWindowVM = new ErrorCodeAlertWindowViewModel(_Messenger)
+                    {
+                        ButtonType = 1
+                    };
 
-                    var ctx = new RecipeRuntimeContext();
-                    ctx.Acs = _AcsControllerService;
-                    ctx.IOControl = _IOControlModule.IOService.IOAdapt;
-                    ctx.LaserProvider = () => CurrentLaser;
-                    ctx.EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter;
-                    ctx.BeamView = BeamViewControlVM.BeamViewAdapter;
-                    ctx.AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
-                    ctx.AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
-                    ctx.IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort;
+                    var ctx = new RecipeRuntimeContext
+                    {
+                        Acs = _AcsControllerService,
+                        IOControl = _IOControlModule.IOService.IOAdapt,
+                        LaserProvider = () => CurrentLaser,
+                        EnergyMaxProvider = () => _EnergyMaxModule?.ControlVM?.EnergyMaxAdapter,
+                        BeamView = BeamViewControlVM.BeamViewAdapter,
+                        AxisX = ACS.SPiiPlusNET.Axis.ACSC_AXIS_0,
+                        AxisY = ACS.SPiiPlusNET.Axis.ACSC_AXIS_1,
+                        IsAbortRequested = () => _FlowControlAbort || _FlowControlRunningAbort
+                    };
 
                     RecipeEditorVM = new RecipeEditorViewModel(_Messenger, ctx);
 
@@ -199,17 +241,21 @@ namespace SimpleSuperbIN_472.ViewModel
                 });
 
                 _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
+                UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
 
                 bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
                 if (!initOk)
                 {
                     _InitializationRecipeFailed = true;
                     _CurrentInitStage = InitStage.Failed;
+                    UpdateStartupProgress("Failed", _InitializationAbortReason, TaskProgress);
                     return;
                 }
 
                 _CurrentInitStage = InitStage.Completed;
                 _IsInitialized = true;
+
+                UpdateStartupProgress("Completed", "初始化完成", 100);
             }
             catch (Exception ex)
             {
@@ -217,9 +263,11 @@ namespace SimpleSuperbIN_472.ViewModel
                 _CurrentInitStage = InitStage.Failed;
                 _InitializationAbortReason = ex.Message;
 
+                UpdateStartupProgress("Exception", ex.Message, TaskProgress);
+
                 _Messenger?.Send(new LogMessage(
                     LogSource.SYS,
-                    "InitializeAsync",
+                    "InitializeAfterLoginAsync",
                     "Exception",
                     ex.Message));
             }
@@ -227,6 +275,18 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 _IsInitializingRecipe = false;
             }
+        }
+
+        private bool IsStartupFeatureEnabled(IEnumerable<StartupFeatureOption> startupFeatures, string name)
+        {
+            if (startupFeatures == null)
+                return true;
+
+            var feature = startupFeatures.FirstOrDefault(x =>
+                string.Equals(Path.GetFileNameWithoutExtension(x.Name), name, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+
+            return feature == null || feature.IsEnabled;
         }
 
         private async Task StartFlowControlAsync()
@@ -605,6 +665,8 @@ namespace SimpleSuperbIN_472.ViewModel
             #endregion
 
             #region Stop flow control
+
+            UnregisterFlowControlProgressEvents();
 
             if (_flowControlCts != null)
             {
@@ -4374,6 +4436,139 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #endregion
 
+        #region StarUp
+
+        private string _StartupFlowStepName = string.Empty;
+        public string StartupFlowStepName
+        {
+            get => _StartupFlowStepName;
+            set => SetProperty(ref _StartupFlowStepName, value);
+        }
+
+        private string _StartupFlowStepDescription = string.Empty;
+        public string StartupFlowStepDescription
+        {
+            get => _StartupFlowStepDescription;
+            set => SetProperty(ref _StartupFlowStepDescription, value);
+        }
+
+        private string _StartupProgressMessage = string.Empty;
+        public string StartupProgressMessage
+        {
+            get => _StartupProgressMessage;
+            set => SetProperty(ref _StartupProgressMessage, value);
+        }
+
+        private void UpdateStartupProgress(string stepName, string description, double progress)
+        {
+            var dispatcher = _uiDispatcher;
+
+            void Update()
+            {
+                StartupFlowStepName = stepName;
+                StartupFlowStepDescription = description;
+                StartupProgressMessage = $"{stepName} - {description}";
+                TaskProgress = progress;
+            }
+
+            if (dispatcher == null || dispatcher.CheckAccess())
+                Update();
+            else
+                dispatcher.BeginInvoke(new Action(Update));
+        }
+
+        private bool _IsFlowControlProgressRegistered = false;
+
+        private void RegisterFlowControlProgressEvents()
+        {
+            if (_FlowControl == null || _IsFlowControlProgressRegistered)
+                return;
+
+            _FlowControl.TaskStarted += OnFlowControlTaskStarted;
+            _FlowControl.TaskCompleted += OnFlowControlTaskCompleted;
+            _FlowControl.TaskFailed += OnFlowControlTaskFailed;
+
+            _IsFlowControlProgressRegistered = true;
+        }
+
+        private void OnFlowControlTaskStarted(IDeviceTask task)
+        {
+            if (task == null)
+                return;
+
+            string stepName = task.GetType().Name;
+            string description = task.Description ?? string.Empty;
+
+            if (task is FlowTask flowTask)
+                stepName = flowTask.Action.ToString();
+
+            UpdateStartupProgress(stepName, description, TaskProgress);
+        }
+
+        private void OnFlowControlTaskCompleted(IDeviceTask task)
+        {
+            if (task == null)
+                return;
+
+            string stepName = task.GetType().Name;
+            string description = $"完成：{task.Description}";
+
+            if (task is FlowTask flowTask)
+                stepName = flowTask.Action.ToString();
+
+            UpdateStartupProgress(stepName, description, TaskProgress);
+        }
+
+        private void OnFlowControlTaskFailed(IDeviceTask task, Exception ex)
+        {
+            string stepName = task?.GetType().Name ?? "Unknown";
+            string description = ex == null
+                ? $"取消：{task?.Description}"
+                : $"失敗：{task?.Description}，{ex.Message}";
+
+            UpdateStartupProgress(stepName, description, TaskProgress);
+        }
+
+        private void UnregisterFlowControlProgressEvents()
+        {
+            if (_FlowControl == null || !_IsFlowControlProgressRegistered)
+                return;
+
+            _FlowControl.TaskStarted -= OnFlowControlTaskStarted;
+            _FlowControl.TaskCompleted -= OnFlowControlTaskCompleted;
+            _FlowControl.TaskFailed -= OnFlowControlTaskFailed;
+
+            _IsFlowControlProgressRegistered = false;
+        }
+
+        private ObservableCollection<StartupFeatureOption> _StartupFeatureOptions = new ObservableCollection<StartupFeatureOption>();
+        public ObservableCollection<StartupFeatureOption> StartupFeatureOptions
+        {
+            get => _StartupFeatureOptions;
+            set => SetProperty(ref _StartupFeatureOptions, value);
+        }
+
+        public void LoadStartupFeatureOptions()
+        {
+            StartupFeatureOptions.Clear();
+
+            string filesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files");
+            if (!Directory.Exists(filesDir))
+                return;
+
+            foreach (var file in Directory.GetFiles(filesDir, "*.ini"))
+            {
+                StartupFeatureOptions.Add(new StartupFeatureOption
+                {
+                    Name = Path.GetFileName(file),
+                    FilePath = file,
+                    IsEnabled = true
+                });
+            }
+        }
+
+        #endregion
+
         #endregion
 
         #region Properties
@@ -5323,7 +5518,7 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (message._Action)
             {
                 case "Login":
-                    // 對應 Author → UserMode（0=Admin, 1=Engineer, 2=Operator）
+                    // UserMode: 0 = Admin, 1 = Engineer, 2 = Operator
                     UserMode = (int)message._AuthEnum == 2
                         ? 2
                         : (int)message._AuthEnum == 1
@@ -5331,25 +5526,33 @@ namespace SimpleSuperbIN_472.ViewModel
                             : 0;
 
                     _Messenger?.Send(new LogMessage(
-                        LogSource.SYS, "User Switch", message._Action,
+                        LogSource.SYS,
+                        "User Switch",
+                        message._Action,
                         $"切換至 {message._AuthEnum} | {message._Message}"));
                     break;
 
                 case "LoginFailed":
-                    UserMode = 2; // Operator
+                    UserMode = 2;
+
                     _Messenger?.Send(new LogMessage(
-                        LogSource.SYS, "User Switch", "LoginFailed",
+                        LogSource.SYS,
+                        "User Switch",
+                        "LoginFailed",
                         $"登入失敗，強制 Operator | {message._Message}"));
                     break;
 
                 case "Logout":
-                    UserMode = 2; // Operator
+                    UserMode = 2;
+
                     _Messenger?.Send(new LogMessage(
-                        LogSource.SYS, "User Switch", "Logout", "登出成功"));
+                        LogSource.SYS,
+                        "User Switch",
+                        "Logout",
+                        "登出成功"));
                     break;
 
                 case "Cancel":
-                    // 不改變任何狀態
                     break;
             }
         }

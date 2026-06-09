@@ -1,0 +1,47 @@
+﻿<Window x:Class="SimpleSuperbIN_472.View.StartupProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL"
+        Title="初始化中"
+        Width="420" Height="220"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="系統初始化中..."
+                   FontSize="22"
+                   FontWeight="Bold"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,16"/>
+
+        <ProgressBar Grid.Row="1"
+                     Height="18"
+                     Minimum="0"
+                     Maximum="100"
+                     Value="{Binding TaskProgress}"
+                     Margin="0,0,0,12"/>
+
+        <TextBlock Grid.Row="2"
+                   Text="{Binding StartupProgressMessage}"
+                   FontSize="14"
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,8"/>
+
+        <StackPanel Grid.Row="3" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding StartupFlowStepName}"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding StartupFlowStepDescription}"
+                       TextWrapping="Wrap"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Window>
