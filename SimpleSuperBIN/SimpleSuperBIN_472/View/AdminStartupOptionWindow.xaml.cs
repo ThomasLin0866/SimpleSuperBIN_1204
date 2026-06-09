@@ -5,6 +5,8 @@ namespace SimpleSuperbIN_472.View
 {
     public partial class AdminStartupOptionWindow : Window
     {
+        public AdminStartupOptionWindow() { }
+
         public AdminStartupOptionWindow(MainWindowViewModel vm)
         {
             InitializeComponent();

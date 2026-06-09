@@ -60,6 +60,8 @@ namespace SimpleSuperbIN_472.ViewModel
         public event Action<bool?> CloseWindow;
         public event Action ClearPassword;
 
+        private bool _IsAuthenticated = false;
+
         // AccountDatas 由 MainWindowViewModel 注入（或透過 Register 傳入）
         private ObservableCollection<AccountModel> _AccountDatas
             = new ObservableCollection<AccountModel>();
@@ -93,6 +95,18 @@ namespace SimpleSuperbIN_472.ViewModel
                     case AuthEnum.Engineer: return "Engineer";
                     default: return "Operator";
                 }
+            }
+        }
+
+        public bool IsAuthenticated
+        {
+            get => _IsAuthenticated;
+            set
+            {
+                SetProperty(ref _IsAuthenticated, value);
+                OnPropertyChanged(nameof(IsAuthenticated));
+                OnPropertyChanged(nameof(IsLoggedIn));
+                OnPropertyChanged(nameof(IsLoginButtonVisible));
             }
         }
 
@@ -201,6 +215,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             // 解析 UserLevel → AuthEnum
                             AuthEnum resolvedAuth = ParseUserLevel(matched.UserLevel);
                             Author = resolvedAuth;
+                            IsAuthenticated = true;
                             LoginMessage = $"✅ 登入成功  [{AuthorDisplayName}]";
 
                             _Messenger?.Send(new LogMessage(
@@ -211,16 +226,17 @@ namespace SimpleSuperbIN_472.ViewModel
                                 Author, "Login", $"Account:{matched.Account}"));
 
                             // 登入成功後收合面板
-                            //IsLoginPanelVisible = false;
-                            //LoginMessage = "";
-                            //AccountInput = "";
-                            //PasswordInput = "";
+                            AccountInput = "";
+                            PasswordInput = "";
+                            LoginMessage = "";
+                            ClearPassword?.Invoke();
                             CloseWindow?.Invoke(true);
                         }
                         else
                         {
                             // 帳密錯誤 → 強制 Operator
                             Author = AuthEnum.Operator;
+                            IsAuthenticated = false;
                             LoginMessage = "❌ 帳號或密碼錯誤，已切換至 Operator 模式";
 
                             var logMessage = new LogMessage(
@@ -231,11 +247,10 @@ namespace SimpleSuperbIN_472.ViewModel
                             _Messenger?.Send(new LoginWindowMessage(
                                 AuthEnum.Operator, "LoginFailed", $"Account:{AccountInput}"));
 
-                            PasswordInput = ""; // 清空密碼，帳號保留方便重試
+                            PasswordInput = "";
                             ClearPassword?.Invoke();
                         }
-                    }, o => !string.IsNullOrWhiteSpace(AccountInput) &&
-                            !string.IsNullOrWhiteSpace(PasswordInput)));
+                    }, o => true));
             }
         }
 
@@ -250,6 +265,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     {
                         string prevAccount = AccountInput;
                         Author = AuthEnum.Operator;
+                        IsAuthenticated = false;
                         LoginMessage = "👋 已登出，切換至 Operator 模式";
                         AccountInput = "";
                         PasswordInput = "";
@@ -284,7 +300,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     _Messenger?.Send(new LoginWindowMessage(
                         Author, "Cancel", "CancelCommand"));
 
-                    CloseWindow?.Invoke(false);
+                    CloseWindow?.Invoke(true);
                 }, o => true));
 
         #endregion
