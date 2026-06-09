@@ -42,6 +42,10 @@ namespace SimpleSuperbIN_472
         {
             base.OnStartup(e);
 
+            // 啟動流程中會依序關閉 LoginWindow / AdminStartupOptionWindow。
+            // 若維持預設 OnLastWindowClose，LoginWindow 一關閉 App 就會開始 Shutdown。
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
             var services = new ServiceCollection();
             RegisterInfrastructure(services);
             RegisterHardwareServices(services);
@@ -50,6 +54,7 @@ namespace SimpleSuperbIN_472
             _serviceProvider = services.BuildServiceProvider();
 
             var vm = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
+
             // 1. 只載入 DB 與帳號資料
             await vm.InitializeForLoginAsync();
             vm.LoginWindowVM.IsLoginPanelVisible = true;
@@ -66,11 +71,19 @@ namespace SimpleSuperbIN_472
 
             IEnumerable<StartupFeatureOption> startupFeatures = null;
 
-            // 3. Admin 顯示啟動選項；OP / Eng 直接預設啟動
+            // 3. 顯示初始化讀條 / 轉圈視窗
+            var progressWindow = default(StartupProgressWindow);
+
+            // 4. Admin 顯示啟動選項；OP / Eng 直接預設啟動
             if (vm.UserMode == 0)
             {
                 vm.LoadStartupFeatureOptions();
-                var optionWindow = new AdminStartupOptionWindow(vm);
+
+                var optionWindow = new AdminStartupOptionWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
                 bool? optionResult = optionWindow.ShowDialog();
 
                 if (optionResult != true)
@@ -78,20 +91,39 @@ namespace SimpleSuperbIN_472
                     Shutdown();
                     return;
                 }
-                startupFeatures = vm.StartupFeatureOptions;
+
+                progressWindow = new StartupProgressWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
+                progressWindow.Show();
+
+                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             }
+            else
+            {
+                progressWindow = new StartupProgressWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
 
-            // 4. 顯示初始化讀條 / 轉圈視窗
-            var progressWindow = new StartupProgressWindow(vm);
-            progressWindow.Show();
+                progressWindow.Show();
 
-            await vm.InitializeAfterLoginAsync(startupFeatures);
+                // 原版預設啟動
+                await vm.InitializeAsync();
+            }
 
             progressWindow.Close();
 
             // 5. 顯示主視窗
             var shell = new MainWindow();
+
             shell.DataContext = vm;
+
+            MainWindow = shell;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+
             shell.Show();
         }
 

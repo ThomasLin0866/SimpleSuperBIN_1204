@@ -287,18 +287,26 @@ namespace SimpleSuperbIN_472.ViewModel
             _CancelCommand ?? (_CancelCommand = new RelayCommand(
                 o =>
                 {
+                    Author = AuthEnum.Operator;
+                    IsAuthenticated = true;
+
                     IsLoginPanelVisible = false;
                     AccountInput = "";
                     PasswordInput = "";
-                    LoginMessage = "";
+                    LoginMessage = "以 Operator 預設登入";
                     ClearPassword?.Invoke();
 
                     _Messenger?.Send(new LogMessage(
-                        "Login", LogLevel.Info, "CancelCommand",
-                        $"登入取消，當前層級為 {Author}"));
+                        "Login",
+                        LogLevel.Info,
+                        "CancelCommand",
+                        "使用者取消帳密登入，改以 Operator 預設登入"));
 
+                    // 重點：送 Login，而不是 Cancel，讓 MainWindowViewModel 明確 UserMode = 2。
                     _Messenger?.Send(new LoginWindowMessage(
-                        Author, "Cancel", "CancelCommand"));
+                        AuthEnum.Operator,
+                        "Login",
+                        "Default Operator login"));
 
                     CloseWindow?.Invoke(true);
                 }, o => true));

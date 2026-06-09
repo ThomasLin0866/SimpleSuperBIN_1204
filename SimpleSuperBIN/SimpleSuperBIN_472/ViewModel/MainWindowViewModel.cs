@@ -145,6 +145,11 @@ namespace SimpleSuperbIN_472.ViewModel
             });
         }
 
+        public Task InitializeAsync()
+        {
+            return InitializeAfterLoginAsync(null);
+        }
+
         public async Task InitializeAfterLoginAsync(IEnumerable<StartupFeatureOption> startupFeatures = null)
         {
             if (_Disposed)
