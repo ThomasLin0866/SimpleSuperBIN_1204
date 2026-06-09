@@ -339,29 +339,13 @@ namespace SimpleSuperbIN_472.ViewModel
                 _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
                 UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
 
-                if (IsStartupFeatureEnabled(startupFeatures, FeatureInitializeRecipe))
+                bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
+                if (!initOk)
                 {
-                    _CurrentInitStage = InitStage.EnqueueInitializeRecipe;
-                    UpdateStartupProgress("Initialize.xaml", "加入初始化 Recipe", 20);
-
-                    bool initOk = await RunInitializeRecipeAsync().ConfigureAwait(false);
-                    if (!initOk)
-                    {
-                        _InitializationRecipeFailed = true;
-                        _CurrentInitStage = InitStage.Failed;
-                        UpdateStartupProgress("Failed", _InitializationAbortReason, TaskProgress);
-                        return;
-                    }
-                }
-                else
-                {
-                    _Messenger?.Send(new LogMessage(
-                        LogSource.SYS,
-                        "StartupFeature",
-                        FeatureInitializeRecipe,
-                        "Skipped"));
-
-                    UpdateStartupProgress("Initialize.xaml", "略過初始化 Recipe", 20);
+                    _InitializationRecipeFailed = true;
+                    _CurrentInitStage = InitStage.Failed;
+                    UpdateStartupProgress("Failed", _InitializationAbortReason, TaskProgress);
+                    return;
                 }
 
                 _CurrentInitStage = InitStage.Completed;
@@ -4573,11 +4557,10 @@ namespace SimpleSuperbIN_472.ViewModel
         private const string FeatureVision = "Vision";
         private const string FeatureEnergyMax = "EnergyMax";
         private const string FeatureBeamView = "BeamView";
-        private const string FeatureSerialControl = "SerialControl";
         private const string FeatureRemoteControl = "RemoteControl";
         private const string FeatureDXF = "DXF";
         private const string FeatureLaserControl = "LaserControl";
-        private const string FeatureInitializeRecipe = "InitializeRecipe";
+        private const string FeatureSerialControl = "SerialControl";
 
         private string _StartupFlowStepName = string.Empty;
         public string StartupFlowStepName
@@ -4683,16 +4666,16 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         private static readonly string[] StartupMainIniNames = new[]
- {
-    "BeamView.ini",
-    "EnergyMax.ini",
-    "Vision.ini",
-    "IOCard.ini",
-    "MotionData.ini",
-    "LaserControl.ini",
-    "RemoteControl.ini",
-    "DXF.ini"
-};
+        {
+            "BeamView.ini",
+            "EnergyMax.ini",
+            "Vision.ini",
+            "IOCard.ini",
+            "MotionData.ini",
+            "LaserControl.ini",
+            "RemoteControl.ini",
+            "DXF.ini"
+        };
 
         private ObservableCollection<StartupFeatureOption> _StartupFeatureOptions = new ObservableCollection<StartupFeatureOption>();
         public ObservableCollection<StartupFeatureOption> StartupFeatureOptions
@@ -4731,8 +4714,6 @@ namespace SimpleSuperbIN_472.ViewModel
                 .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-            // MainList：固定顯示指定 8 個 ini。
-            // 存在 => checked；不存在 => unchecked 且不可勾選。
             foreach (var iniName in StartupMainIniNames)
             {
                 bool exists = existingIniMap.TryGetValue(iniName, out string filePath);
@@ -4750,7 +4731,6 @@ namespace SimpleSuperbIN_472.ViewModel
                 StartupFeatureOptions.Add(option);
             }
 
-            // PlusInList：其餘 ini，預設不勾選。
             foreach (var file in existingIniFiles)
             {
                 string fileName = Path.GetFileName(file);
