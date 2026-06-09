@@ -65,6 +65,114 @@ namespace SimpleSuperbIN_472.FlowControl
             if (_isRunning)
                 return;
 
+            _Messenger?.Send(new LogMessage(
+                LogSource.SYS,
+                "FlowControl",
+                "StartAsync",
+                "FlowControl StartAsync"));
+
+            _isPaused = false;
+            _isRunning = true;
+            _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
+            Interlocked.Exchange(ref _FinishedTaskCount, 0);
+
+            try
+            {
+                while (_isRunning && !_cts.Token.IsCancellationRequested)
+                {
+                    if (!_tasks.TryDequeue(out var task))
+                    {
+                        await Task.Delay(10, _cts.Token);
+                        continue;
+                    }
+
+                    await Task.Delay(10, _cts.Token);
+                    _IsBusy = true;
+                    _currentTask = task;
+
+                    var subScribe = SubscribeTaskCompleted(task);
+                    if (!subScribe)
+                    {
+                        Debug.WriteLine($"Failed to subscribe TaskCompleted for task {task.Description}, {task.TaskType}");
+                        _IsBusy = false;
+                        _currentTask = null;
+                        continue;
+                    }
+
+                    try
+                    {
+                        TaskStarted?.Invoke(task);
+                        await task.ExecuteAsync(_cts.Token);
+                        TaskCompleted?.Invoke(task);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        TaskFailed?.Invoke(task, null);
+                        Debug.WriteLine($"Task {task.TaskType} Cancel");
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        TaskFailed?.Invoke(task, ex);
+                        Debug.WriteLine($"Task {task.TaskType} Exception : {ex.Message}");
+                    }
+                    finally
+                    {
+                        UnsubscribeTaskCompleted(task);
+                    }
+
+                    while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
+                    {
+                        await Task.Delay(10, _cts.Token);
+                    }
+
+                    Interlocked.Increment(ref _FinishedTaskCount);
+
+                    _Messenger?.Send(new TaskFlowControlMessage(
+                        "TaskFlowControl",
+                        FlowControlTaskCommand.UpgradeProcess,
+                        new Dictionary<string, string>
+                        {
+                    { "FinishedTaskCount", _FinishedTaskCount.ToString() },
+                    { "QueueTaskCount", _QueueTaskCount.ToString() }
+                        }));
+
+                    if (task is FlowTask fcTaskExtra &&
+                        fcTaskExtra.Action == FlowControlTaskCommand.Reset)
+                    {
+                        Interlocked.Exchange(ref _FinishedTaskCount, 0);
+                        Interlocked.Exchange(ref _QueueTaskCount, 0);
+                    }
+
+                    _IsBusy = false;
+                    _currentTask = null;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 正常 Stop / Abort / App shutdown，不視為錯誤
+                Debug.WriteLine("FlowControl StartAsync canceled.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"FlowControl StartAsync Exception: {ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _IsBusy = false;
+                _currentTask = null;
+                _isRunning = false;
+                _cts?.Dispose();
+                _cts = null;
+            }
+        }
+
+        public async Task StartAsync_Backup(CancellationToken? externalToken = null)
+        {
+            if (_isRunning)
+                return;
+
             _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControl", "StartAsync", "FlowControl StartAsync"));
             _isPaused = false;
             _isRunning = true;
@@ -142,90 +250,6 @@ namespace SimpleSuperbIN_472.FlowControl
 
             _currentTask = null;
             _isRunning = false;
-            _cts?.Dispose();
-            _cts = null;
-        }
-
-        public async Task StartAsync_Backup(CancellationToken? externalToken = null)
-        {
-            _Messenger?.Send(new LogMessage(LogSource.SYS, "FlowControl", $"StartAsync", $"FlowControl StartAsync"));
-            _isPaused = false;
-            _isRunning = true;
-            _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken ?? CancellationToken.None);
-            Interlocked.Exchange(ref _FinishedTaskCount, 0);
-            while (_tasks.TryDequeue(out _)) { }
-
-            while (_isRunning && !_cts.Token.IsCancellationRequested)
-            {
-                if (!_tasks.TryDequeue(out var task))
-                {
-                    await Task.Delay(10, _cts.Token);
-                    continue;
-                }
-
-                await Task.Delay(10, _cts.Token);
-                _IsBusy = true;
-                _currentTask = task;
-
-                var subScribe = SubscribeTaskCompleted(task);
-                if (!subScribe)
-                {
-                    Debug.WriteLine($"Failed to subscribe TaskCompleted for task {task.Description}, {task.TaskType.ToString()}");
-                    continue;
-                }
-                try
-                {
-                    TaskStarted?.Invoke(task);
-                    await task.ExecuteAsync(_cts.Token);
-                    TaskCompleted?.Invoke(task);
-                }
-                catch (OperationCanceledException)
-                {
-                    // 任務被取消
-                    TaskFailed?.Invoke(task, null);
-                    Debug.WriteLine($"Task {task.TaskType.ToString()} Cancel");
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    TaskFailed?.Invoke(task, ex);
-                    Debug.WriteLine($"Task {task.TaskType.ToString()} Exception : {ex.Message}");
-                    // 若遇到錯誤是否繼續執行下一個任務，可依需求決定
-                    // break; // 若要遇錯即停，可加這行
-                }
-                finally
-                {
-                    UnsubscribeTaskCompleted(task);
-                }
-                while (_isPaused && _isRunning && !_cts.Token.IsCancellationRequested)
-                {
-                    await Task.Delay(10, _cts.Token);
-                }
-
-                int finished = Interlocked.Increment(ref _FinishedTaskCount);
-                int queued = Interlocked.CompareExchange(ref _QueueTaskCount, 0, 0);
-
-                _Messenger?.Send(new TaskFlowControlMessage("TaskFlowControl", FlowControlTaskCommand.UpgradeProcess,
-                    new Dictionary<string, string>
-                    {
-                        { "FinishedTaskCount", _FinishedTaskCount.ToString() },
-                        { "QueueTaskCount", _QueueTaskCount.ToString()}
-                    }));
-
-                if (task is FlowTask fcTaskExtra)
-                {
-                    if (fcTaskExtra.Action == FlowControlTaskCommand.Reset)
-                    {
-                        Interlocked.Exchange(ref _FinishedTaskCount, 0);
-                        Interlocked.Exchange(ref _QueueTaskCount, 0);
-                    }
-                }
-                _IsBusy = false;
-            }
-            
-            _currentTask = null;
-            _isRunning = false;
-            while (_tasks.TryDequeue(out _)) { }
             _cts?.Dispose();
             _cts = null;
         }

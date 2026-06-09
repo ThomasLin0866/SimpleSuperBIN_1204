@@ -111,8 +111,8 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         /// <summary>是否已登入（非 Operator 就算登入）</summary>
-        public bool IsLoggedIn => Author != AuthEnum.Operator;
-        public bool IsLoginButtonVisible => !IsLoggedIn;
+        public bool IsLoggedIn => IsAuthenticated;
+        public bool IsLoginButtonVisible => !IsAuthenticated;
 
         public string AccountInput 
         {

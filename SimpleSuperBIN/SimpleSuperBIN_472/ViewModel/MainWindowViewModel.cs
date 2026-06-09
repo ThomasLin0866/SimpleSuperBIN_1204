@@ -167,7 +167,9 @@ namespace SimpleSuperbIN_472.ViewModel
             try
             {
                 UpdateStartupProgress("FlowControl", "啟動 FlowControl 排程器", 0);
-                await StartFlowControlAsync().ConfigureAwait(false);
+
+                //await StartFlowControlAsync().ConfigureAwait(false);
+                await StartFlowControlAsync();
 
                 var dispatcher = _uiDispatcher;
                 if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
@@ -294,37 +296,41 @@ namespace SimpleSuperbIN_472.ViewModel
             if (_Disposed)
                 throw new ObjectDisposedException(nameof(MainWindowViewModel));
 
+            if (_FlowControl == null)
+                throw new InvalidOperationException("FlowControl is null.");
+
+            if (_FlowControl.IsRunning)
+                return;
+
+            if (_flowControlCts == null || _flowControlCts.IsCancellationRequested)
+            {
+                _flowControlCts?.Dispose();
+                _flowControlCts = new CancellationTokenSource();
+            }
+
             if (_flowControlStartTask != null && !_flowControlStartTask.IsCompleted)
                 return;
 
-            try
+            _flowControlStartTask = _FlowControl.StartAsync(FlowControlToken);
+
+            await Task.Delay(100);
+
+            if (_flowControlStartTask.IsFaulted)
             {
-                _flowControlStartTask = _FlowControl.StartAsync(FlowControlToken);
-
-                // 讓 StartAsync 至少有機會進入 its working loop
-                await Task.Delay(100).ConfigureAwait(false);
-
-                if (_flowControlStartTask.IsFaulted)
-                {
-                    throw _flowControlStartTask.Exception?.GetBaseException()
-                          ?? new InvalidOperationException("FlowControl failed to start.");
-                }
-
-                _Messenger?.Send(new LogMessage(
-                    LogSource.SYS,
-                    "FlowControl",
-                    "StartAsync",
-                    "FlowControl 啟動完成"));
+                throw _flowControlStartTask.Exception?.GetBaseException()
+                      ?? new InvalidOperationException("FlowControl failed to start.");
             }
-            catch (Exception ex)
+
+            if (_flowControlStartTask.IsCanceled)
             {
-                _Messenger?.Send(new LogMessage(
-                    LogSource.SYS,
-                    "FlowControl",
-                    "StartAsync Exception",
-                    ex.Message));
-                throw;
+                throw new OperationCanceledException("FlowControl start task was canceled.");
             }
+
+            _Messenger?.Send(new LogMessage(
+                LogSource.SYS,
+                "FlowControl",
+                "StartAsync",
+                "FlowControl 啟動完成"));
         }
 
         #region Helper Methods

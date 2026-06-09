@@ -67,9 +67,9 @@ namespace SimpleSuperbIN_472
             IEnumerable<StartupFeatureOption> startupFeatures = null;
 
             // 3. Admin 顯示啟動選項；OP / Eng 直接預設啟動
-            vm.LoadStartupFeatureOptions();
             if (vm.UserMode == 0)
             {
+                vm.LoadStartupFeatureOptions();
                 var optionWindow = new AdminStartupOptionWindow(vm);
                 bool? optionResult = optionWindow.ShowDialog();
 
@@ -78,8 +78,8 @@ namespace SimpleSuperbIN_472
                     Shutdown();
                     return;
                 }
+                startupFeatures = vm.StartupFeatureOptions;
             }
-            startupFeatures = vm.StartupFeatureOptions;
 
             // 4. 顯示初始化讀條 / 轉圈視窗
             var progressWindow = new StartupProgressWindow(vm);
