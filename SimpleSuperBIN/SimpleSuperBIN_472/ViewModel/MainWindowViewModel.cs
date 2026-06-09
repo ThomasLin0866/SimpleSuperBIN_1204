@@ -5518,12 +5518,21 @@ namespace SimpleSuperbIN_472.ViewModel
             switch (message._Action)
             {
                 case "Login":
-                    // UserMode: 0 = Admin, 1 = Engineer, 2 = Operator
-                    UserMode = (int)message._AuthEnum == 2
-                        ? 2
-                        : (int)message._AuthEnum == 1
-                            ? 1
-                            : 0;
+                    switch (message._AuthEnum)
+                    {
+                        case AuthEnum.Admin:
+                            UserMode = 0;
+                            break;
+
+                        case AuthEnum.Engineer:
+                            UserMode = 1;
+                            break;
+
+                        case AuthEnum.Operator:
+                        default:
+                            UserMode = 2;
+                            break;
+                    }
 
                     _Messenger?.Send(new LogMessage(
                         LogSource.SYS,

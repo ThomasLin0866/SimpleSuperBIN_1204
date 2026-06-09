@@ -1,8 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using SimpleSuperbIN_DLL.Enum;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Win_SuperBBase_DLL.Enum;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.Model.SQLite;
@@ -41,60 +41,11 @@ namespace SimpleSuperbIN_472.ViewModel
     public class LoginWindowViewModel : NotifyObjectBase
     {
         public override string ModelName { get; set; } = "LoginWindowViewModel";
+
         public LoginWindowViewModel() { }
         public LoginWindowViewModel(IMessenger messenger)
         {
             _Messenger = messenger;
-        }
-
-        private void Login()
-        {
-            var account = AccountDatas?.FirstOrDefault(x =>
-                string.Equals(x.Account, AccountInput, StringComparison.OrdinalIgnoreCase) &&
-                x.Password == PasswordInput);
-
-            if (account == null)
-            {
-                _Messenger.Send(new LoginWindowMessage(
-                    AuthEnum.Operator,
-                    "LoginFailed",
-                    $"帳號或密碼錯誤：{AccountInput}"));
-
-                LoginMessage = "帳號或密碼錯誤";
-                return;
-            }
-
-            var auth = ConvertUserLevelToAuthEnum(account.UserLevel);
-
-            _Messenger.Send(new LoginWindowMessage(
-                auth,
-                "Login",
-                $"登入成功：{account.Account}"));
-
-            CloseWindow?.Invoke();
-        }
-
-        private AuthEnum ConvertUserLevelToAuthEnum(object userLevel)
-        {
-            string level = userLevel?.ToString()?.Trim() ?? string.Empty;
-
-            switch (level.ToLowerInvariant())
-            {
-                case "0":
-                case "admin":
-                    return AuthEnum.Admin;
-
-                case "1":
-                case "eng":
-                case "engineer":
-                    return AuthEnum.Engineer;
-
-                case "2":
-                case "op":
-                case "operator":
-                default:
-                    return AuthEnum.Operator;
-            }
         }
 
         #region Fields
@@ -105,8 +56,8 @@ namespace SimpleSuperbIN_472.ViewModel
         private string _AccountInput = "";
         private string _PasswordInput = "";
         private string _LoginMessage = "";
-        private bool _IsLoginPanelVisible = false;
-        public event Action CloseWindow;
+        private bool _IsLoginPanelVisible = false; 
+        public event Action<bool?> CloseWindow;
         public event Action ClearPassword;
 
         // AccountDatas 由 MainWindowViewModel 注入（或透過 Register 傳入）
@@ -127,6 +78,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 OnPropertyChanged(nameof(Author));
                 OnPropertyChanged(nameof(AuthorDisplayName));
                 OnPropertyChanged(nameof(IsLoggedIn));
+                OnPropertyChanged(nameof(IsLoginButtonVisible));
             } 
         }
 
@@ -146,6 +98,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         /// <summary>是否已登入（非 Operator 就算登入）</summary>
         public bool IsLoggedIn => Author != AuthEnum.Operator;
+        public bool IsLoginButtonVisible => !IsLoggedIn;
 
         public string AccountInput 
         {
@@ -262,7 +215,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             //LoginMessage = "";
                             //AccountInput = "";
                             //PasswordInput = "";
-                            //CloseWindow?.Invoke();
+                            CloseWindow?.Invoke(true);
                         }
                         else
                         {
@@ -330,6 +283,8 @@ namespace SimpleSuperbIN_472.ViewModel
 
                     _Messenger?.Send(new LoginWindowMessage(
                         Author, "Cancel", "CancelCommand"));
+
+                    CloseWindow?.Invoke(false);
                 }, o => true));
 
         #endregion
@@ -337,27 +292,36 @@ namespace SimpleSuperbIN_472.ViewModel
         #region Helpers
 
         /// <summary>
-        /// 將 DB 中 UserLevel 字串轉換為 AuthEnum。
-        /// DB 值對應：
-        ///   "Admin"    → AuthEnum.Admin
-        ///   "Engineer" → AuthEnum.Engineer
-        ///   其他        → AuthEnum.Operator
+        /// 解析 AccountModel.UserLevel 字串為 AuthEnum。
         /// </summary>
+        /// <param name="userLevel"></param>
+        /// <returns>
+        /// "0", "ADM", "ADMIN" → Admin
+        /// "1", "ENG", "ENGINEER" → Engineer
+        /// "2", "OP", "OPERATOR" 或其他 → Operator
+        /// </returns>
         private static AuthEnum ParseUserLevel(string userLevel)
         {
-            if (string.IsNullOrWhiteSpace(userLevel))
-                return AuthEnum.Operator;
+            string level = userLevel?.Trim() ?? string.Empty;
 
-            //if (System.Enum.TryParse<AuthEnum>(userLevel, ignoreCase: true, out var result))
-            //    return result;
-
-            switch (userLevel)
+            switch (level.ToUpperInvariant())
             {
-                case "ENG": return AuthEnum.Engineer;
-                case "ADM": return AuthEnum.Admin;
-            }
+                case "0":
+                case "ADM":
+                case "ADMIN":
+                    return AuthEnum.Admin;
 
-            return AuthEnum.Operator;
+                case "1":
+                case "ENG":
+                case "ENGINEER":
+                    return AuthEnum.Engineer;
+
+                case "2":
+                case "OP":
+                case "OPERATOR":
+                default:
+                    return AuthEnum.Operator;
+            }
         }
 
         #endregion

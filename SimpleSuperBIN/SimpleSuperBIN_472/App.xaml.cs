@@ -5,11 +5,10 @@ using SimpleSuperbIN_472.Data;
 using SimpleSuperbIN_472.FlowControl;
 using SimpleSuperbIN_472.Recipes;
 using SimpleSuperbIN_472.View;
+using SimpleSuperbIN_472.ViewModel;
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using Win_SuperBBase_472.View;
-using Win_SuperBBase_472.ViewModel;
 using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472
@@ -53,6 +52,7 @@ namespace SimpleSuperbIN_472
             var vm = _serviceProvider.GetRequiredService<ViewModel.MainWindowViewModel>();
             // 1. 只載入 DB 與帳號資料
             await vm.InitializeForLoginAsync();
+            vm.LoginWindowVM.IsLoginPanelVisible = true;
 
             // 2. 顯示登入視窗
             var loginWindow = new LoginWindowView(vm.LoginWindowVM);

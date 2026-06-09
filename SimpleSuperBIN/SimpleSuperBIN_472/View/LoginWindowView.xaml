@@ -77,8 +77,8 @@
                     Style="{StaticResource ActionBtn}"
                     Content="🔑 Login"
                     Command="{Binding ToggleLoginPanelCommand}"
-                    Visibility="{Binding IsLoggedIn,
-                        Converter={StaticResource InverseBool}}"
+                    Visibility="{Binding IsLoginButtonVisible,
+                        Converter={StaticResource BoolToVis}}"
                     ToolTip="展開登入面板"/>
 
                     <!-- 切換帳號按鈕（已登入時顯示展開面板） -->

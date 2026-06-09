@@ -41,9 +41,21 @@ namespace SimpleSuperbIN_472.View
             }
         }
 
-        private void _ViewModel_CloseWindow()
+        private void _ViewModel_CloseWindow(bool? dialogResult)
         {
+            DialogResult = dialogResult;
             Close();
+        }
+
+        protected override void OnClosed(System.EventArgs e)
+        {
+            if (_ViewModel != null)
+            {
+                _ViewModel.CloseWindow -= _ViewModel_CloseWindow;
+                _ViewModel.ClearPassword -= ViewModel_ClearPassword;
+            }
+
+            base.OnClosed(e);
         }
     }
 }

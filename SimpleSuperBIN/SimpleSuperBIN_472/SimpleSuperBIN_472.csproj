@@ -105,6 +105,7 @@
     <Compile Include="ViewModel\DataBaseWindowViewModel.cs" />
     <Compile Include="ViewModel\ErrorCodeAlertWindowViewModel.cs" />
     <Compile Include="ViewModel\LoginWindowViewModel.cs" />
+    <Compile Include="ViewModel\LogMessageControlModel.cs" />
     <Compile Include="ViewModel\MainWindowViewModel.cs" />
     <Compile Include="ViewModel\MotionControlPanelModel.cs" />
     <Compile Include="ViewModel\RecipeEditorViewModel.cs" />
