@@ -11,6 +11,12 @@ namespace SimpleSuperbIN_472.View
             DataContext = vm;
         }
 
+        private void BackToLogin_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = false;
+            Close();
+        }
+
         private void DefaultStart_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainWindowViewModel vm)
@@ -34,8 +40,7 @@ namespace SimpleSuperbIN_472.View
                 }
             }
 
-            DialogResult = true;
-            Close();
+            return;
         }
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
@@ -61,5 +66,15 @@ namespace SimpleSuperbIN_472.View
                     option.IsEnabled = false;
             }
         }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (!DialogResult.HasValue)
+            {
+                DialogResult = null;
+            }
+            base.OnClosing(e);
+        }
+
     }
 }

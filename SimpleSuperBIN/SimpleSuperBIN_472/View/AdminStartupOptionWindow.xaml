@@ -154,12 +154,16 @@
             </GroupBox>
         </Grid>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,16,0,0">
             <Button Content="全選" Width="80" Margin="4"
                     IsEnabled="{Binding IsStartupOptionEditable}" Click="SelectAll_Click"/>
             <Button Content="全不選" Width="90" Margin="4"
                     IsEnabled="{Binding IsStartupOptionEditable}" Click="SelectNone_Click"/>
-            <Button Content="啟動" Width="120" Margin="4" Click="DefaultStart_Click"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="返回登入" Width="80" Margin="4" Click="BackToLogin_Click"/>
+            <Button Content="啟動" Width="80" Margin="4" Click="DefaultStart_Click"/>
             <Button Content="關閉程式" Width="80" Margin="4" Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
