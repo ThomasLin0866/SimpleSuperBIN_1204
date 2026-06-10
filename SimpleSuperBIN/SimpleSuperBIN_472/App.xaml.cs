@@ -106,7 +106,7 @@ namespace SimpleSuperbIN_472
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
 
-                progressWindow.Show();
+                progressWindow.ShowDialog();
 
                 // 原版預設啟動
                 await vm.InitializeAsync();
