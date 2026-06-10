@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL"
-        Title="Admin 啟動選項" Width="760" Height="480"
+        Title="{Binding StartupOptionWindowTitle}" Width="760" Height="480"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}">
     <Window.Resources>
@@ -88,12 +88,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Admin 啟動選項"
-                       FontSize="22"
-                       FontWeight="Bold"/>
-            <TextBlock Text="MainList 為主要啟動 ini；檔案存在則預設啟用，不存在則不可勾選。PlusInList 為其餘 ini，預設不啟用。"
-                       Margin="0,6,0,0"
-                       TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding StartupOptionWindowTitle}" FontSize="22" FontWeight="Bold"/>
+            <TextBlock Text="{Binding StartupOptionDescription}" Margin="0,6,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <Grid Grid.Row="1">

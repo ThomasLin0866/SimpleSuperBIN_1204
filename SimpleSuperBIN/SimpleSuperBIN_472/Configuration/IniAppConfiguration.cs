@@ -66,11 +66,22 @@ namespace SimpleSuperbIN_472.Configuration
             Path.Combine(FilesDir, "superbcon.dat");
 
         #endregion
-        
+
+        #region EnergyMax
+
+        public bool UseEnergyMax =>
+            _energyMaxFile.GetKeyValue("EnergyMax", "IsUse", "0") == "1";
+
+        public CIniFile EnergyMaxFile => _energyMaxFile;
+
+        #endregion
+
         #region BeamView
 
+        public CIniFile BeamViewFile => _beamViewFile;
+
         public bool UseBeamView =>
-            _beamViewFile.GetKeyValue("BeamView", "Type", "0") == "1";
+            _beamViewFile.GetKeyValue("BeamView", "IsUse", "0") == "1";
 
         public string BeamViewIpAddress =>
             _beamViewFile.GetKeyValue("BeamView", "IPAddress", "127.0.0.1");

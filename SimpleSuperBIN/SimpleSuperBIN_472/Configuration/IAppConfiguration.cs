@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using Win_SuperBBase_DLL.Model;
 
 namespace SimpleSuperbIN_472.Configuration
 {
@@ -15,6 +16,14 @@ namespace SimpleSuperbIN_472.Configuration
         string BeamViewIpAddress { get; }
         /// <summary>BeamView TCP 連線 Port（保留供未來擴充）</summary>
         int BeamViewPort { get; }
+        /// <summary>BeamView 相關設定的 ini 檔案物件，提供存取 ini 檔內容的功能。</summary>
+        CIniFile BeamViewFile { get; }
+
+        // ── EnergyMax (EnergyMax.ini) ───────────────────────────────────────
+        /// <summary>是否啟用 EnergyMax 功能</summary>
+        bool UseEnergyMax { get; }
+        /// <summary>EnergyMax 相關設定的 ini 檔案物件，提供存取 ini 檔內容的功能。</summary>
+        CIniFile EnergyMaxFile { get; }
 
         // ── Vision / Camera (Vision.ini → CAMERA01) ───────────────────────
         /// <summary>Vision 相機類型，例如 "OPT"</summary>
