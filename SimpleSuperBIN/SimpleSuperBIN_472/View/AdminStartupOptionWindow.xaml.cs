@@ -38,6 +38,9 @@ namespace SimpleSuperbIN_472.View
                 {
                     vm.SaveStartupFeatureOptions();
                 }
+
+                DialogResult = true;
+                Close();
             }
 
             return;

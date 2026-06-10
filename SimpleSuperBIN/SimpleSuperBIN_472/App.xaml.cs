@@ -112,7 +112,6 @@ namespace SimpleSuperbIN_472
 
                 if (optionResult == false)
                 {
-                    // ✅ 回 Login
                     restartLogin = true;
                     continue;
                 }
