@@ -69,40 +69,13 @@ namespace SimpleSuperbIN_472
                 return;
             }
 
-            // 3. 顯示初始化讀條 / 轉圈視窗
-            var progressWindow = default(StartupProgressWindow);
-
-            // 4. Admin 顯示啟動選項；OP / Eng 直接預設啟動
+            // 3. Admin 顯示啟動選項；OP / Eng 直接預設啟動
             if (vm.UserMode == 0)
             {
                 // Admin：可編輯、可儲存、不要求既有 StartupFeatureSelection.ini
                 vm.IsStartupOptionEditable = true;
                 vm.IsStartupOptionSaveEnabled = true;
                 vm.IsStartupSelectionFileRequired = false;
-
-                vm.LoadStartupFeatureOptions(applySavedSelection: true);
-
-                var optionWindow = new AdminStartupOptionWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                bool? optionResult = optionWindow.ShowDialog();
-
-                if (optionResult != true)
-                {
-                    Shutdown();
-                    return;
-                }
-
-                progressWindow = new StartupProgressWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                progressWindow.Show();
-
-                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             }
             else if (vm.UserMode == 1)
             {
@@ -110,30 +83,6 @@ namespace SimpleSuperbIN_472
                 vm.IsStartupOptionEditable = true;
                 vm.IsStartupOptionSaveEnabled = false;
                 vm.IsStartupSelectionFileRequired = true;
-
-                vm.LoadStartupFeatureOptions(applySavedSelection: true);
-
-                var optionWindow = new AdminStartupOptionWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                bool? optionResult = optionWindow.ShowDialog();
-
-                if (optionResult != true)
-                {
-                    Shutdown();
-                    return;
-                }
-
-                progressWindow = new StartupProgressWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                progressWindow.Show();
-
-                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             }
             else if (vm.UserMode == 2)
             {
@@ -141,32 +90,29 @@ namespace SimpleSuperbIN_472
                 vm.IsStartupOptionEditable = false;
                 vm.IsStartupOptionSaveEnabled = false;
                 vm.IsStartupSelectionFileRequired = true;
-
-                vm.LoadStartupFeatureOptions(applySavedSelection: true);
-
-                var optionWindow = new AdminStartupOptionWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                bool? optionResult = optionWindow.ShowDialog();
-
-                if (optionResult != true)
-                {
-                    Shutdown();
-                    return;
-                }
-
-                progressWindow = new StartupProgressWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                progressWindow.Show();
-
-                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             }
 
+            vm.LoadStartupFeatureOptions(applySavedSelection: true);
+
+            var optionWindow = new AdminStartupOptionWindow(vm)
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
+            bool? optionResult = optionWindow.ShowDialog();
+            if (optionResult != true)
+            {
+                Shutdown();
+                return;
+            }
+
+            // 4. 顯示初始化讀條 / 轉圈視窗
+            var progressWindow = default(StartupProgressWindow);
+            progressWindow = new StartupProgressWindow(vm)
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
+            progressWindow.Show();
+            await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             progressWindow.Close();
 
             // 5. 顯示主視窗
