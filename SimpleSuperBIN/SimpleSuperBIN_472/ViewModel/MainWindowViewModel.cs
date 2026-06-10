@@ -4559,8 +4559,27 @@ namespace SimpleSuperbIN_472.ViewModel
             set => SetProperty(ref _IsStartupOptionEditable, value);
         }
 
-        private string StartupFeatureSelectionPath =>
+        private bool _IsStartupOptionSaveEnabled = false;
+        public bool IsStartupOptionSaveEnabled
+        {
+            get => _IsStartupOptionSaveEnabled;
+            set => SetProperty(ref _IsStartupOptionSaveEnabled, value);
+        }
+
+        private bool _IsStartupSelectionFileRequired = false;
+        public bool IsStartupSelectionFileRequired
+        {
+            get => _IsStartupSelectionFileRequired;
+            set => SetProperty(ref _IsStartupSelectionFileRequired, value);
+        }
+
+        public string StartupFeatureSelectionPath =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "StartupFeatureSelection.ini");
+
+        public bool HasStartupFeatureSelectionFile()
+        {
+            return File.Exists(StartupFeatureSelectionPath);
+        }
 
         private const string FeatureIOCard = "IOCard.ini";
         private const string FeatureMotionData = "MotionData.ini";
@@ -4827,6 +4846,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
         public void SaveStartupFeatureOptions()
         {
+            if (!IsStartupOptionSaveEnabled)
+                return;
+
             string dir = Path.GetDirectoryName(StartupFeatureSelectionPath);
             if (!Directory.Exists(dir))
                 Directory.CreateDirectory(dir);

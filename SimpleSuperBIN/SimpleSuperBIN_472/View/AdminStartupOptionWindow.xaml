@@ -111,9 +111,11 @@
                          Margin="8">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            <CheckBox Margin="4"
+                                      IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                       IsEnabled="{Binding IsAvailable}"
-                                      Margin="4">
+                                      IsHitTestVisible="{Binding DataContext.IsStartupOptionEditable, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      Focusable="{Binding DataContext.IsStartupOptionEditable, RelativeSource={RelativeSource AncestorType=Window}}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Name}"/>
                                     <TextBlock Text="  (不存在)"
@@ -145,35 +147,24 @@
                          Margin="8">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            <CheckBox Margin="4"
+                                      IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                       Content="{Binding Name}"
-                                      Margin="4"/>
+                                      IsHitTestVisible="{Binding DataContext.IsStartupOptionEditable, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      Focusable="{Binding DataContext.IsStartupOptionEditable, RelativeSource={RelativeSource AncestorType=Window}}"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
             </GroupBox>
         </Grid>
 
-        <StackPanel Grid.Row="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,16,0,0">
-            <Button Content="全選"
-                    Width="80"
-                    Margin="4"
-                    Click="SelectAll_Click"/>
-            <Button Content="全不選"
-                    Width="90"
-                    Margin="4"
-                    Click="SelectNone_Click"/>
-            <Button Content="啟動"
-                    Width="120"
-                    Margin="4"
-                    Click="DefaultStart_Click"/>
-            <Button Content="取消"
-                    Width="80"
-                    Margin="4"
-                    Click="Cancel_Click"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="全選" Width="80" Margin="4"
+                    IsEnabled="{Binding IsStartupOptionEditable}" Click="SelectAll_Click"/>
+            <Button Content="全不選" Width="90" Margin="4"
+                    IsEnabled="{Binding IsStartupOptionEditable}" Click="SelectNone_Click"/>
+            <Button Content="啟動" Width="120" Margin="4" Click="DefaultStart_Click"/>
+            <Button Content="取消" Width="80" Margin="4" Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>

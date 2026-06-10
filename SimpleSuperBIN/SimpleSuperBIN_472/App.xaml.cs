@@ -75,7 +75,11 @@ namespace SimpleSuperbIN_472
             // 4. Admin 顯示啟動選項；OP / Eng 直接預設啟動
             if (vm.UserMode == 0)
             {
+                // Admin：可編輯、可儲存、不要求既有 StartupFeatureSelection.ini
                 vm.IsStartupOptionEditable = true;
+                vm.IsStartupOptionSaveEnabled = true;
+                vm.IsStartupSelectionFileRequired = false;
+
                 vm.LoadStartupFeatureOptions(applySavedSelection: true);
 
                 var optionWindow = new AdminStartupOptionWindow(vm)
@@ -100,9 +104,44 @@ namespace SimpleSuperbIN_472
 
                 await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
             }
-            else if (vm.UserMode == 1 || vm.UserMode == 2) // OP / Eng
+            else if (vm.UserMode == 1)
             {
+                // ENG：可編輯、不可儲存、必須已有 Admin 儲存檔
+                vm.IsStartupOptionEditable = true;
+                vm.IsStartupOptionSaveEnabled = false;
+                vm.IsStartupSelectionFileRequired = true;
+
+                vm.LoadStartupFeatureOptions(applySavedSelection: true);
+
+                var optionWindow = new AdminStartupOptionWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
+                bool? optionResult = optionWindow.ShowDialog();
+
+                if (optionResult != true)
+                {
+                    Shutdown();
+                    return;
+                }
+
+                progressWindow = new StartupProgressWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
+                progressWindow.Show();
+
+                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
+            }
+            else if (vm.UserMode == 2)
+            {
+                // OP：不可編輯、不可儲存、必須已有 Admin 儲存檔
                 vm.IsStartupOptionEditable = false;
+                vm.IsStartupOptionSaveEnabled = false;
+                vm.IsStartupSelectionFileRequired = true;
+
                 vm.LoadStartupFeatureOptions(applySavedSelection: true);
 
                 var optionWindow = new AdminStartupOptionWindow(vm)
@@ -126,18 +165,6 @@ namespace SimpleSuperbIN_472
                 progressWindow.Show();
 
                 await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
-            }
-            else
-            {
-                progressWindow = new StartupProgressWindow(vm)
-                {
-                    WindowStartupLocation = WindowStartupLocation.CenterScreen
-                };
-
-                progressWindow.Show();
-
-                // Engineer 目前維持原版預設啟動
-                await vm.InitializeAsync();
             }
 
             progressWindow.Close();

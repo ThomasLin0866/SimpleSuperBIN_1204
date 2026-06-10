@@ -13,9 +13,25 @@ namespace SimpleSuperbIN_472.View
 
         private void DefaultStart_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainWindowViewModel vm && vm.IsStartupOptionEditable)
+            if (DataContext is MainWindowViewModel vm)
             {
-                vm.SaveStartupFeatureOptions();
+                if (vm.IsStartupSelectionFileRequired && !vm.HasStartupFeatureSelectionFile())
+                {
+                    MessageBox.Show(
+                        "找不到 StartupFeatureSelection.ini，請先以 Admin 登入並設定預設啟動項目。",
+                        "啟動設定不存在",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+
+                    DialogResult = false;
+                    Close();
+                    return;
+                }
+
+                if (vm.IsStartupOptionSaveEnabled)
+                {
+                    vm.SaveStartupFeatureOptions();
+                }
             }
 
             DialogResult = true;
@@ -37,7 +53,7 @@ namespace SimpleSuperbIN_472.View
 
         private void SelectAll_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainWindowViewModel vm)
+            if (DataContext is MainWindowViewModel vm && vm.IsStartupOptionEditable)
             {
                 foreach (var option in vm.StartupFeatureOptions)
                     option.IsEnabled = option.IsAvailable;
@@ -46,7 +62,7 @@ namespace SimpleSuperbIN_472.View
 
         private void SelectNone_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainWindowViewModel vm)
+            if (DataContext is MainWindowViewModel vm && vm.IsStartupOptionEditable)
             {
                 foreach (var option in vm.StartupFeatureOptions)
                     option.IsEnabled = false;
