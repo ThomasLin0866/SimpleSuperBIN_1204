@@ -164,7 +164,7 @@
             <Button Content="全不選" Width="90" Margin="4"
                     IsEnabled="{Binding IsStartupOptionEditable}" Click="SelectNone_Click"/>
             <Button Content="啟動" Width="120" Margin="4" Click="DefaultStart_Click"/>
-            <Button Content="取消" Width="80" Margin="4" Click="Cancel_Click"/>
+            <Button Content="關閉程式" Width="80" Margin="4" Click="Cancel_Click"/>
         </StackPanel>
     </Grid>
 </Window>

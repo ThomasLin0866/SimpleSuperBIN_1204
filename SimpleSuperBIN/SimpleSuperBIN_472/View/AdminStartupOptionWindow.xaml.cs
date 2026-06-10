@@ -40,13 +40,6 @@ namespace SimpleSuperbIN_472.View
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainWindowViewModel vm && !vm.IsStartupOptionEditable)
-            {
-                DialogResult = true;
-                Close();
-                return;
-            }
-
             DialogResult = false;
             Close();
         }

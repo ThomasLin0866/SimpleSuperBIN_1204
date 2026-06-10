@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL"
         Title="初始化中" Topmost="True"
-        Width="420" Height="220"
+        Width="420" Height="220" WindowStyle="None"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="{StaticResource BrushBlue-3}" Foreground="{StaticResource BrushWhite}">
     <Grid Margin="24">

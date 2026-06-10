@@ -157,12 +157,12 @@
                             HorizontalAlignment="Right"
                             Margin="0,8,0,0">
                             <Button Style="{StaticResource ActionBtn}"
-                            Content="✅ Confirm"
+                            Content="✅ Login"
                             Command="{Binding LoginCommand}"
                             IsDefault="True"
                             MinWidth="90"/>
                             <Button Style="{StaticResource ActionBtn}"
-                            Content="✖ Cancel"
+                            Content="👤 OP啟動"
                             Command="{Binding CancelCommand}"
                             IsCancel="True"
                             MinWidth="80"/>

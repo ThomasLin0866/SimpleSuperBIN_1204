@@ -3497,7 +3497,7 @@ namespace SimpleSuperbIN_472.ViewModel
             if (_DataBaseModule.IsDatabaseReady())
             {
                 _DataBaseModule.LoadAllData(this);
-                UserMode = 2; // 預設 Operator 登入
+                //UserMode = 2; // 由 LoginWindow 啟動時決定
                 SelectedLaserSettingItem = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))
                     ?? (LaserSettingDatas.Count > 0 ? LaserSettingDatas[0] : null);
                 SelectedPWMeasurement = PWMeasurementDatas.FirstOrDefault(x => x.Name.Contains("532"))
@@ -5905,6 +5905,13 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
 
                 case "Cancel":
+                    UserMode = 2;
+
+                    _Messenger?.Send(new LogMessage(
+                        LogSource.SYS,
+                        "User Switch",
+                        "Cancel",
+                        "未登入，使用 Operator 模式啟動"));
                     break;
             }
         }
