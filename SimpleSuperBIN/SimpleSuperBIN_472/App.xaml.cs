@@ -75,7 +75,35 @@ namespace SimpleSuperbIN_472
             // 4. Admin 顯示啟動選項；OP / Eng 直接預設啟動
             if (vm.UserMode == 0)
             {
-                vm.LoadStartupFeatureOptions();
+                vm.IsStartupOptionEditable = true;
+                vm.LoadStartupFeatureOptions(applySavedSelection: true);
+
+                var optionWindow = new AdminStartupOptionWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
+                bool? optionResult = optionWindow.ShowDialog();
+
+                if (optionResult != true)
+                {
+                    Shutdown();
+                    return;
+                }
+
+                progressWindow = new StartupProgressWindow(vm)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
+                };
+
+                progressWindow.Show();
+
+                await vm.InitializeAfterLoginAsync(vm.StartupFeatureOptions);
+            }
+            else if (vm.UserMode == 1 || vm.UserMode == 2) // OP / Eng
+            {
+                vm.IsStartupOptionEditable = false;
+                vm.LoadStartupFeatureOptions(applySavedSelection: true);
 
                 var optionWindow = new AdminStartupOptionWindow(vm)
                 {
@@ -106,9 +134,9 @@ namespace SimpleSuperbIN_472
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
 
-                progressWindow.ShowDialog();
+                progressWindow.Show();
 
-                // 原版預設啟動
+                // Engineer 目前維持原版預設啟動
                 await vm.InitializeAsync();
             }
 

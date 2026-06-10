@@ -386,7 +386,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 string.Equals(Path.GetFileNameWithoutExtension(x.Name), targetNameWithoutExtension, StringComparison.OrdinalIgnoreCase));
 
             if (feature == null)
-                return true;
+                return false;
 
             return feature.IsAvailable && feature.IsEnabled;
         }
@@ -4552,6 +4552,16 @@ namespace SimpleSuperbIN_472.ViewModel
 
         #region StarUp
 
+        private bool _IsStartupOptionEditable = true;
+        public bool IsStartupOptionEditable
+        {
+            get => _IsStartupOptionEditable;
+            set => SetProperty(ref _IsStartupOptionEditable, value);
+        }
+
+        private string StartupFeatureSelectionPath =>
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "StartupFeatureSelection.ini");
+
         private const string FeatureIOCard = "IOCard.ini";
         private const string FeatureMotionData = "MotionData.ini";
         private const string FeatureVision = "Vision.ini";
@@ -4752,6 +4762,136 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 StartupPlusInFeatureOptions.Add(option);
                 StartupFeatureOptions.Add(option);
+            }
+        }
+
+        public void LoadStartupFeatureOptions(bool applySavedSelection = false)
+        {
+            StartupFeatureOptions.Clear();
+            StartupMainFeatureOptions.Clear();
+            StartupPlusInFeatureOptions.Clear();
+
+            string filesDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files");
+
+            var existingIniFiles = Directory.Exists(filesDir)
+                ? Directory.GetFiles(filesDir, "*.ini")
+                : Array.Empty<string>();
+
+            var existingIniMap = existingIniFiles
+                .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var iniName in StartupMainIniNames)
+            {
+                bool exists = existingIniMap.TryGetValue(iniName, out string filePath);
+
+                var option = new StartupFeatureOption
+                {
+                    Name = iniName,
+                    FilePath = exists ? filePath : Path.Combine(filesDir, iniName),
+                    GroupName = "MainList",
+                    IsAvailable = exists,
+                    IsEnabled = exists
+                };
+
+                StartupMainFeatureOptions.Add(option);
+                StartupFeatureOptions.Add(option);
+            }
+
+            foreach (var file in existingIniFiles)
+            {
+                string fileName = Path.GetFileName(file);
+
+                bool isMainIni = StartupMainIniNames.Any(x =>
+                    string.Equals(x, fileName, StringComparison.OrdinalIgnoreCase));
+
+                if (isMainIni)
+                    continue;
+
+                var option = new StartupFeatureOption
+                {
+                    Name = fileName,
+                    FilePath = file,
+                    GroupName = "PlusInList",
+                    IsAvailable = true,
+                    IsEnabled = false
+                };
+
+                StartupPlusInFeatureOptions.Add(option);
+                StartupFeatureOptions.Add(option);
+            }
+
+            if (applySavedSelection)
+                ApplySavedStartupFeatureOptions();
+        }
+
+        public void SaveStartupFeatureOptions()
+        {
+            string dir = Path.GetDirectoryName(StartupFeatureSelectionPath);
+            if (!Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
+            var lines = new List<string>
+            {
+                "[StartupFeatures]"
+            };
+
+            foreach (var option in StartupFeatureOptions)
+            {
+                string name = Path.GetFileName(option.Name);
+                bool enabled = option.IsAvailable && option.IsEnabled;
+                lines.Add($"{name}={(enabled ? "1" : "0")}");
+            }
+
+            File.WriteAllLines(StartupFeatureSelectionPath, lines, Encoding.UTF8);
+
+            _Messenger?.Send(new LogMessage(
+                LogSource.SYS,
+                "StartupFeature",
+                "Save",
+                StartupFeatureSelectionPath));
+        }
+
+        private void ApplySavedStartupFeatureOptions()
+        {
+            if (!File.Exists(StartupFeatureSelectionPath))
+                return;
+
+            var savedMap = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var rawLine in File.ReadAllLines(StartupFeatureSelectionPath, Encoding.UTF8))
+            {
+                string line = rawLine?.Trim();
+
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                if (line.StartsWith("[") && line.EndsWith("]"))
+                    continue;
+
+                int equalIndex = line.IndexOf('=');
+                if (equalIndex <= 0)
+                    continue;
+
+                string key = line.Substring(0, equalIndex).Trim();
+                string value = line.Substring(equalIndex + 1).Trim();
+
+                savedMap[key] = value == "1" ||
+                                value.Equals("true", StringComparison.OrdinalIgnoreCase);
+            }
+
+            foreach (var option in StartupFeatureOptions)
+            {
+                string name = Path.GetFileName(option.Name);
+
+                if (!option.IsAvailable)
+                {
+                    option.IsEnabled = false;
+                    continue;
+                }
+
+                if (savedMap.TryGetValue(name, out bool enabled))
+                    option.IsEnabled = enabled && option.IsAvailable;
             }
         }
 
