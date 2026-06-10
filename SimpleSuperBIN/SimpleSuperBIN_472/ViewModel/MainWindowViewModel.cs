@@ -3399,7 +3399,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     DXFVM.ResetView();
                     DXFVM.IsUseSpotLight = false;
                     OnPropertyChanged(nameof(RecipeFileName));
-                    BeamViewControlVM.RefreshProfileCommand.Execute(null);
+                    BeamViewControlVM?.RefreshProfileCommand.Execute(null);
                     break;
                 case PageEnum.Engineer:
                     TabMainSelectedIndex = 2;
