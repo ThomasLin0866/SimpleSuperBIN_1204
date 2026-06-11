@@ -5,6 +5,8 @@ namespace SimpleSuperbIN_472.View
 {
     public partial class AdminStartupOptionWindow : Window
     {
+        public bool ShouldShutdownApplication { get; private set; }
+
         public AdminStartupOptionWindow(MainWindowViewModel vm)
         {
             InitializeComponent();
@@ -13,8 +15,8 @@ namespace SimpleSuperbIN_472.View
 
         private void BackToLogin_Click(object sender, RoutedEventArgs e)
         {
+            ShouldShutdownApplication = false;
             DialogResult = false;
-            Close();
         }
 
         private void DefaultStart_Click(object sender, RoutedEventArgs e)
@@ -29,8 +31,8 @@ namespace SimpleSuperbIN_472.View
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
 
+                    ShouldShutdownApplication = false;
                     DialogResult = false;
-                    Close();
                     return;
                 }
 
@@ -39,8 +41,8 @@ namespace SimpleSuperbIN_472.View
                     vm.SaveStartupFeatureOptions();
                 }
 
+                ShouldShutdownApplication = false;
                 DialogResult = true;
-                Close();
             }
 
             return;
@@ -48,7 +50,7 @@ namespace SimpleSuperbIN_472.View
 
         private void Cancel_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = false;
+            ShouldShutdownApplication = true;
             Close();
         }
 
@@ -69,15 +71,5 @@ namespace SimpleSuperbIN_472.View
                     option.IsEnabled = false;
             }
         }
-
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
-        {
-            if (!DialogResult.HasValue)
-            {
-                DialogResult = null;
-            }
-            base.OnClosing(e);
-        }
-
     }
 }

@@ -104,13 +104,13 @@ namespace SimpleSuperbIN_472
 
                 bool? optionResult = optionWindow.ShowDialog();
 
-                if (optionResult == null)
+                if (optionWindow.ShouldShutdownApplication)
                 {
                     Shutdown();
                     return;
                 }
 
-                if (optionResult == false)
+                if (optionResult != true)
                 {
                     restartLogin = true;
                     continue;
