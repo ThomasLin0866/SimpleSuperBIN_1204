@@ -52,6 +52,9 @@ Thumbs.db
 .cursor/
 .cursorignore
 
+# VSCode
+.vscode/
+
 bin/
 .vs
 obj/
