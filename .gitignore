@@ -48,6 +48,10 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Cursor
+.cursor/
+.cursorignore
+
 bin/
 .vs
 obj/
