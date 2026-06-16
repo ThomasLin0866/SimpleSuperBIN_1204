@@ -5713,9 +5713,9 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private readonly IAcsApiAdapt _AcsApiAdapt;
         private readonly IAcsControllerService _AcsControllerService;
-        private readonly BufferControlService _BufferControlService;
-        private readonly MotionControlService _MotionControlService;
-        private readonly IOControlService _IOControlService;
+        private readonly IBufferControlService _BufferControlService;
+        private readonly IMotionControlService _MotionControlService;
+        private readonly IIOControlService _IOControlService;
 
         private MappingModel _MappingModel;
         private double _Mapping2D_StartX = 40.704;
