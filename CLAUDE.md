@@ -1,5 +1,8 @@
 # SimpleSuperBIN — CLAUDE.md
 > AI-Assisted Development Guide · WPF + MVVM · 工業雷射量測控制系統
+>
+> 實際程式結構、UI 流程、各模組細節與已知風險，請先讀 [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md)（索引含 `docs/EXT_*.md`、`docs/MODULE_*.md`）。
+> 本文件為開發規範；若與程式碼不符，以程式碼與 `docs/` 為準。
 
 ---
 
@@ -65,7 +68,7 @@ SimpleSuperBIN_472/
 ├── ViewModel/                      ── 業務邏輯與 UI 狀態
 │   ├── MainWindowViewModel.cs      # 主 ViewModel（協調所有子 VM）
 │   ├── LoginWindowViewModel.cs     # 帳號切換 / 登入驗證
-│   ├── DataBaseWindowViewModel.cs  # SQLite 資料庫編輯
+│   ├── DataBaseWindowViewModel.cs  # SQLite 資料表檢視（唯讀）
 │   ├── RecipeEditorViewModel.cs    # Recipe XAML 腳本編輯器
 │   └── ControlModel/               # 子功能 UserControl ViewModel
 │       ├── BeamViewUserControlModel.cs
@@ -501,7 +504,7 @@ Author = AuthEnum.Engineer; // 必須比對 AccountDatas
 
 ```csharp
 // ✅ 彈窗用 Messenger
-_messenger?.Send(new StatusAlertMessage("警告訊息", ButtonType.OK));
+_messenger?.Send(new StatusAlertMessage(LaserTaskCommand.Stop)); // 實際簽章為 StatusAlertMessage(LaserTaskCommand)
 
 // ✅ Recipe Step 只組裝 Task
 yield return new LaserTask(ctx.Laser, LaserTaskCommand.Run, ...);
@@ -529,6 +532,7 @@ Author = matched != null ? ParseUserLevel(matched.UserLevel) : AuthEnum.Operator
 | 版本 | 日期 | 說明 |
 |---|---|---|
 | 1.0 | 2026-03-25 | 初始版本，涵蓋 BeamViewStep / EnergyMaxStep / UserSwitchView / RecipeEditor |
+| 1.1 | 2026-12-04 | 修正 StatusAlertMessage 範例、DataBaseWindowViewModel 說明，新增 `docs/` 索引指引 |
 
 ---
 
