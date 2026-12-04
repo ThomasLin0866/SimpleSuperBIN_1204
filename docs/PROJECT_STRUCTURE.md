@@ -35,6 +35,32 @@
 - 廠商 SDK：`ACS.SPiiPlusNET`（SPiiPlus ADK v3.13.01）、Advantech DAQNavi（`C:\cs_projects\Directory.Build.props` 設 ReferencePath）。
 - NuGet：CommunityToolkit.Mvvm、IxMilia.Dxf、Microsoft.Extensions.DependencyInjection、Newtonsoft.Json、OxyPlot.Wpf、System.Data.SQLite.Core。
 - 只支援 `Debug|x64`／`Release|x64`；Any CPU 會找不到外部 DLL（MC1000）。
+- `SimpleSuperBIN.sln`（15 個專案，皆 x64；已於 2026-12-04 對照 sln 與主程式 csproj）：
+
+| # | 專案 | 來源 repo |
+|---|---|---|
+| 1 | `SimpleSuperbIN_472`（主程式，輸出 exe） | 本 repo |
+| 2 | `SimpleSuperbIN_DLL` | 本 repo |
+| 3 | `Win_SuperBBase_DLL` | Win_SuperBBase |
+| 4 | `Win_SuperBBase_472`（UI 基礎元件） | Win_SuperBBase |
+| 5 | `Win_ACSController_472` | Win_ACSController |
+| 6 | `Win_LaserControl`（與下一項不同專案） | Win_LaserControl |
+| 7 | `Win_LaserControl_DLL`（`ILaserService`、`LaserTask`） | Win_LaserControl |
+| 8 | `Win_IOController_DLL` | Win_IOController |
+| 9 | `Win_SerialControl_DLL` | Win_SerialControl |
+| 10 | `Win_BeamView_DLL` | Win_SerialControl |
+| 11 | `Win_EnergyMax_DLL` | Win_SerialControl |
+| 12 | `Win_RemoteControl_DLL` | Win_RemoteControl |
+| 13 | `Win_VisionControl_DLL` | Win_VisionControl |
+| 14 | `Win_RealSense_DLL` | Win_VisionControl |
+| 15 | `Win_DXFConverter_DLL` | Win_DXFConverter |
+
+  - 主程式以 `ProjectReference` 直接參照其中 13 個（#3–#15）加 `SimpleSuperbIN_DLL`，路徑為 `..\..\..\Win_X\Win_X\<專案>`（相對 `SimpleSuperBIN_472`，上三層即 `C:\cs_projects\`）；方案沒有另設專案建置相依。
+  - sln 內大小寫為 `SimpleSuperbIN_472.csproj`，磁碟上為 `SimpleSuperBIN_472.csproj`，Windows 不分大小寫，不影響建置。
+  - 外部 repo 還有**未納入 sln、不會被建置**的專案：`Win_*_472` 變體（DXF、IO、RealSense、VisionControl）、`Win_EnergyMax`、`Win_SerialControl`、`Win_LaserControl_Test`、`Win_SerialControl_Test`、`EasyMotion`、`DXFService`、`CEKSPLA`、`Win_Nimma_DLL`、`Win_Precitech_DLL`、`SuperbinAPI` 等（僅依 csproj 檔名掃描，內容未讀）。
+  - 所有專案目標框架為 v4.8；`CEKSPLA`、`Win_Nimma_DLL`、`Win_RealSense_472`、`Win_VisionControl` 為 v4.7.2（皆不在 sln 內）。
+- 廠商 SDK 解析：`Directory.Build.props` 的 `ReferencePath` 指向 ACS（`ACS.SPiiPlusNET.dll`）與 Advantech（`Automation.BDaq4.dll`）目錄，兩個目錄與 DLL 在此機器上存在。主程式與 `Win_ACSController_472` 引用 ACS，`Win_IOController_DLL` 引用 BDaq；主程式的 ACS `HintPath` 是 7 層 `..\` 的相對路徑，超出磁碟根目錄時會停在 `C:\`，因此仍解析到 `C:\Program Files (x86)\...`（推論，未建置驗證）。
+- 主程式 csproj 仍有 `PackageReference Microsoft.NETFramework.ReferenceAssemblies.net472` 1.0.3（已存在於本機 NuGet 快取），與 v4.8 目標框架不一致，見 §15。
 - `ARCHITECTURE.md` 為目標設計（.NET 10、plugin），**不是現況**。
 
 ## 3. 主程式目錄結構（SimpleSuperBIN_472）
