@@ -70,7 +70,7 @@ SimpleSuperBIN 的 `MainWindowViewModel` 建構子依序建立：`AcsApiAdapt` �
 ## 6. 其他 Model
 
 - `AxisData : NotifyObjectBase`：軸號、IsMoving/IsInPosition/IsAccelerating/IsEnable/IsHomed、左右/軟體限位、Fault/Motor/Flag 狀態、Reference/Feedback 位置、速度、PE、速度/加減速參數。另有 `AxisEventData`（Messenger 事件）。
-- `MappingModel`：2D 精度補償。`InitialRefferencePointArray`（起點、間距、數量）→ `SetRefAndRealPointArray`（讀量測檔）→ `CalculateDeltaPointArray` → `WriteMapZoneToACS`（寫入控制器）。主程式 `Mapping2D_*` 命令使用（對應關係未驗證）。
+- `MappingModel`：2D 精度補償。`InitialRefferencePointArray`（起點、間距、數量）→ `SetRefAndRealPointArray`（讀量測檔）→ `CalculateDeltaPointArray` → `WriteMapZoneToACS`（寫入控制器）。主程式 `Mapping2D_*` 命令使用，但**這些命令目前已停用**（每個命令開頭即 `return;`，見 `MODULE_Mapping2D.md`），因此此類別實際上未被執行。
 - `IOBitStatus`、`PortStatusData`、`TerminalLogEntry`、`BufferProgramData`、`PegModeEnum`。
 
 ## 7. UI（可被主程式嵌入）

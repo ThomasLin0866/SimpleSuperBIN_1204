@@ -154,10 +154,19 @@ VisionTaskCommand、LightControlTaskCommand、RemoteControlTaskCommand、RealSen
 5. `MainWindowViewModel` 約 5.5k 行、集中所有責任，維護成本高。
 6. `MainWindow.xaml.cs` 的 DXF 拖曳邏輯含 `Console.WriteLine` 偵錯輸出。
 
-## 10. 尚未閱讀（需後續補充）
+## 10. 文件索引與尚未閱讀範圍
 
-- 各 `Win_*` repo 的內部 API。
-- `RecipeEditorViewModel`、`RecipeManagePageModel`、`MotionControlPanelModel`、`CanvasPageModel`、`LoginWindowViewModel` 的細節。
-- `CheckStatusAsync` 監控迴圈與錯誤碼中止邏輯（`IsSafetyCriticalError`）。
-- `FlowControl_Insert_BeamView`、`Mapping2D_*` 流程。
+### 外部 repo（`docs\EXT_*.md`）
+- `EXT_Win_ACSController.md`、`EXT_Win_SuperBBase.md`、`EXT_Win_LaserControl.md`、`EXT_Win_IOController.md`
+- `EXT_Win_SerialControl.md`（BeamView／EnergyMax）、`EXT_Win_RemoteControl.md`、`EXT_Win_VisionControl.md`
+- `EXT_Win_DXFConverter.md`（pinned `da2725f`，不可 pull）
+
+### 主程式模組（`docs\MODULE_*.md`）
+- Recipe：`MODULE_RecipeEditor.md`、`MODULE_RecipeFactory_RecipeDefinition.md`、`MODULE_FlowStep_Steps.md`、`MODULE_RecipeManagePage.md`、`MODULE_WaferPathGenerator.md`
+- 流程：`MODULE_FlowControl.md`、`MODULE_FlowControl_Insert_BeamView.md`、`MODULE_CheckStatusAsync.md`
+- 視窗：`MODULE_LoginWindow.md`、`MODULE_DataBaseWindow.md`、`MODULE_StatusAlert_ErrorCodeAlert.md`
+- 死碼／停用：`MODULE_CanvasPage.md`、`MODULE_MotionControlPanel.md`、`MODULE_Mapping2D.md`（`Mapping2D_*` 命令開頭皆 `return;`，已停用）
+
+### 尚未閱讀／未完成
 - 本 checkout 尚未實際建置驗證。
+- 疑點清單皆為讀碼推論，尚未實測（如 MoveDelayMs 單位、AcsMoveTask 對逾時的實際用法）。
