@@ -244,7 +244,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureDXF, "Skipped"));
                     }
                     /* DXF 控制模組初始化已提前到 RecipeEditorVM 初始化之前，因為 RecipeEditorVM 需要使用 DXFVM 2026/12/05 Thomas*/
-git switch -c fix/dxf-viewmodel-startup
+
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureLaserControl))
                     {
                         UpdateStartupProgress(FeatureLaserControl, "初始化 Laser", 18);
