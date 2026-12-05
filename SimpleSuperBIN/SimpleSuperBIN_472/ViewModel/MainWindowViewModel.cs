@@ -175,6 +175,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
 
                     InitializeCommands();
+                    InitializeDXFControls(); // 初始化 DXF 控制模組，因為 DXFVM 需要在 RecipeEditorVM 之前初始化
 
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureIOCard))
                     {
@@ -231,6 +232,7 @@ namespace SimpleSuperbIN_472.ViewModel
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureRemoteControl, "Skipped"));
                     }
 
+                    /* DXF 控制模組初始化已提前到 RecipeEditorVM 初始化之前，因為 RecipeEditorVM 需要使用 DXFVM 2026/12/05 Thomas
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureDXF))
                     {
                         UpdateStartupProgress(FeatureDXF, "初始化 DXF 控制模組", 16);
@@ -241,7 +243,8 @@ namespace SimpleSuperbIN_472.ViewModel
                         UpdateStartupProgress(FeatureDXF, "略過 DXF 控制模組", 16);
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "StartupFeature", FeatureDXF, "Skipped"));
                     }
-
+                    /* DXF 控制模組初始化已提前到 RecipeEditorVM 初始化之前，因為 RecipeEditorVM 需要使用 DXFVM 2026/12/05 Thomas*/
+git switch -c fix/dxf-viewmodel-startup
                     if (IsStartupFeatureEnabled(startupFeatures, FeatureLaserControl))
                     {
                         UpdateStartupProgress(FeatureLaserControl, "初始化 Laser", 18);
