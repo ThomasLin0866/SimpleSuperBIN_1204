@@ -144,3 +144,21 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 3. Set `XY_Pos_CameraOffset`。
 
 任何功能設計（含「以 Camera 中心作為 RECIPE 加工中心」）都必須以此前提為基礎；在雷射視角而非 Camera 視角下使用 Camera 相關功能，結果會偏移一個 CameraOffset。
+
+### 已定案的決定（A–K）
+
+| # | 項目 | 決定 |
+|---|---|---|
+| A | `RP_PositionX/Y` | 改為唯讀，顯示目前的加工中心；不存 Camera 中心位置。 |
+| B | DXF 預覽光點 | 跟著加工中心。 |
+| C | Camera 視角防呆 | 切換時若判斷不是 Camera 視角（或 `MotionToolLastMotion` 為空），彈出警告，仍可繼續，不阻擋。 |
+| D | 「上次 RECIPE」 | 本次執行期間 `RecipeManagerList` 載入的內容；重啟後沒有，沿用「製程未選取」提示。 |
+| E | 切換按鈕 | 放在 Camera 子頁 To Camera／To Laser 旁，文字「以 Camera 中心加工」；軸移動中停用。 |
+| F | 小數點 | 驗證與顯示一律使用 `InvariantCulture`。 |
+| G | `ChuckOffset` | 僅用於 DXF 畫布圖形位置，與本需求無關，不動。 |
+| H | 要求 1 | 只靠既有 Set／Save 加驗證；Camera 準星顯示不動。 |
+| I | OFFSET 三列 `Type` | 機台資料庫與 Debug 副本相同（`Type` 皆為 0），Set／GO 行為維持現況。 |
+| J | 清除加工中心按鈕 | RECIPE 頁（`RecipeManagePage.xaml` 約 170–172 行）Save As 的右邊。 |
+| K | 加工中心顯示 | RECIPE 與 HOME 頁各顯示唯讀 X、Y，小數 3 位。 |
+
+另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Camera 子頁，不能使用切換按鈕。
