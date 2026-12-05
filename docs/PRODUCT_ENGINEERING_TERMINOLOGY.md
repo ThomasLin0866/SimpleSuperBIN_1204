@@ -188,3 +188,4 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 
 - 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
 - 既有問題 2：Pitch 為負時警告文字誤寫 Diameter 且不中止。
+- 既有問題 3：BeamView 未連線告警（錯誤碼 20801）。來源：`MainWindowViewModel.cs` `CheckStatusAsync()` 約 4570–4585 行，`!_BeamViewControlVM.IsConnected` 即告警並中止流程。`IsConnected` 只在 `Connect()` 設定（`Win_BeamView_DLL` `BeamViewUserControlModel.cs`），沒有定時確認，也沒有自動重連。可能原因：啟動期間自動連線尚未完成（BeamView 沒有像 EnergyMax 的 `!_IsEnergyMaxInitializing` 保護）；啟動逾時 15 秒或 `*IDN?` 連線檢查失敗後不重試；`InitializeBeamViewControls()` 會把 `BeamView.ini` 的 `IsUse` 強制寫成 1。待辦處理方向：加入與 EnergyMax 相同的初始化保護，或加上自動重連。實際原因待查 log（「BeamView 主視窗啟動逾時」、「無法連線到設備」、「自動連線發生例外」）。
