@@ -189,3 +189,38 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 - 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
 - 既有問題 2：Pitch 為負時警告文字誤寫 Diameter 且不中止。
 - 既有問題 3：BeamView 未連線告警（錯誤碼 20801）。來源：`MainWindowViewModel.cs` `CheckStatusAsync()` 約 4570–4585 行，`!_BeamViewControlVM.IsConnected` 即告警並中止流程。`IsConnected` 只在 `Connect()` 設定（`Win_BeamView_DLL` `BeamViewUserControlModel.cs`），沒有定時確認，也沒有自動重連。可能原因：啟動期間自動連線尚未完成（BeamView 沒有像 EnergyMax 的 `!_IsEnergyMaxInitializing` 保護）；啟動逾時 15 秒或 `*IDN?` 連線檢查失敗後不重試；`InitializeBeamViewControls()` 會把 `BeamView.ini` 的 `IsUse` 強制寫成 1。待辦處理方向：加入與 EnergyMax 相同的初始化保護，或加上自動重連。實際原因待查 log（「BeamView 主視窗啟動逾時」、「無法連線到設備」、「自動連線發生例外」）。
+
+## 新需求：RECIPE 使用追蹤記錄（RecipeTrace）
+
+### 需求
+增加 log 檔，記錄：
+1. 使用者使用了哪些 RECIPE。
+2. 載入 RECIPE 的行為。
+3. 具體載入的 RECIPE 檔名。
+4. 執行製程使用的 RECIPE。
+
+### 現況（查證自程式碼，尚未修改）
+- `LogMessageControlModel`（`ViewModel\LogMessageControlModel.cs`）只把 `LogMessage` 放進記憶體清單，最多 100 筆（`MaxLogCount`），預設 `RemoveOldest` 會丟掉最舊的。
+- 只有按 `SaveLogFileCommand`（`MainWindowViewModel.cs` 約 1690 行）才寫到 `Logs\SystemLog-yyyy-MM-dd-HH.log`；存檔時超過 100 筆的舊記錄已不在清單裡。
+- 下列行為目前都沒有 log：`RecipeManagePageModel.LoadRecipe()`（約 432 行，`.para`）、`SaveRecipe(path)`（約 399 行）、`FlowControl_Insert_AutoRun()`（約 3095 行，由約 1500 行觸發）。AUTO RUN 的 log 只有逐步的 `AddTask`，沒有記錄是哪個 RECIPE。
+- RECIPE 來源有多種：`.para`、`.rcp`（`Files\Recipes`，`SelectedRecipeItem`）、Recipe Editor 的 XAML（`RecipeEditorViewModel` 約 402 行）、DXF 載入；`RecipeManagerList` 在約 3584–3607 行會重建。
+- 帳號名稱：`LoginWindowViewModel` 登入成功時只在 `LoginWindowMessage` 的 `Detail` 傳 `Account:{帳號}`，之後 `AccountInput` 會被清空；接收端 `MainWindowViewModel.HandleLoginWindowMessage`（約 4145 行）已確認不保存帳號：只依權限設定 `UserMode`，並把 `_Message` 放進 `LogMessage` 文字（約 4170、4180 行），`_Message` 在專案內沒有其他用途。登出（`"LogoutCommand"`）與取消登入（`"Default Operator login"`，以 `Login` 動作送出）的訊息沒有帳號。專案內也沒有 `CurrentAccount` 之類的欄位。因此 RECIPE 載入或 AUTO RUN 時，程式取不到目前帳號。
+
+### 已定案的決定（T–Z）
+
+| # | 項目 | 決定 |
+|---|---|---|
+| T | 使用者 | 記錄帳號名稱（不是只有權限等級）。 |
+| U | 記錄的載入種類 | `.para`、`.rcp`、Recipe Editor 的 XAML、DXF 載入，全部記錄。 |
+| V | 執行製程的內容 | 不只名稱或路徑，要連同參數（如 Pitch、直徑、加工中心、外框）。 |
+| W | 存檔方式 | 即時寫檔，使用專用的 RECIPE 追蹤檔 `RecipeTrace-yyyy-MM-dd.log`，不依賴 100 筆記憶體清單。 |
+| X | 保存期限 | 不自動清理舊檔；每天建立一個新的追蹤檔。 |
+| Y | 記錄時間點 | 按下 AUTO RUN 時記一次；實際開始與結束也各記一次。 |
+| Z | 未登入的帳號 | 未登入或取消登入（以 Operator 預設登入）時，記錄中的帳號寫成 `Operator`。 |
+
+### 待辦（等使用者指示才動手）
+- 設計 RecipeTrace 的記錄格式與欄位（時間、帳號、事件、檔名／路徑、參數）。
+- 設計目前登入帳號的保存方式（供記錄使用）：登入成功時保存帳號；登出與登入失敗時清除。`MainWindowViewModel` 與 `LoginWindowViewModel` 目前都沒有保存。
+- 帳號保存的預設值為 `Operator`（登出、登入失敗、取消登入時皆回到此值，決定 Z）。
+- 在載入（`.para`、`.rcp`、XAML、DXF）、儲存與 AUTO RUN 的按下、開始、結束處加入記錄。
+- 外框與加工中心的參數記錄，依賴 T8 與加工中心功能；未實作前先記錄 RECIPE 參數與檔名。
