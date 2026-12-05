@@ -173,10 +173,18 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 
 另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Camera 子頁，不能使用切換按鈕。
 
-### 待確認事項（T8 與加工中心相關）
+### 已定案的決定（N–S，T8 與加工中心相關）
 
-- 是否在 RECIPE 頁顯示外框範圍（寬 × 高）。
-- 外框是否要加半個 Pitch（點是單元中心）。
-- 載入 DXF 時，頂點座標是否已含畫布位置偏移（`ChuckOffset`）；AUTO RUN 目前只加 LaserOffset（3195 行）。
-- 程式是否檢查加工範圍超出 Stage 行程（尚未查證，屬安全風險）。
-- 疑似既有問題（與本需求無直接關係，僅記錄）：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）；Pitch 為負時警告文字誤寫 Diameter 且不中止。
+| # | 項目 | 決定 |
+|---|---|---|
+| N | 外框範圍顯示 | RECIPE 頁顯示外框範圍（寬 × 高）。 |
+| O | 半個 Pitch | SType 與 UType 的外框要加半個 Pitch（點是單元中心）；載入的 JSON／DXF 沒有 Pitch，只用實際頂點外框。 |
+| P | DXF 與 `ChuckOffset` | DXF 頂點座標不含 `ChuckOffset`；AUTO RUN 維持只加 RECIPE 原點位置，不加 `ChuckOffset`。 |
+| Q | Stage 行程檢查 | 查證：程式目前沒有加工前檢查，只有 `MainWindowViewModel.cs` 約 4485–4530 行對控制器限位旗標做事後報錯。需新增加工前檢查；行程上下限從 ACS 控制器讀軟體限位（`SLLIMIT`、`SRLIMIT`）。 |
+| R | 檢查不通過 | 阻擋 AUTO RUN 並彈窗。 |
+| S | 檢查時間點 | 按 AUTO RUN 時與切到 HOME 頁時都檢查。 |
+
+### 待辦（等使用者指示才動手）
+
+- 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
+- 既有問題 2：Pitch 為負時警告文字誤寫 Diameter 且不中止。
