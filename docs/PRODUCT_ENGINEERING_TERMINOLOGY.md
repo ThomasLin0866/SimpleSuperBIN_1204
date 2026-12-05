@@ -184,6 +184,12 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | R | 檢查不通過 | 阻擋 AUTO RUN 並彈窗。 |
 | S | 檢查時間點 | 按 AUTO RUN 時與切到 HOME 頁時都檢查。 |
 
+### 新增需求：HOME 頁恢復綠點追蹤（待實作）
+
+AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重設後必須重新開啟綠點，並依目前製程進度顯示追蹤點；不得從 RECIPE 起點重新顯示。此需求只修復畫面追蹤顯示，不應因切換頁面而停止或重啟製程。
+
+查證現況：`MainWindowViewModel.SelectPageType()` 的 HOME 分支會呼叫 `DXFVM.ResetView()` 並關閉 `DXFVM.IsUseSpotLight`。切頁本身不會停止 `TaskFlowControl`，但回 HOME 時目前沒有依執行進度重新啟用綠點的處理。
+
 ### 待辦（等使用者指示才動手）
 
 - 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
@@ -224,3 +230,35 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 - 帳號保存的預設值為 `Operator`（登出、登入失敗、取消登入時皆回到此值，決定 Z）。
 - 在載入（`.para`、`.rcp`、XAML、DXF）、儲存與 AUTO RUN 的按下、開始、結束處加入記錄。
 - 外框與加工中心的參數記錄，依賴 T8 與加工中心功能；未實作前先記錄 RECIPE 參數與檔名。
+
+## 問題查證：STOP 或製程結束後雷射能量不歸零（待處理）
+
+### 使用者描述
+- 操作一：執行 RECIPE 後中途按「暫停」。使用者確認按的是 **STOP**。
+- 操作二：讓整個製程完整跑完。使用者確認沒歸零的是**實測功率**。
+- 兩種情況下，雷射能量都不會歸零。
+
+### 查證結果（來自程式碼，未在實機驗證）
+- 程式沒有任何地方呼叫 `TaskFlowControl.Pause()` 或 `Resume()`，HOME 頁也沒有暫停按鈕。「暫停」實際就是 STOP。
+- **STOP 的處理**（`FlowControlStopCommand`，`MainWindowViewModel.cs` 約 1228–1248 行）：停軸（`HaltAllSystemAxes`）、`_FlowControl.Stop()` 清空任務佇列，1 秒後重新啟動排程器。沒有排入雷射 OFF 或 Stop 任務。
+- 收尾的 `Energy OFF` 在 `AutoRun.xaml` 的 `MovePathStep` 之後，編譯時已和其他任務一起排入佇列。STOP 會清掉佇列，所以收尾 OFF 不會執行。`LaserStep.BuildTasks` 在 `IsAbortRequested()` 為真時也會 `yield break`。
+- **完整跑完**：`AutoRun.xaml` 結尾有 `LaserStep Energy / SetEnergyLevel / OFF`（描述 "Finish, Laser OFF"），之後 `FlowStep Stop`、`Reset`。
+- `SetEnergyLevel` 在 `Win_LaserControl_DLL` 的 `EKSPLAService` 是對雷射控制器送出的真實指令（`/?EXE/SetEnergyLevel`，值為 `OFF`、`Adjustment`、`Maximum`）。
+- 完整跑完的收尾只送 `Energy OFF`，沒有關閉雷射（`/?EXE/Stop`），也沒有把衰減值歸零。`AutoRun.xaml` 結尾沒有 `AddLaserShutdownTask`（Energy OFF、PGConfig、Attenuator 0）那一組動作。
+- 程式沒有檢查 OFF 指令的回傳值，也沒有讀回實測功率確認已歸零。
+
+### 結論
+- **STOP**：問題成立。程式沒有任何收尾，雷射維持 STOP 當下的狀態。
+- **完整跑完**：程式有送 OFF，但實測功率仍不為零。可能原因（尚未確認）：
+  1. 雷射仍在 Run 狀態，`Energy OFF` 只設定能量等級，實測功率可能仍有底值或延遲。
+  2. 衰減值（Attenuator）沒有歸零。
+  3. OFF 指令失敗，程式沒有檢查。
+
+### 待確認
+- 完整跑完後，實測功率是完全沒變、有下降但不為零，還是延遲後才歸零？
+- 實測功率從哪裡讀（EnergyMax、雷射面板或外部功率計）？
+
+### 待辦（等使用者指示才動手）
+- STOP 的收尾：決定是否在 STOP 時直接排入雷射關閉動作（例如 `AddLaserShutdownTask`），不經過會被略過的 `LaserStep.BuildTasks`。
+- 完整跑完的收尾：決定結尾是否要加上與 `AddLaserShutdownTask` 相同的動作（Energy OFF、衰減值 0、雷射 Stop）。
+- 其他中斷路徑（如 CheckStatus 錯誤設定 `_FlowControlAbort`，約 4933–4938 行）同樣沒有雷射收尾，需一併考慮。
