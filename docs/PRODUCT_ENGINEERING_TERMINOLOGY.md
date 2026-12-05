@@ -89,8 +89,11 @@
 | 名稱 | 定義 | 程式依據 |
 |---|---|---|
 | **Stage 讀值** | ACS 軸控讀到的機台座標。 | `MotionDashboardViewModel.StagePosXValue / StagePosYValue` |
-| **加工位置（Stage 絕對值）** | AUTO RUN 要求 Stage 移到的目標讀值。 | `RECIPE 頂點 + XY_Pos_LaserOffset` |
-| **RECIPE 座標** | 以 `XY_Pos_LaserOffset` 為原點的 RECIPE 頂點座標；DXF 預覽光點（含 `SyncSpotLightToStage` 即時同步）使用。 | `Stage 讀值 − XY_Pos_LaserOffset` |
+| **加工位置（Stage 絕對值）** | AUTO RUN 要求 Stage 移到的目標讀值。 | `RECIPE 頂點 + RECIPE 原點位置` |
+| **RECIPE 座標** | RECIPE 頂點座標（`RecipeManagerList` 的頂點）；DXF 預覽光點（含 `SyncSpotLightToStage` 即時同步）使用。 | `Stage 讀值 − RECIPE 原點位置` |
+| **RECIPE 原點位置** | RECIPE 座標 (0,0) 對應的 Stage 絕對值。預設為 `XY_Pos_LaserOffset`；啟用加工中心時為 `加工中心 − 外框中心`。 | 見「加工中心」 |
+| **RECIPE 外框** | `RecipeManagerList` 全部頂點的最小與最大 X、Y（RECIPE 座標）。三種 RECIPE（SType、UType、載入的 JSON／DXF）皆可計算；目前程式沒有此計算。 | 待實作 |
+| **外框中心** | RECIPE 外框的幾何中心（RECIPE 座標）：`((minX+maxX)/2, (minY+maxY)/2)`。 | 待實作 |
 
 - 「視覺座標」不作為獨立名稱，一律稱「**Camera 視角的 Stage 讀值**」。程式不判斷 Stage 是否處於 Camera 視角，由操作者決定。
 - 避免單獨使用「加工座標」一詞，應明確寫「加工位置」或「RECIPE 座標」。
@@ -99,14 +102,16 @@
 
 | 點位 | 性質 | 說明 |
 |---|---|---|
-| `XY_Pos_LaserOffset` | 絕對值（Stage 讀值） | Set 時直接取 Stage 讀值；是 RECIPE 座標 (0,0) 的加工位置。 |
+| `XY_Pos_LaserOffset` | 絕對值（Stage 讀值） | Set 時直接取 Stage 讀值；預設（未啟用加工中心）時是 RECIPE 座標 (0,0) 的加工位置，即 RECIPE 原點位置。 |
 | `XY_Pos_CameraOffset` | 差值 | Set 時為 `Stage 讀值 − LaserOffset`；表示 Camera 視角與加工位置的差。 |
 | `XY_Pos_PrecitechOffset` | 差值 | 算法與 CameraOffset 相同。 |
 
 ### 換算關係
 
-- 加工位置 = RECIPE 座標 + LaserOffset
-- RECIPE 座標 = 加工位置 − LaserOffset
+- 加工位置 = RECIPE 座標 + RECIPE 原點位置
+- RECIPE 座標 = 加工位置 − RECIPE 原點位置
+- RECIPE 原點位置：預設 = LaserOffset；啟用加工中心 = 加工中心 − 外框中心
+- 啟用加工中心時，外框中心的加工位置 = 加工中心（外框中心落在加工中心上）
 - Camera 視角的 Stage 讀值 = 加工位置 + CameraOffset
 - 加工位置 = Camera 視角的 Stage 讀值 − CameraOffset
 - To Camera／To Laser 為相對移動：To Camera 為 `Stage 讀值 + CameraOffset`，從 Camera 回 Laser 為 `Stage 讀值 − CameraOffset`。
@@ -118,22 +123,25 @@
 
 ### LaserOffset 使用位置（實作「加工中心」時必須一併處理）
 
-`MainWindowViewModel.cs` 中以 `XY_Pos_LaserOffset` 作為 RECIPE 座標原點的位置共四類，必須同步改用加工中心，否則加工位置、預覽與光點會不一致：
+`MainWindowViewModel.cs` 中以 `XY_Pos_LaserOffset` 作為 RECIPE 原點位置的地方共四類，必須同步改用 RECIPE 原點位置（預設仍為 LaserOffset；啟用加工中心時為 `加工中心 − 外框中心`），否則加工位置、預覽與光點會不一致：
 
 | 類別 | 用途 | 行號（約） |
 |---|---|---|
-| AUTO RUN 加工位置 | RECIPE 頂點 + LaserOffset | 1327、1418、1477、1484、3195（快照：1288、1528、3148） |
+| AUTO RUN 加工位置 | RECIPE 頂點 + RECIPE 原點位置（外框中心於 AUTO RUN 時以當下頂點重算） | 1327、1418、1477、1484、3195（快照：1288、1528、3148） |
 | 進入 RECIPE 頁 | 重設 `RP_PositionX/Y_Value` | 3397–3398 |
-| DXF 預覽光點 | 位置 − LaserOffset | 3991–4030 |
-| `SyncSpotLightToStage` | `Stage 讀值 − LaserOffset` 即時同步光點 | 4886–4908 |
+| DXF 預覽光點 | 位置 − RECIPE 原點位置 | 3991–4030 |
+| `SyncSpotLightToStage` | `Stage 讀值 − RECIPE 原點位置` 即時同步光點 | 4886–4908 |
 
 不屬於上述範圍（維持以 LaserOffset 為準、不改寫）：Stage 子頁 Set／GO／Save、To Camera／To Laser。
 
 ### 加工中心（新增，待實作）
 
 - **加工中心** = 切換當下 Stage 讀值 − CameraOffset（即 Camera 視角中心對應的加工位置）。
-- 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset。
-- 取代上表四類位置中的 LaserOffset 作為 RECIPE 座標原點；RECIPE 或 HOME 頁需顯示目前使用的加工中心。
+- **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。
+- **RECIPE 原點位置** = 加工中心 − 外框中心；因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
+- 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset（RECIPE 原點位置恢復為 LaserOffset）。
+- 操作順序：Camera 子頁按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
+- RECIPE 或 HOME 頁需顯示目前使用的加工中心與外框中心。
 
 ### 操作前提（絕對不可違背）
 
@@ -149,8 +157,8 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 
 | # | 項目 | 決定 |
 |---|---|---|
-| A | `RP_PositionX/Y` | 改為唯讀，顯示目前的加工中心；不存 Camera 中心位置。 |
-| B | DXF 預覽光點 | 跟著加工中心。 |
+| A | `RP_PositionX/Y` | 改為唯讀，顯示目前的加工中心；不存 Camera 中心位置。`RP_PositionX/Y` 不是 RECIPE 範圍的角點，不得當作外框使用。 |
+| B | DXF 預覽光點 | 跟著 RECIPE 原點位置（啟用加工中心時為 `加工中心 − 外框中心`）。 |
 | C | Camera 視角防呆 | 切換時若判斷不是 Camera 視角（或 `MotionToolLastMotion` 為空），彈出警告，仍可繼續，不阻擋。 |
 | D | 「上次 RECIPE」 | 本次執行期間 `RecipeManagerList` 載入的內容；重啟後沒有，沿用「製程未選取」提示。 |
 | E | 切換按鈕 | 放在 Camera 子頁 To Camera／To Laser 旁，文字「以 Camera 中心加工」；軸移動中停用。 |
@@ -159,6 +167,16 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | H | 要求 1 | 只靠既有 Set／Save 加驗證；Camera 準星顯示不動。 |
 | I | OFFSET 三列 `Type` | 機台資料庫與 Debug 副本相同（`Type` 皆為 0），Set／GO 行為維持現況。 |
 | J | 清除加工中心按鈕 | RECIPE 頁（`RecipeManagePage.xaml` 約 170–172 行）Save As 的右邊。 |
-| K | 加工中心顯示 | RECIPE 與 HOME 頁各顯示唯讀 X、Y，小數 3 位。 |
+| K | 加工中心顯示 | RECIPE 與 HOME 頁各顯示唯讀的加工中心 X、Y 與外框中心 X、Y，小數 3 位。 |
+| L | 加工範圍的中心 | RECIPE 外框的幾何中心，不是 RECIPE 座標 (0,0)。加工位置 = 頂點 + 加工中心 − 外框中心。 |
+| M | RECIPE 外框 | 追蹤項目 T8：對 `RecipeManagerList` 全部頂點取最小／最大值；SType 的 `±(xSteps × PitchX)` 只是上限，以剔除後剩下的點為準。 |
 
 另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Camera 子頁，不能使用切換按鈕。
+
+### 待確認事項（T8 與加工中心相關）
+
+- 是否在 RECIPE 頁顯示外框範圍（寬 × 高）。
+- 外框是否要加半個 Pitch（點是單元中心）。
+- 載入 DXF 時，頂點座標是否已含畫布位置偏移（`ChuckOffset`）；AUTO RUN 目前只加 LaserOffset（3195 行）。
+- 程式是否檢查加工範圍超出 Stage 行程（尚未查證，屬安全風險）。
+- 疑似既有問題（與本需求無直接關係，僅記錄）：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）；Pitch 為負時警告文字誤寫 Diameter 且不中止。
