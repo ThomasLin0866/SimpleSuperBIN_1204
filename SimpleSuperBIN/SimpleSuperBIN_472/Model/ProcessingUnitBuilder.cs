@@ -45,6 +45,7 @@ namespace SimpleSuperbIN_472.Model
                 var rm = new RecipeManager
                 {
                     Index = pathInfo.Index,
+                    IsEnabled = row.IsEnabled,
                     LaserControl = laserControlType,
                     LaserSettingName = laserSetting,
                     RecipeName = recipeName,

@@ -397,6 +397,9 @@
                         <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
                         <Setter Property="Background" Value="{StaticResource BrushBlue-2}"/>
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                <Setter Property="Foreground" Value="Gray"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Background" Value="{StaticResource BrushBlue-1}"/>
                                 <Setter Property="Foreground" Value="{StaticResource BrushBlack}"/>
@@ -410,6 +413,13 @@
                 </ListView.ItemContainerStyle>
                 <ListView.View>
                     <GridView>
+                        <GridViewColumn Header="啟用">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn Header="Row Index" DisplayMemberBinding="{Binding RowIndex}"/>
                         <GridViewColumn Header="Position Y" DisplayMemberBinding="{Binding RowY}"/>
                         <GridViewColumn Header="Points數量" DisplayMemberBinding="{Binding Points.Count}"/>

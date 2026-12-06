@@ -1264,10 +1264,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 StatusAlertWindowVM.ButtonType = 1;
-                if (RecipeManagerList.Count <= 0)
+                if (EnabledRecipeManagers.Count <= 0)
                 {
                     StatusAlertWindowVM.ButtonType = 0;
-                    StatusAlertWindowVM.AlertMessage = $"製程未選取，請選擇製程";
+                    StatusAlertWindowVM.AlertMessage = RecipeManagerList.Count > 0 ? "所有加工行均已停用，請至少啟用一行" : $"製程未選取，請選擇製程";
                     var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                     alertWindow.Owner = Application.Current.MainWindow; ;
                     alertWindow.ShowDialog();
@@ -1324,7 +1324,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     var pts = new List<Recipes.XY>();
                     if (src == Recipes.PathSource.RecipeManagerList)
                     {
-                        foreach (var cell in RecipeManagerList)
+                        foreach (var cell in EnabledRecipeManagers)
                         {
                             int idx = 0;
                             foreach (var seg in cell.RecipeDxfPathInfos)
@@ -1402,7 +1402,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 }
 
                 double maxVel = Math.Max(velX, velY);
-                foreach (var cell in RecipeManagerList)
+                foreach (var cell in EnabledRecipeManagers)
                     foreach (var segment in cell.RecipeDxfPathInfos)
                         for (int i = 0; i < segment.Vertices.Count - 1; i++)
                         {
@@ -1420,14 +1420,15 @@ namespace SimpleSuperbIN_472.ViewModel
                     maxVel, maxVel,
                     true, "", default, TimeSpan.FromMilliseconds(delayValue), default));
 
+                var firstEnabledCell = EnabledRecipeManagers[0];
                 AddMoveToPositionTasks(
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y,
+                    firstEnabledCell.RecipeDxfPathInfos[0].Vertices[0].X + motion_XY_LaserOffset.Position_x,
+                    firstEnabledCell.RecipeDxfPathInfos[0].Vertices[0].Y + motion_XY_LaserOffset.Position_y,
                     true, delayValue, delayValue);
                 if (isUseLaser) _FlowControl.AddTask(new LaserTask(laserService, LaserTaskCommand.Energy, "SetEnergyLevel", "Maximum", 0, "Measurement Energy Maximum", 100));
 
                 bool is1stCorner = false;
-                foreach (var cell in RecipeManagerList)
+                foreach (var cell in EnabledRecipeManagers)
                 {
                     if (_FlowControlAbort || _FlowControlRunningAbort) break;
                     foreach (var segment in cell.RecipeDxfPathInfos)
@@ -1487,8 +1488,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 AddMoveToPositionTasks(
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].X + motion_XY_LaserOffset.Position_x,
-                    RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices[RecipeManagerList[0].RecipeDxfPathInfos[0].Vertices.Count - 1].Y + motion_XY_LaserOffset.Position_y,
+                    firstEnabledCell.RecipeDxfPathInfos[0].Vertices[firstEnabledCell.RecipeDxfPathInfos[0].Vertices.Count - 1].X + motion_XY_LaserOffset.Position_x,
+                    firstEnabledCell.RecipeDxfPathInfos[0].Vertices[firstEnabledCell.RecipeDxfPathInfos[0].Vertices.Count - 1].Y + motion_XY_LaserOffset.Position_y,
                     true, delayValue, delayValue);
                 _FlowControl.AddTask(new AcsMoveTask(
                     _AcsControllerService,
@@ -3125,13 +3126,13 @@ namespace SimpleSuperbIN_472.ViewModel
 
             _FlowControlAbort = false;
             _FlowControlRunningAbort = false;
-            if (RecipeManagerList.Count <= 0)
+            if (EnabledRecipeManagers.Count <= 0)
             {
-                Model.RecipeTrace.Write("AUTORUN_CANCEL", "製程未選取");
+                Model.RecipeTrace.Write("AUTORUN_CANCEL", RecipeManagerList.Count > 0 ? "所有加工行均已停用" : "製程未選取");
                 StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 StatusAlertWindowVM.ButtonType = 0;
-                StatusAlertWindowVM.AlertMessage = $"製程未選取，請選擇製程";
+                StatusAlertWindowVM.AlertMessage = RecipeManagerList.Count > 0 ? "所有加工行均已停用，請至少啟用一行" : $"製程未選取，請選擇製程";
                 var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
                 alertWindow.Owner = Application.Current.MainWindow; ;
                 alertWindow.ShowDialog();
@@ -3195,7 +3196,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 var pts = new List<Recipes.XY>();
                 if (src == Recipes.PathSource.RecipeManagerList)
                 {
-                    foreach (var cell in RecipeManagerList)
+                    foreach (var cell in EnabledRecipeManagers)
                     {
 
                         int idx = 0;
@@ -3271,8 +3272,8 @@ namespace SimpleSuperbIN_472.ViewModel
             {
                 sb.Append($"; Laser={laserSetting.Name}, WaveLength={laserSetting.WaveLength}, Energy={laserSetting.LaserEnergy}, Rate={laserSetting.LaserRepetitionRate}, Burst={laserSetting.LaserBurstCount}");
             }
-            sb.Append($"; Cells={RecipeManagerList.Count}");
-            foreach (var cell in RecipeManagerList)
+            sb.Append($"; Cells=啟用 {EnabledRecipeManagers.Count} / 共 {RecipeManagerList.Count}");
+            foreach (var cell in EnabledRecipeManagers)
             {
                 int vertexCount = cell.RecipeDxfPathInfos.Sum(seg => seg.Vertices.Count);
                 sb.Append($" [#{cell.Index} Rcp={cell.RecipeName}, Control={cell.LaserControl}, Chuck=({cell.ChuckOffsetX},{cell.ChuckOffsetY}), Segments={cell.RecipeDxfPathInfos.Count}, Vertices={vertexCount}]");
@@ -5450,6 +5451,9 @@ namespace SimpleSuperbIN_472.ViewModel
         }
 
         public RecipeManager CurrentRecipeManager => RecipeManagerList.FirstOrDefault();
+
+        // 完整清單供 DXF 預覽以位置當索引；AUTO RUN 只使用啟用的加工行
+        private List<RecipeManager> EnabledRecipeManagers => RecipeManagerList.Where(rm => rm.IsEnabled).ToList();
 
         public DxfCanvasUserControlModel SelectedDXFControl
         {

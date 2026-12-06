@@ -654,9 +654,26 @@ namespace SimpleSuperbIN_472.ViewModel
             get => _SnakeRows;
             set
             {
+                if (_SnakeRows != null)
+                {
+                    foreach (var oldRow in _SnakeRows)
+                        oldRow.PropertyChanged -= SnakeRow_PropertyChanged;
+                }
                 _SnakeRows = value;
+                if (_SnakeRows != null)
+                {
+                    foreach (var newRow in _SnakeRows)
+                        newRow.PropertyChanged += SnakeRow_PropertyChanged;
+                }
                 OnPropertyChanged(nameof(SnakeRows));
             }
+        }
+
+        // 啟用/停用加工行後需重新 APPLY 才會傳遞給 AUTO RUN
+        private void SnakeRow_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SnakeRowResult.IsEnabled))
+                RecipeParameterChanged = true;
         }
 
         public SnakeRowResult SelectedSnakeRowsItem

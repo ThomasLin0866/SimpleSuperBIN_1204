@@ -94,11 +94,21 @@ namespace SimpleSuperbIN_472.Model
         public double PitchX { get; set; }
         public double PitchY { get; set; }
         public double WaferDiameter { get; set; }
+
+        private bool _isEnabled = true;
+        // 舊 .para 沒有此欄位，反序列化時維持預設啟用
+        public bool IsEnabled
+        {
+            get => _isEnabled;
+            set => SetProperty(ref _isEnabled, value);
+        }
     }
 
     public class RecipeManager
     {
         public RecipeManager() { }
+
+        public bool IsEnabled { get; set; } = true;
 
         public int Index { get; set; } = 0;
 
