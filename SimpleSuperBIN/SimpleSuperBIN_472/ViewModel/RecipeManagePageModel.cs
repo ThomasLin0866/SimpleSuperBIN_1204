@@ -402,6 +402,12 @@ namespace SimpleSuperbIN_472.ViewModel
             var json = JsonConvert.SerializeObject(SnakeRows, Formatting.Indented);
             File.WriteAllText(path, json, Encoding.UTF8);
             LastRecipePath = path;
+            Model.RecipeTrace.Write("SAVE_PARA", $"File={path}; {DescribeParameters()}");
+        }
+
+        private string DescribeParameters()
+        {
+            return $"Rows={SnakeRows?.Count ?? 0}, PitchX={RP_PitchX_Value}, PitchY={RP_PitchY_Value}, Diameter={RP_Diameter_Value}";
         }
 
         private void SaveRecipeAs()
@@ -444,6 +450,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     SnakeRows = loaded;
                     LastRecipePath = dlg.FileName;
+                    Model.RecipeTrace.Write("LOAD_PARA", $"File={dlg.FileName}; Rows={SnakeRows.Count}");
                     InjectEnergyToAttenuatorFunc();
                     if (SnakeRows.Count == 2)
                     {

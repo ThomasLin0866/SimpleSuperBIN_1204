@@ -412,6 +412,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     HookDirtyTracking();
                     IsDirty = false;
                     StatusMessage = "Loaded: " + Path.GetFileName(ofd.FileName);
+                    Model.RecipeTrace.Write("LOAD_XAML", $"File={ofd.FileName}");
                 }
                 catch (Exception ex)
                 {
@@ -440,6 +441,7 @@ namespace SimpleSuperbIN_472.ViewModel
             XamlText = File.ReadAllText(CurrentFilePath);
             IsDirty = false;
             StatusMessage = $"Saved: {Path.GetFileName(CurrentFilePath)}";
+            Model.RecipeTrace.Write("SAVE_XAML", $"File={CurrentFilePath}");
         }
 
         private void SaveAs()

@@ -239,8 +239,16 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | Y | 記錄時間點 | 按下 AUTO RUN 時記一次；實際開始與結束也各記一次。 |
 | Z | 未登入的帳號 | 未登入或取消登入（以 Operator 預設登入）時，記錄中的帳號寫成 `Operator`。 |
 
+### 實作狀態（D19–D21 已實作，待使用者實測；D22 未做）
+- 檔案：`<exe 目錄>\Logs\RecipeTrace-yyyy-MM-dd.log`（UTF-8，每日一檔，不清理，即時追加）。
+- 格式：`yyyy-MM-dd HH:mm:ss.fff | 帳號 | 事件 | 內容`。
+- 事件：`LOGIN`、`LOGOUT`、`LOAD_PARA`、`SAVE_PARA`、`LOAD_XAML`、`SAVE_XAML`、`LOAD_DXF`、`SET_RCP`、`AUTORUN_PRESS`、`AUTORUN_CANCEL`、`AUTORUN_START`、`AUTORUN_END`、`STOP`。
+- 帳號：`Model\RecipeTrace.cs` 靜態保存；登出、登入失敗、取消、預設 Operator 登入皆為 `Operator`。
+- `AUTORUN_START` 內含 `.para` 路徑、Pitch、直徑、Delay、雷射參數與各加工單元摘要。
+- 已知限制：DXF 載入對話框取消時可能誤記舊路徑；按 STOP 會清空佇列，故不會有 `AUTORUN_END`（改記 `STOP`）；寫檔失敗只輸出 Debug，不影響操作。
+
 ### 待辦（等使用者指示才動手）
-- 設計 RecipeTrace 的記錄格式與欄位（時間、帳號、事件、檔名／路徑、參數）。
+- （D19 已實作）RecipeTrace 的記錄格式與欄位（時間、帳號、事件、檔名／路徑、參數）。
 - 設計目前登入帳號的保存方式（供記錄使用）：登入成功時保存帳號；登出與登入失敗時清除。`MainWindowViewModel` 與 `LoginWindowViewModel` 目前都沒有保存。
 - 帳號保存的預設值為 `Operator`（登出、登入失敗、取消登入時皆回到此值，決定 Z）。
 - 在載入（`.para`、`.rcp`、XAML、DXF）、儲存與 AUTO RUN 的按下、開始、結束處加入記錄。

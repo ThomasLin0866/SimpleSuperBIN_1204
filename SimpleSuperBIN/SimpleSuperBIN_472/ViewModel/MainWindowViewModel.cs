@@ -979,7 +979,11 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             ZoomInCommand = new RelayCommand(_ => DXFVM.ZoomAtCenter(1.1));
             ZoomOutCommand = new RelayCommand(_ => DXFVM.ZoomAtCenter(1 / 1.1));
-            LoadCommand = new RelayCommand(_ => DXFVM.LoadDxfFile());
+            LoadCommand = new RelayCommand(_ =>
+            {
+                DXFVM.LoadDxfFile();
+                Model.RecipeTrace.Write("LOAD_DXF", $"File={DXFVM.PathDXFFile}");
+            });
             LoadDXFFileCommand = new RelayCommand(_ => LoadDXFFile());
             SaveCommand = new RelayCommand(_ => DXFVM.SaveDxfFile());
             ResetViewCommand = new RelayCommand(_ => DXFVM.ResetView());
@@ -1120,6 +1124,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             {
                                 var cellRecipe = RecipeManagerList[SelectedDXFControl.Index];
                                 cellRecipe.RecipeName = SelectedRecipeItem;
+                                Model.RecipeTrace.Write("SET_RCP", $"File={SelectedRecipeItem}; Cell=#{cellRecipe.Index}");
                                 foreach (var cell in cellRecipe.RecipeDxfPathInfos)
                                 {
                                     cell.RecipeParameter = SelectedRecipeItem;
@@ -1227,6 +1232,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
             FlowControlStopCommand = new RelayCommand(_ =>
             {
+                Model.RecipeTrace.Write("STOP", "使用者按下 STOP，佇列已清空");
                 if (!_FlowControlRunningAbort) _FlowControlRunningAbort = true;
                 _FlowControlAbort = true;
                 if (_AcsControllerService.IsConnected)
@@ -3095,6 +3101,7 @@ namespace SimpleSuperbIN_472.ViewModel
         public void FlowControl_Insert_AutoRun()
         {
             _Messenger?.Send(new LogMessage(LogSource.UI, "自動流程", "Start", "進行自動流程"));
+            Model.RecipeTrace.Write("AUTORUN_PRESS", $"ParaFile={RecipeManagePageVM.LastRecipePath}");
             DXFVM.IsUseSpotLight = true;
             DXFVM.Scale = 1;
             DXFVM.ZoomToScale(1);
@@ -3109,6 +3116,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertWindow.ShowDialog();
                 if (!StatusAlertWindowVM.IsOKPressed)
                 {
+                    Model.RecipeTrace.Write("AUTORUN_CANCEL", "使用者未按 OK");
                     return;
                 }
             }
@@ -3119,6 +3127,7 @@ namespace SimpleSuperbIN_472.ViewModel
             _FlowControlRunningAbort = false;
             if (RecipeManagerList.Count <= 0)
             {
+                Model.RecipeTrace.Write("AUTORUN_CANCEL", "製程未選取");
                 StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
                 StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
                 StatusAlertWindowVM.ButtonType = 0;
@@ -3168,6 +3177,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 alertWindow.ShowDialog();
                 if (!StatusAlertWindowVM.IsOKPressed)
                 {
+                    Model.RecipeTrace.Write("AUTORUN_CANCEL", $"設備檢查後使用者未按 OK：{errorMsg}");
                     return;
                 }
             }
@@ -3233,11 +3243,41 @@ namespace SimpleSuperbIN_472.ViewModel
                 _Messenger?.Send(new LogMessage(LogSource.SYS,
                     "Initialize Recipe", "Validate Error",
                     string.Join("\r\n", errors)));
+                Model.RecipeTrace.Write("AUTORUN_CANCEL", $"Validate Error：{string.Join("; ", errors)}");
                 return;
             }
 
-            foreach (var task in recipeFactory.Compile(recipe, ctx))
+            string traceSummary = BuildAutoRunTraceSummary(xamlPath, laserSetting, isUseLaser, delayValue);
+            var compiledTasks = recipeFactory.Compile(recipe, ctx).ToList();
+
+            // 結束記錄排在最後的 FlowStep Stop 之前，避免 Reset 後多出一個任務
+            int stopIndex = compiledTasks.FindLastIndex(t => t is FlowTask ft && ft.Action == FlowControlTaskCommand.Stop);
+            var endTrace = new ActionTask(() => Model.RecipeTrace.Write("AUTORUN_END", "Completed"), "RecipeTrace AutoRun End");
+            if (stopIndex >= 0) compiledTasks.Insert(stopIndex, endTrace);
+            else compiledTasks.Add(endTrace);
+
+            _FlowControl.AddTask(new ActionTask(() => Model.RecipeTrace.Write("AUTORUN_START", traceSummary), "RecipeTrace AutoRun Start"));
+            foreach (var task in compiledTasks)
                 _FlowControl.AddTask(task);
+        }
+
+        private string BuildAutoRunTraceSummary(string scriptPath, LaserSettingModel laserSetting, bool isUseLaser, double delayValue)
+        {
+            var sb = new StringBuilder();
+            sb.Append($"ParaFile={RecipeManagePageVM.LastRecipePath}; Script={scriptPath}");
+            sb.Append($"; PitchX={RecipeManagePageVM.RP_PitchX_Value}; PitchY={RecipeManagePageVM.RP_PitchY_Value}");
+            sb.Append($"; Diameter={RecipeManagePageVM.RP_Diameter_Value}; Delay={delayValue}; UseLaser={isUseLaser}");
+            if (laserSetting != null)
+            {
+                sb.Append($"; Laser={laserSetting.Name}, WaveLength={laserSetting.WaveLength}, Energy={laserSetting.LaserEnergy}, Rate={laserSetting.LaserRepetitionRate}, Burst={laserSetting.LaserBurstCount}");
+            }
+            sb.Append($"; Cells={RecipeManagerList.Count}");
+            foreach (var cell in RecipeManagerList)
+            {
+                int vertexCount = cell.RecipeDxfPathInfos.Sum(seg => seg.Vertices.Count);
+                sb.Append($" [#{cell.Index} Rcp={cell.RecipeName}, Control={cell.LaserControl}, Chuck=({cell.ChuckOffsetX},{cell.ChuckOffsetY}), Segments={cell.RecipeDxfPathInfos.Count}, Vertices={vertexCount}]");
+            }
+            return sb.ToString();
         }
 
         public void FlowControl_Insert_BeamView()
@@ -4163,6 +4203,15 @@ namespace SimpleSuperbIN_472.ViewModel
                             break;
                     }
 
+                    {
+                        const string accountPrefix = "Account:";
+                        string loginAccount = message._Message != null && message._Message.StartsWith(accountPrefix, StringComparison.Ordinal)
+                            ? message._Message.Substring(accountPrefix.Length)
+                            : null;
+                        Model.RecipeTrace.CurrentAccount = loginAccount;
+                        Model.RecipeTrace.Write("LOGIN", $"Level={message._AuthEnum}");
+                    }
+
                     _Messenger?.Send(new LogMessage(
                         LogSource.SYS,
                         "User Switch",
@@ -4172,6 +4221,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 case "LoginFailed":
                     UserMode = 2;
+                    Model.RecipeTrace.CurrentAccount = null;
 
                     _Messenger?.Send(new LogMessage(
                         LogSource.SYS,
@@ -4181,7 +4231,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     break;
 
                 case "Logout":
+                    Model.RecipeTrace.Write("LOGOUT", "");
                     UserMode = 2;
+                    Model.RecipeTrace.CurrentAccount = null;
 
                     _Messenger?.Send(new LogMessage(
                         LogSource.SYS,
@@ -4192,6 +4244,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                 case "Cancel":
                     UserMode = 2;
+                    Model.RecipeTrace.CurrentAccount = null;
 
                     _Messenger?.Send(new LogMessage(
                         LogSource.SYS,
@@ -4701,6 +4754,7 @@ namespace SimpleSuperbIN_472.ViewModel
             DXFVM.DrawThick = 0.33;
             DXFVM.LoadDxfFile();
             DxfFilePath = DXFVM.PathDXFFile;
+            Model.RecipeTrace.Write("LOAD_DXF", $"File={DxfFilePath}");
             SelectedDXFControl = DXFVM;
             DXFSegmentsListItems = new ObservableCollection<DxfPathInfo>(DXFVM.AllParsedModels.SelectMany(m => m.Paths));
             foreach (var cell in DXFSegmentsListItems)
