@@ -323,6 +323,38 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 - 不主動提出實作方案，等使用者要求。
 
 
+## 部署與機台實測注意事項
+
+把新版程式放到有接雷射的設備實測時，必須考慮：
+
+### 部署方式
+- 不能只複製單一 exe；它依賴同資料夾的 DLL，以及 `Files`、`DLL`、`x64`、`x86` 資料夾。
+- 只改 `SimpleSuperbIN_472` 本身時，只覆蓋 `SimpleSuperbIN_472.exe`（選用 `.pdb`，錯誤訊息才有行號）；覆蓋前先備份機台原本的 exe。
+- 若改到其他專案（Win_*_DLL），要一併覆蓋對應的 DLL。
+- 檔名沿用機台上的 exe 名稱（AssemblyName 為 `SimpleSuperbIN_472`）。
+- 第一次部署或機台資料夾不完整時，複製整個 `bin\x64\Debug`（或 Release），但排除 `Files\`，並在機台保留或建立 `Files\`、`Logs\`。
+- 使用 x64 版（`bin\x64\...`），不用 x86。
+
+### 不可覆蓋的機台資料
+- `Files\superbcon.dat`：帳號、軸位置、LaserOffset 資料庫。
+- `Files\*.ini`：`LaserControl.ini`、`IOCard.ini`、`BeamView.ini`、`EnergyMax.ini` 等機台設備設定。
+- `Files\Recipes\`：機台自己的 Recipe 腳本（如 `Initialize.xaml`）。
+- 開發機 `bin\...\Files` 內是測試用資料，不要帶到機台。
+
+### 環境需求
+- .NET Framework 4.7.2 以上。
+- ACS SPiiPlus 驅動、Basler Pylon 或 SciCamSDK 驅動、Intel RealSense 驅動（機台通常已安裝）。
+- Debug 版功能相同，但效能較慢、日誌較多；機台用 Debug 或 Release 屬追蹤項目 T11，沿用機台原本的版本。
+
+### 實測流程
+1. 覆蓋 exe，保留機台原本的 `Files\`。
+2. 啟動後先確認登入、軸位置正常。
+3. 依該待辦的實測清單逐項測試；結果回報後才更新總表狀態。
+4. RecipeTrace（D19–D21）第一次執行會在機台產生記錄檔，位置依實測時的資料夾確認。
+
+### 版本管理
+- commit 與 push 由使用者自行輸入。
+- 每次修改後檢查工作目錄與 commit 是否一致（`git status -sb`、`git diff --stat`）。
 ## 追蹤項目與待辦事項總表（唯一依據）
 
 > 本節是追蹤項目（T）與待辦事項（D）的唯一依據。各章節內的「待辦」「待確認」只是背景說明；編號、狀態、依賴與負責，一律以本表為準。狀態變更時只更新本表。依賴欄與負責欄為推定，非原文件內容。更新日期：2026-12-06。
