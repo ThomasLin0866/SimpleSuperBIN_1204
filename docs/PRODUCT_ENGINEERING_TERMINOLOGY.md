@@ -195,6 +195,19 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 - 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
 - 既有問題 2：Pitch 為負時警告文字誤寫 Diameter 且不中止。
 - 既有問題 3：BeamView 未連線告警（錯誤碼 20801）。來源：`MainWindowViewModel.cs` `CheckStatusAsync()` 約 4570–4585 行，`!_BeamViewControlVM.IsConnected` 即告警並中止流程。`IsConnected` 只在 `Connect()` 設定（`Win_BeamView_DLL` `BeamViewUserControlModel.cs`），沒有定時確認，也沒有自動重連。可能原因：啟動期間自動連線尚未完成（BeamView 沒有像 EnergyMax 的 `!_IsEnergyMaxInitializing` 保護）；啟動逾時 15 秒或 `*IDN?` 連線檢查失敗後不重試；`InitializeBeamViewControls()` 會把 `BeamView.ini` 的 `IsUse` 強制寫成 1。待辦處理方向：加入與 EnergyMax 相同的初始化保護，或加上自動重連。實際原因待查 log（「BeamView 主視窗啟動逾時」、「無法連線到設備」、「自動連線發生例外」）。
+- 新需求：RECIPE 頁既有 Recipe 的加工行可個別設定啟用／停用；設定隨 Recipe 儲存與載入，APPLY 後傳遞到加工資料。HOME 頁 AUTO RUN 略過停用行，只執行啟用行；若全部停用，明確提示且不啟動空加工流程。尚未實作，等使用者指示。
+- 新需求：Snap Windows 時若視窗可視範圍不足，加入捲軸，使主操作介面的內容可捲動至可視範圍。正式修改時逐項確認：
+  1. `MainWindow.xaml` 保留標題列與頁面導覽列固定可見；主內容列改用剩餘可用空間，移除內容 Grid 固定 `Height="850"` 的限制。
+  2. 主內容頁面區加入按需顯示的水平／垂直外層捲動；確認只捲動目前頁面，不包含標題列及頁面導覽列，並涵蓋 HOME、RECIPE、ENGINEER、Canvas、Log、Status 等頁面。
+  3. 保留既有局部捲動區，修改前後檢查互動：HOME 段落清單、ENGINEER Camera 影像、2D Mapping 視覺控制、BeamView／EnergyMax 歷史清單、Canvas 段落清單。避免捲動區巢狀造成滑鼠滾輪或操作焦點互相衝突；只在逐頁驗證後調整特定區域。
+  4. 逐頁檢查固定尺寸與特殊控制項：HOME 固定欄寬、RECIPE 固定欄寬與加工行清單、ENGINEER 各子頁、Camera／2D Mapping、Canvas 畫布與設定面板；確認它們超出可視範圍時能捲入視野，並保留輸入、按鈕、選取、畫布拖曳等互動。
+  5. 驗證視窗因 Snap 變窄、變矮、同時變窄變矮時水平與垂直捲動皆正常；檢查調整視窗尺寸後的捲動位置，尤其 2D Mapping 目前的置中只執行一次，確認不會留下不適當的初始視野。
+  6. 確認縮放／捲動後視窗內操作仍可用，且不影響頁面切換、硬體控制、加工流程及目前已有的局部捲動。尚未實作，等使用者指示。
+- 新問題：登入後、主視窗顯示後，HOME 頁出現執行中狀態（疑似產品開啟時自動跑非預期流程）。分析結論：啟動時唯一自動執行的是 `Initialize.xaml`（`InitializeAfterLoginAsync` → `RunInitializeRecipeAsync`；DIO、ACS Buffer Home、Stage 移動，無雷射）；程式中沒有路徑在啟動時自動呼叫 `FlowControl_Insert_AutoRun`；計時器與 DI 事件只讀取狀態。待辦（等使用者指示才修改）：
+  - A. `WaitInitializeRecipeFinishedAsync` 逾時（3 分鐘）或遇 `_FlowControlAbort`／`_FlowControlRunningAbort` 時只回傳 false，不清空佇列也不停止 FlowControl，主視窗照常顯示，Initialize 剩餘任務會在使用者可操作時繼續執行，並可能與 AUTO RUN 任務混在同一佇列，使 HOME 顯示執行中。
+  - B. 初始化完成判斷（`FinishedTaskCount >= 預期數` 或 `Finished == 0 && Queue == 0`）可能被 FlowStep `Reset` 歸零影響而誤判完成或提早結束。
+  - 待追蹤（不確定）：(1) 部署機器 `Files\Recipes\Initialize.xaml` 是否存在、內容是否與原始碼一致（輸出目錄與 csproj 都沒有複製設定）；(2) 啟動 log 是否有 `AddTask` 或 Initialize 失敗／逾時訊息；(3) 登入重迴圈在 `_IsInitialized` 為 true 時是否略過初始化；(4) RemoteControl 連線後是否自動執行遠端 Recipe；(5) DEBUG 與 Release 的安全中止行為不同（DEBUG 不設 `_FlowControlAbort`）。
+
 
 ## 新需求：RECIPE 使用追蹤記錄（RecipeTrace）
 
