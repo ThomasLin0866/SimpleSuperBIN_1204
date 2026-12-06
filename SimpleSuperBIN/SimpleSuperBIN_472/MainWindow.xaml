@@ -333,7 +333,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid ToolTip="Title" Grid.Row="0">
             <Grid.ColumnDefinitions>
@@ -474,7 +474,11 @@
                 </RadioButton>
             </StackPanel>
         </Grid>
-        <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}" Height="850">
+        <Grid ToolTip="TabMain" Grid.Row="2" Background="{StaticResource BrushBlue-2}">
+            <ScrollViewer x:Name="MainContentScrollViewer"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          ScrollChanged="MainContentScrollViewer_ScrollChanged">
+            <Grid x:Name="MainContentHost" Width="1580" Height="850">
             <TabControl Background="{StaticResource BrushBlue-3}" SelectedIndex="{Binding TabMainSelectedIndex,FallbackValue=1}">
                 <TabControl.Resources>
                     <Style TargetType="{x:Type TabItem}">
@@ -2385,6 +2389,8 @@
                     </Border>
                 </TabItem>
             </TabControl>
+            </Grid>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </Window>

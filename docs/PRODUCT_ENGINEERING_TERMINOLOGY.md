@@ -202,7 +202,9 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
   3. 保留既有局部捲動區，修改前後檢查互動：HOME 段落清單、ENGINEER Camera 影像、2D Mapping 視覺控制、BeamView／EnergyMax 歷史清單、Canvas 段落清單。避免捲動區巢狀造成滑鼠滾輪或操作焦點互相衝突；只在逐頁驗證後調整特定區域。
   4. 逐頁檢查固定尺寸與特殊控制項：HOME 固定欄寬、RECIPE 固定欄寬與加工行清單、ENGINEER 各子頁、Camera／2D Mapping、Canvas 畫布與設定面板；確認它們超出可視範圍時能捲入視野，並保留輸入、按鈕、選取、畫布拖曳等互動。
   5. 驗證視窗因 Snap 變窄、變矮、同時變窄變矮時水平與垂直捲動皆正常；檢查調整視窗尺寸後的捲動位置，尤其 2D Mapping 目前的置中只執行一次，確認不會留下不適當的初始視野。
-  6. 確認縮放／捲動後視窗內操作仍可用，且不影響頁面切換、硬體控制、加工流程及目前已有的局部捲動。尚未實作，等使用者指示。
+  6. 確認縮放／捲動後視窗內操作仍可用，且不影響頁面切換、硬體控制、加工流程及目前已有的局部捲動。
+  - 狀態（步驟001）：已實作，待使用者實測。實作：`MainWindow.xaml` 主內容列改 `*`，TabControl 外包 `MainContentScrollViewer`（水平／垂直 Auto）與 `MainContentHost`；`MainWindow.xaml.cs` 的 `MainContentScrollViewer_ScrollChanged` 讓內容尺寸 = max(可視範圍, 1580×850)，維持有限尺寸以保留內層局部捲動。1580×850 為依預設視窗推估的最小尺寸，非實測。已建置成功，尚未做 Snap 實測，各頁固定尺寸尚未逐頁調整。
+  - 實測清單：Snap 左半／右半、縮窄、縮矮、同時縮窄縮矮；HOME／RECIPE／ENGINEER 各子頁／Canvas／Log／Status 捲軸；局部捲動與滑鼠滾輪；Canvas 拖曳；2D Mapping 視野；頁面切換；AUTO RUN 不受影響。
 - 新問題：登入後、主視窗顯示後，HOME 頁出現執行中狀態（疑似產品開啟時自動跑非預期流程）。分析結論：啟動時唯一自動執行的是 `Initialize.xaml`（`InitializeAfterLoginAsync` → `RunInitializeRecipeAsync`；DIO、ACS Buffer Home、Stage 移動，無雷射）；程式中沒有路徑在啟動時自動呼叫 `FlowControl_Insert_AutoRun`；計時器與 DI 事件只讀取狀態。待辦（等使用者指示才修改）：
   - A. `WaitInitializeRecipeFinishedAsync` 逾時（3 分鐘）或遇 `_FlowControlAbort`／`_FlowControlRunningAbort` 時只回傳 false，不清空佇列也不停止 FlowControl，主視窗照常顯示，Initialize 剩餘任務會在使用者可操作時繼續執行，並可能與 AUTO RUN 任務混在同一佇列，使 HOME 顯示執行中。
   - B. 初始化完成判斷（`FinishedTaskCount >= 預期數` 或 `Finished == 0 && Queue == 0`）可能被 FlowStep `Reset` 歸零影響而誤判完成或提早結束。

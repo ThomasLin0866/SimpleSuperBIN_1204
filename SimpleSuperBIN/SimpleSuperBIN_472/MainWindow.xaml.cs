@@ -192,6 +192,25 @@ namespace SimpleSuperbIN_472
             _ViewModel?.SyncAlertWindowPositions(this.Left, this.Top, this.Width, this.Height);
         }
 
+        private const double MainContentMinWidth = 1580;
+        private const double MainContentMinHeight = 850;
+
+        // 內容尺寸 = max(可視範圍, 最小尺寸)：視窗夠大時填滿，不足時由外層捲軸接手；
+        // 維持有限尺寸，內層 ScrollViewer 才不會因無限大量測而失去局部捲動。
+        private void MainContentScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.ViewportWidthChange == 0 && e.ViewportHeightChange == 0)
+                return;
+
+            double width = Math.Max(MainContentScrollViewer.ViewportWidth, MainContentMinWidth);
+            double height = Math.Max(MainContentScrollViewer.ViewportHeight, MainContentMinHeight);
+
+            if (Math.Abs(MainContentHost.Width - width) > 0.5)
+                MainContentHost.Width = width;
+            if (Math.Abs(MainContentHost.Height - height) > 0.5)
+                MainContentHost.Height = height;
+        }
+
         private bool _scrollCentered = false;
         private void Scroll2DMappingViewer_LayoutUpdated(object sender, EventArgs e)
         {
