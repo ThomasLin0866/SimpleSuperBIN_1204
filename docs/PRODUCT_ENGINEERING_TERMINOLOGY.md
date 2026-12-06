@@ -357,7 +357,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | D5 | 加工中心 | Camera 視角防呆；切到 HOME 彈窗提示 | D1 | 未開始 |
 | D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證 | 無 | 未開始 |
 | D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查 | D3 | 未開始 |
-| D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已實作，待實測 |
+| D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 未開始 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
 | D11 | 既有問題 | BeamView 20801 初始化保護或自動重連 | T14 | 未開始 |
