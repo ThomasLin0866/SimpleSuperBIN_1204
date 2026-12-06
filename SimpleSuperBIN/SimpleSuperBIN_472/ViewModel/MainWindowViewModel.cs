@@ -3441,7 +3441,16 @@ namespace SimpleSuperbIN_472.ViewModel
                 case PageEnum.Home:
                     TabMainSelectedIndex = 1;
                     DXFVM.ResetView();
-                    DXFVM.IsUseSpotLight = false;
+                    // 製程進行中(Start~Stop)切回 HOME:依目前 Stage 位置恢復綠點,不影響製程
+                    if (_taskTimer != null && _taskTimer.IsEnabled)
+                    {
+                        SyncSpotLightToStage();
+                        DXFVM.IsUseSpotLight = true;
+                    }
+                    else
+                    {
+                        DXFVM.IsUseSpotLight = false;
+                    }
                     OnPropertyChanged(nameof(RecipeFileName));
                     BeamViewControlVM?.RefreshProfileCommand.Execute(null);
                     break;

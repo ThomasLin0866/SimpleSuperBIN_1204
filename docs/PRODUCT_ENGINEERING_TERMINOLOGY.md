@@ -361,14 +361,14 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 未開始 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
 | D11 | 既有問題 | BeamView 20801 初始化保護或自動重連 | T14 | 未開始 |
-| D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 未開始 |
+| D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（尚未 commit） |
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
 | D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 未開始 |
 | D15 | 啟動流程 | 初始化完成判斷不受 Reset 影響 | T7、T8 | 未開始 |
 | D16 | 雷射收尾 | STOP 時直接排入雷射關閉 | T12、T13 | 未開始 |
 | D17 | 雷射收尾 | 跑完收尾加 Energy OFF、衰減 0、Stop | T12、T13 | 未開始 |
 | D18 | 雷射收尾 | 其他中斷路徑的雷射收尾 | D16 | 未開始 |
-| D19 | RecipeTrace | 記錄格式與檔案 | 無 | 已完成，實測 OK（`a23ce70`，未 push） |
+| D19 | RecipeTrace | 記錄格式與檔案 | 無 | 已完成，實測 OK（`a23ce70`，已 push） |
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
 | D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
