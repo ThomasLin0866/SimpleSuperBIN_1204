@@ -262,3 +262,37 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 - STOP 的收尾：決定是否在 STOP 時直接排入雷射關閉動作（例如 `AddLaserShutdownTask`），不經過會被略過的 `LaserStep.BuildTasks`。
 - 完整跑完的收尾：決定結尾是否要加上與 `AddLaserShutdownTask` 相同的動作（Energy OFF、衰減值 0、雷射 Stop）。
 - 其他中斷路徑（如 CheckStatus 錯誤設定 `_FlowControlAbort`，約 4933–4938 行）同樣沒有雷射收尾，需一併考慮。
+
+---
+
+## 問題追蹤：產品開啟後第一次 AUTO RUN 雷射未激發（調查中）
+
+### 使用者描述
+- 產品第一次開啟後，登入 → RECIPE 頁 APPLY → HOME 頁 AUTO RUN，UI 看起來正常執行製程。
+- 用雷射原廠 TOOL 檢查，雷射沒有收到產品的能量設定（EnergyLevel 衰減值或 Burst 很低），雷射沒有激發，第一個製程空跑。
+- 第二次 AUTO RUN 正常激發。
+- 第一次 AUTO RUN 前沒進過 LaserPage、沒按過雷射 Run；HOME 雷射連線燈號是亮的；沒有 log。
+
+### 已確認的程式事實
+1. 啟動時 `InitializeLaserControls()` 背景執行 `ConnectAsync()`，失敗只記一筆「連線失敗」log。
+2. 專案 bin 內 `LaserControl.ini`：`DeviceModel=Default`、`ConnectionType=2`（HTTP）、`HWDevice=169.254.163.235`、`Port=8081`。`LaserManager` 將 `Default` 對應 `DefaultService`，不是 `EKSPLAService`。機台實際 ini 未確認。
+3. APPLY（`ApplyRecipe`）只重算 `Attenuators`、`BurstCounts` 並建立 RecipeManager；寫入雷射的 `ApplyConfigAsync` 被註解掉。
+4. AUTO RUN 開頭固定寫 Energy `OFF`、Attn `0`、Run、暖機 5 秒，全程沒有把 EnergyLevel 設為 `Adjustment` 或 `Maximum`。
+5. 逐點的 Burst／Attn 只在該點陣列有值且與上一點不同時才送。
+6. LaserPage 的 EnergyLevel／Attn／Burst 是本地初始值，不從雷射讀回，也不會自動套用。
+7. `LaserTask` 在 `IsConnected=false` 時整段略過並標示成功；`WriteAsync` 失敗回傳 `-999`，呼叫端不檢查，因此失敗不會有 log。
+
+### 尚未查到
+- `BeamProfile` 子頁（`MainWindow.xaml` 約 792 行）在 `.cs` 找不到對應 View／ViewModel。
+- 第一次與第二次 AUTO RUN 指令序列相同，目前沒有程式證據解釋為何第二次正常。
+
+### 待使用者確認的 5 個問題
+1. 機台實際使用的 `Files\LaserControl.ini` 內容？尤其是 `DeviceModel`、`ConnectionType`、`HWDevice`。
+2. `BeamProfile` 子頁按下去是哪個畫面？它的設定值存在 DB、檔案，還是只在畫面上？
+3. 第一次空跑時，原廠 TOOL 看到的 Attn 和 Burst 是多少？第二次正常時又是多少？
+4. 第一次 AUTO RUN 前後，雷射 State 和 EnergyLevel 有變化嗎？HOME 頁的輪詢顯示是什麼？
+5. 第一次空跑時，雷射有沒有 Run 成功並完成 5 秒暖機？
+
+### 待辦（等使用者指示才動手）
+- 取得上述 5 題答案後，鎖定根因並更新本節。
+- 不主動提出實作方案，等使用者要求。
