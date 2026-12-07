@@ -377,7 +377,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | T12 | 雷射能量不歸零 | 跑完後實測功率的變化情況 | 使用者 | 待確認 |
 | T13 | 雷射能量不歸零 | 功率從哪裡讀 | 使用者 | 待確認 |
 | T14 | BeamView 20801 | 實際原因（看 log 三種訊息） | 使用者 | 待確認 |
-| T15 | Engineer Camera Jog shutdown | 初判未處理的 ACS 呼叫例外可能使 WPF 程式退出；速度無下限驗證，且 Jog 與背景狀態掃描共享 ACS 服務，併發安全待確認。需取得例外／事件檢視器堆疊、速度、軸／方向、按住時間及 Debug/Release 組態以確認根因 | 使用者＋Copilot | 調查中 |
+| T15 | Engineer Camera Jog shutdown | 讀碼發現（2026-12-07）：①Jog/Halt 路徑（`MotionControlPanelModel.Receive`、`MotionControlService.JogAxis/HaltAxis/JogAxes/HaltAxes`）無 try/catch，ACS 例外直接上拋；②`App_DispatcherUnhandledException` 設 `Handled=false`，未處理例外會使程式結束；③未註冊 `AppDomain.UnhandledException`/`UnobservedTaskException`，背景執行緒例外會無訊息消失；④`Receive(AxisEventData)` 的 `case "Motion"` 中 `FirstOrDefault` 可能為 null 導致 NullReferenceException；⑤同處 X/Z/R 軸未套用方向速度（`lfVelocity` 只用於 Y）；⑥速度無下限驗證；⑦`IsEnabled` 讀 `_axisStatusCache` 字典，與背景狀態掃描是否有鎖待確認；⑧`Receive` 發送字串訊息，不符強型別規範。尚缺：事件檢視器堆疊、軸／方向、按住時間、速度設定、Debug/Release | 使用者＋Copilot | 調查中（已讀碼，待當機資料） |
 
 ### 二、待辦事項
 
@@ -394,7 +394,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 未開始 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
 | D11 | 既有問題 | BeamView 20801 初始化保護或自動重連 | T14 | 未開始 |
-| D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（尚未 commit） |
+| D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
 | D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 未開始 |
 | D15 | 啟動流程 | 初始化完成判斷不受 Reset 影響 | T7、T8 | 未開始 |
@@ -405,3 +405,4 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
 | D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
+| D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度 | T15 | 未開始 |
