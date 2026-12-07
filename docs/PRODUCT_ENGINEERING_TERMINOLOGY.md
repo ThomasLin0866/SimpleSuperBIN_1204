@@ -378,6 +378,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | T13 | 雷射能量不歸零 | 功率從哪裡讀 | 使用者 | 待確認 |
 | T14 | BeamView 20801 | 實際原因（看 log 三種訊息） | 使用者 | 待確認 |
 | T15 | Engineer Camera Jog shutdown | 讀碼發現（2026-12-07）：①Jog/Halt 路徑（`MotionControlPanelModel.Receive`、`MotionControlService.JogAxis/HaltAxis/JogAxes/HaltAxes`）無 try/catch，ACS 例外直接上拋；②`App_DispatcherUnhandledException` 設 `Handled=false`，未處理例外會使程式結束；③未註冊 `AppDomain.UnhandledException`/`UnobservedTaskException`，背景執行緒例外會無訊息消失；④`Receive(AxisEventData)` 的 `case "Motion"` 中 `FirstOrDefault` 可能為 null 導致 NullReferenceException；⑤同處 X/Z/R 軸未套用方向速度（`lfVelocity` 只用於 Y）；⑥速度無下限驗證；⑦`IsEnabled` 讀 `_axisStatusCache` 字典，與背景狀態掃描是否有鎖待確認；⑧`Receive` 發送字串訊息，不符強型別規範。尚缺：事件檢視器堆疊、軸／方向、按住時間、速度設定、Debug/Release | 使用者＋Copilot | 調查中（已讀碼，待當機資料） |
+| T16 | RECIPE 220mm Wafer 當機 | 測試場景：Diameter=220、Stamp/Pitch=10。推論：①Stage 行程超出（路徑外圈超過軸軟/硬限位）→ ACS 例外→ 無 try/catch 導致程式結束（與 T15 同類型）；②LaserSetting 為 null（找不到 532）→ NullReferenceException；③預覽繪圖超出上限；④點數超過下游緩衝區上限；⑤輸入值無驗證。待確認：①當機時間點（Apply、AUTO RUN 移動、還是其他）；②Windows 事件檢視器 .NET Runtime 錯誤堆疊；③Pitch、Position X/Y、機台軸行程；④Debug/Release。期望結果：增加邊界檢查與例外處理（D23 或新待辦） | 使用者＋Copilot | 待確認（已分析，需當機資料） |
 
 ### 二、待辦事項
 
@@ -405,4 +406,4 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
 | D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
-| D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度 | T15 | 未開始 |
+| D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度；加工前邊界檢查；點數與輸入值驗證 | T15、T16 | 未開始 |
