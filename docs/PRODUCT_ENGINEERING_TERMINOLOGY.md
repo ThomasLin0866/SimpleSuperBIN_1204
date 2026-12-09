@@ -357,7 +357,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 - 每次修改後檢查工作目錄與 commit 是否一致（`git status -sb`、`git diff --stat`）。
 ## 追蹤項目與待辦事項總表（唯一依據）
 
-> 本節是追蹤項目（T）與待辦事項（D）的唯一依據。各章節內的「待辦」「待確認」只是背景說明；編號、狀態、依賴與負責，一律以本表為準。狀態變更時只更新本表。依賴欄與負責欄為推定，非原文件內容。更新日期：2026-12-07。
+> 本節是追蹤項目（T）與待辦事項（D）的唯一依據。各章節內的「待辦」「待確認」只是背景說明；編號、狀態、依賴與負責，一律以本表為準。狀態變更時只更新本表。依賴欄與負責欄為推定，非原文件內容。更新日期：2026-12-09。
 
 ### 一、追蹤項目（待使用者或機台資料確認）
 
@@ -373,10 +373,10 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 | T8 | 啟動後 HOME 出現執行中 | 啟動 log 有無 AddTask、Initialize 失敗或逾時 | 使用者 | 待確認 |
 | T9 | 啟動後 HOME 出現執行中 | 第二次登入時 `_IsInitialized` 是否略過初始化 | Copilot | 待查程式 |
 | T10 | 啟動後 HOME 出現執行中 | RemoteControl 連線後是否自動執行遠端 Recipe | Copilot | 待查程式 |
-| T11 | 啟動後 HOME 出現執行中 | 實機用 DEBUG 還是 Release | 使用者 | 待確認 |
+| T11 | 啟動後 HOME 出現執行中 | 實機用 DEBUG 還是 Release | 使用者 | 已確認：Release（2026-12-09 使用者回覆） |
 | T12 | 雷射能量不歸零 | 跑完後實測功率的變化情況 | 使用者 | 待確認 |
 | T13 | 雷射能量不歸零 | 功率從哪裡讀 | 使用者 | 待確認 |
-| T14 | BeamView 20801 | 實際原因（看 log 三種訊息） | 使用者 | 待確認 |
+| T14 | BeamView 20801 | 讀碼發現（2026-12-09）：①`IsConnected` 是一次性旗標，只在 `Connect()` 成功設 true、`Disconnect()`／`Connect()` 開頭設 false；BeamView DLL 無 timer/heartbeat/重連，`CheckConnectionAsync` 只被 `Connect()` 呼叫一次；②`SendRequestAsync` 吞掉所有例外回傳 ""，量測途中即時斷線不會反映到 `IsConnected`，`BeamViewTask` 仍標記成功；③`CheckStatusAsync` 的 BeamView 段（4633）無「初始化中」保護（對比 EnergyMax `_IsEnergyMaxInitializing` 4616），`BeamViewUserControlModel._IsStarted` 為 write-only 死代碼；④已確認出事機台為 **Release**：`RequestFlowAbortIfNeeded` 於 Release 會設 `_FlowControlAbort=true` 中止進行中流程（DEBUG 只 `Debug.WriteLine`）。尚缺：①20801 跳出時 BeamView.exe 是否仍在執行；②220mm 晶圓 AutoRun 是否根本沒用到 BeamView（若未用到卻被 20801 中止，即為誤傷 bug） | 使用者＋Copilot | 調查中（已讀碼、Release 已確認，待機台資料） |
 | T15 | Engineer Camera Jog shutdown | 讀碼發現（2026-12-07）：①Jog/Halt 路徑（`MotionControlPanelModel.Receive`、`MotionControlService.JogAxis/HaltAxis/JogAxes/HaltAxes`）無 try/catch，ACS 例外直接上拋；②`App_DispatcherUnhandledException` 設 `Handled=false`，未處理例外會使程式結束；③未註冊 `AppDomain.UnhandledException`/`UnobservedTaskException`，背景執行緒例外會無訊息消失；④`Receive(AxisEventData)` 的 `case "Motion"` 中 `FirstOrDefault` 可能為 null 導致 NullReferenceException；⑤同處 X/Z/R 軸未套用方向速度（`lfVelocity` 只用於 Y）；⑥速度無下限驗證；⑦`IsEnabled` 讀 `_axisStatusCache` 字典，與背景狀態掃描是否有鎖待確認；⑧`Receive` 發送字串訊息，不符強型別規範。尚缺：事件檢視器堆疊、軸／方向、按住時間、速度設定、Debug/Release | 使用者＋Copilot | 調查中（已讀碼，待當機資料） |
 | T16 | RECIPE 220mm Wafer 當機 | 測試場景：Diameter=220、Stamp/Pitch=10。推論：①Stage 行程超出（路徑外圈超過軸軟/硬限位）→ ACS 例外→ 無 try/catch 導致程式結束（與 T15 同類型）；②LaserSetting 為 null（找不到 532）→ NullReferenceException；③預覽繪圖超出上限；④點數超過下游緩衝區上限；⑤輸入值無驗證。待確認：①當機時間點（Apply、AUTO RUN 移動、還是其他）；②Windows 事件檢視器 .NET Runtime 錯誤堆疊；③Pitch、Position X/Y、機台軸行程；④Debug/Release。期望結果：增加邊界檢查與例外處理（D23 或新待辦） | 使用者＋Copilot | 待確認（已分析，需當機資料） |
 
