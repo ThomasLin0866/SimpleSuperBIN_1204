@@ -41,7 +41,8 @@ C:\安裝資料夾\
 ├── x64\        ← SQLite.Interop.dll
 ├── x86\        ← SQLite.Interop.dll
 ├── Files\      ← 機台專屬資料（見第 4 節）
-└── Logs\       ← 執行期自動建立
+├── supports\   ← *.pfc（機台專屬，見第 4 節）
+└── Logs\       ← 執行期自動建立（另 LogMessageControl 可能寫入 Files\ 或 Files\Logs\）
 ```
 
 ## 4. `Files\`：機台專屬資料（絕不可用開發機測試資料）
@@ -52,7 +53,14 @@ C:\安裝資料夾\
 |---|---|---|
 | `superbcon.dat` | 機台既有，或從舊機台複製 | 帳號、軸位置、LaserOffset 資料庫 |
 | `LaserControl.ini`、`IOCard.ini`、`BeamView.ini`、`EnergyMax.ini`、`OPT.ini`、`Vision.ini`、`Basler.ini`、`PressureMeter.ini`、`DXF.ini`、`BeamViewProfile.ini`、`StartupFeatureSelection.ini` | 機台既有 | 各設備 IP／Port／型號等設定 |
-| `Files\Recipes\` | 機台既有 | `Initialize.xaml`、`AutoRun.xaml`、`BeamView.xaml` 等 |
+| `Files\Recipes\` | 機台既有 | `Initialize.xaml`、`AutoRun.xaml`、`BeamView.xaml` 等，以及 `*.rcp`（含 `PowerMeter.rcp`，啟動時掃描載入） |
+| `Files\dxfTemps\` | 執行期使用 | DXF 暫存，需可寫入 |
+| `supports\`（位於安裝資料夾，**不在 `Files\` 內**） | 機台既有，從舊機台保留 | `*.pfc` 檔；Release 輸出不含此資料夾，缺少則 PFC 清單為空、雷射設定的 `PfcFile` 載入失敗 |
+| `MotionData.ini` | 機台既有 | **軸控必備**：`[STAGECONTROL] Simulator/IPAddress/Port`（ACS 連線，缺 key 預設 `10.0.0.100:701`）與至少一組 `[AxisData*]`；缺軸資料會使 Motion 初始化例外 |
+| `RemoteControl.ini`、`PowerMeter.ini` | 機台既有 | 程式有引用（啟動功能清單），Debug 範本未附；是否必備依機台功能確認 |
+
+> `StartupFeatureSelection.ini` 格式為 `檔名=1`／`true` 啟用，其他值停用。檔案裡沒列的功能保留預設（ini 存在即啟用），明確寫 `=0` 才關閉；ini 檔本身不存在的功能一律停用。
+> **全新機台第一次啟動必須用 Admin 登入**並存一次啟動選項；若此檔不存在，Engineer／Operator 按「預設啟動」會被擋下（「找不到 StartupFeatureSelection.ini」），無法進入。
 
 - **既有機台升級**：保留機台原本的 `Files\`，只覆蓋程式檔（exe／DLL）。
 - **全新機台**：`Files\` 從舊機台整包複製（帳號、軸位置、設備設定都在裡面），再逐項確認設備設定與這台機台相符。
@@ -66,6 +74,11 @@ C:\安裝資料夾\
 - SciCamSDK／SciCamera（雷射相機，如有使用）。
 - Intel RealSense 驅動（深度相機，如有使用）。
 - 執行時通常需以「系統管理員」身分執行（硬體／驅動存取）。
+- 程式為 x64（`PlatformTarget=x64`），ACS、Pylon、SciCamSDK、RealSense、OpenCV 等原生驅動／DLL 必須是 **64 位元版**。
+- 安裝資料夾必須**可寫入**（`Logs\`、`Files\`、`Files\dxfTemps\`、exe 同層截圖 `Image-*.png` 都會寫入）；避免裝在 `C:\Program Files`（UAC 虛擬化／寫入失敗）。
+- 機台本機需有 RemoteControl／PowerMeter 服務可連 `127.0.0.1`（程式以 loopback 連線），防火牆不可擋。
+- `Vision.ini [LightControl] IPAddress`（缺 key 時預設 `192.168.1.20`）所在網段，本機需可連到光源控制器。
+- `App.config` 含 bindingRedirect（如 `Microsoft.Bcl.AsyncInterfaces` 10.0.0.5）；升級時覆蓋同名 DLL，勿混留舊版。
 
 ## 6. 佈建與驗證順序
 
@@ -105,19 +118,22 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 
 ### 9.2 複製檔案
 - [ ] 關閉舊程式，確認無殘留 `SimpleSuperbIN_472`／BeamView process。
-- [ ] 以第 7 節 robocopy（`/XD Files`）整包複製，不要按副檔名挑檔。
+- [ ] 以第 7 節 robocopy（`/XD Files`）整包複製，不要按副檔名挑檔。`/E` 不會刪舊版多餘的檔，複製後檢查目的資料夾有無舊版 DLL 殘留。
+- [ ] `supports\`（`*.pfc`）保留舊機台原檔，確認存在（Release 輸出不含此資料夾）。
+- [ ] 確認安裝資料夾可寫入（非 `C:\Program Files`）。
 - [ ] 確認 exe、`*.dll`、`Win_*.exe`、`DLL\`、`x64\`、`x86\` 皆在；不可複製開發機 `Debug\Files\`。
 
 ### 9.3 啟動前 ini 檢查
 - [ ] `Files\` 沿用機台原檔；`Recipes\` 有 `Initialize.xaml`、`AutoRun.xaml`、`BeamView.xaml`。
-- [ ] `StartupFeatureSelection.ini`：要啟用的功能為 `=1`（開發機版全為 0，勿套用）；對應 ini 必須存在。
+- [ ] `StartupFeatureSelection.ini`：要啟用的功能為 `=1`（開發機版全為 0，勿套用）；對應 ini 必須存在；全新機台第一次須用 Admin 登入存設定。
+- [ ] `MotionData.ini`：`[STAGECONTROL] Simulator=0`、`IPAddress`／`Port` 與 ACS 控制器一致（缺 key 預設 `10.0.0.100:701`，連不上時每 10 秒重試、最多 999 次）；各 `[AxisData*]` 的 `No`、`Velocity`、`Acceleration`、`Deceleration`、`Kill_Deceleration`、`Jerk`、`P0`、`P1`、`IsInverse`、`Home_BufferIndex` 與機台一致。
 - [ ] `BeamView.ini`：`IsUse=1`；`BeamViewAppPath` **不可空白**（空白 → 自動連線被跳過 → 20801，見 T14）；`HWDevice`／`Port` 與 BeamView.exe 一致；`IPAddress` key 無作用（見 T17）。
 - [ ] `BeamViewProfile.ini`：`PeakX/PeakY/XProfile/YProfile/ImageName` 與圖檔存在。
 - [ ] `EnergyMax.ini`：`HWDevice`(COM)、`BaudRate`、`Parity`、`DataBits`、`StopBits`、`ConnectionType`、`EnergyMaxAppPath`、`PollingMode/Command`。
 - [ ] `LaserControl.ini`：`Module`、`DeviceModel`、`HWDevice`(IP)、`Port`、`ConnectionType`、`PowerMeterAppPath`、`EKSPLAThirdPartyAppPath`。
 - [ ] `IOCard.ini`：`BoardName`／`BoardIndex` 與各 `[DIPORTn]/[DOPORTn]`（不可是開發機 `DemoDevice`）。
 - [ ] `Vision.ini`、`OPT.ini`、`Basler.ini`：相機型號、`LightControl IPAddress` 與機台一致。
-- [ ] `DXF.ini`、`PressureMeter.ini`、`MotionData.ini`、`RemoteControl.ini`：存在且與機台一致。
+- [ ] `DXF.ini`、`PressureMeter.ini`、`RemoteControl.ini`：存在且與機台一致。
 - [ ] 注意：啟動時程式會把 `BeamView.ini`／`EnergyMax.ini` 的 `IsUse` 強制寫成 1（正常行為）。
 - [ ] `Recipes\*.xaml` 的 T1 位置（例如 X=7200）依機台實測修改。
 
