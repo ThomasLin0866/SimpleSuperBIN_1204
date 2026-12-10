@@ -30,6 +30,8 @@
 
 > 佈建時**只放 x64 版**（`bin\x64\...`），不用 x86 版。
 
+> **➕ 補充（實際 Release 輸出）**：`OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg4130_64.dll` 在根目錄與 `DLL\x64\` **兩處都有**；`SciCamSDK.dll`（PostBuild 從 `DLL\` 移到根目錄）、`SciCamera.Net.dll` 也在根目錄。「同層所有 `*.dll`」已涵蓋，整包複製即可，勿漏 `SciCamSDK.dll`。
+
 ## 3. 機台目標資料夾結構
 
 ```
@@ -45,6 +47,8 @@ C:\安裝資料夾\
 └── Logs\       ← 執行期自動建立（另 LogMessageControl 可能寫入 Files\ 或 Files\Logs\）
 ```
 
+> **➕ 補充**：Release 根目錄另有 `OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg4130_64.dll`、`SciCamSDK.dll`、`SciCamera.Net.dll`（與 `DLL\x64\` 重複出現），整包複製即可。
+
 ## 4. `Files\`：機台專屬資料（絕不可用開發機測試資料）
 
 程式啟動會讀 `Files\*.ini` 決定哪些設備功能可用；檔案不存在 = 該設備不啟用，程式**不會自建**這些 ini。因此 `Files\` 必須在機台準備好。
@@ -58,9 +62,16 @@ C:\安裝資料夾\
 | `supports\`（位於安裝資料夾，**不在 `Files\` 內**） | 機台既有，從舊機台保留 | `*.pfc` 檔；Release 輸出不含此資料夾，缺少則 PFC 清單為空、雷射設定的 `PfcFile` 載入失敗 |
 | `MotionData.ini` | 機台既有 | **軸控必備**：`[STAGECONTROL] Simulator/IPAddress/Port`（ACS 連線，缺 key 預設 `10.0.0.100:701`）與至少一組 `[AxisData*]`；缺軸資料會使 Motion 初始化例外 |
 | `RemoteControl.ini`、`PowerMeter.ini` | 機台既有 | 程式有引用（啟動功能清單），Debug 範本未附；是否必備依機台功能確認 |
+| `REMOTECONTROL.ini`（**全大寫**，位於 `Files\`） | 機台既有 | **➕** EKSPLA 雷射（NLL468／NT230）讀的是這個檔（不是 `RemoteControl.ini`）；USB/RS232 原生連線必備 |
 
 > `StartupFeatureSelection.ini` 格式為 `檔名=1`／`true` 啟用，其他值停用。檔案裡沒列的功能保留預設（ini 存在即啟用），明確寫 `=0` 才關閉；ini 檔本身不存在的功能一律停用。
 > **全新機台第一次啟動必須用 Admin 登入**並存一次啟動選項；若此檔不存在，Engineer／Operator 按「預設啟動」會被擋下（「找不到 StartupFeatureSelection.ini」），無法進入。
+
+> **➕ 補充（RemoteControl 設定檔在 exe 同層，不在 `Files\`）**：
+> - `LaserConf.ini`：`[SYS] APP_PATH`＝`SuperbCON.exe` 完整路徑（預設 `C:\SuperbCON\SuperbCON 1.9.51.1\SuperbCON.exe`）、`[ACS] ACS_IP`（預設 `10.0.0.100`）／`ACS_PORT`（預設 `701`）／`ACS_MOD_BUFFER`、`[LASER]`／`[SYS]` 命令範本。**不存在會自動產生預設值**（路徑恐不符機台）。
+> - `SettingConf.ini`：量測設定（LASER_ID、StageSpeed、Power、PRR…），不存在自動產生。
+> - `RemoteControl.ini`（混合大小寫）其實只是**啟動功能旗標**（`FeatureRemoteControl`，靠檔案存在與否決定啟用），本身不是被讀取設定的檔。
+> - `LaserControl.ini`：`DeviceModel` 只能 `Default`／`EKSPLA_NLL468`／`NLL497`；`ConnectionType`＝0(USB)／1(RS232)／2(HTTP)。
 
 - **既有機台升級**：保留機台原本的 `Files\`，只覆蓋程式檔（exe／DLL）。
 - **全新機台**：`Files\` 從舊機台整包複製（帳號、軸位置、設備設定都在裡面），再逐項確認設備設定與這台機台相符。
@@ -79,6 +90,8 @@ C:\安裝資料夾\
 - 機台本機需有 RemoteControl／PowerMeter 服務可連 `127.0.0.1`（程式以 loopback 連線），防火牆不可擋。
 - `Vision.ini [LightControl] IPAddress`（缺 key 時預設 `192.168.1.20`）所在網段，本機需可連到光源控制器。
 - `App.config` 含 bindingRedirect（如 `Microsoft.Bcl.AsyncInterfaces` 10.0.0.5）；升級時覆蓋同名 DLL，勿混留舊版。
+- **➕ 補充**：RemoteControl 需外部程式 `SuperbCON.exe`（superbcon2.0）已安裝且 `LaserConf.ini [SYS] APP_PATH` 指向正確；連線走 loopback TCP **port 23**。
+- **➕ 補充**：EKSPLA 雷射若走原生連線（`ConnectionType`=0 USB／1 RS232），需原生檔 `REMOTECONTROL.DLL`＋`REMOTECONTROL.CSV`（**Release 輸出不含**，在開發機 `Win_LaserControl\Win_LaserControl\CEKSPLA\` 下），手動放 exe 同層。
 
 ## 6. 佈建與驗證順序
 
@@ -136,6 +149,9 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 - [ ] `DXF.ini`、`PressureMeter.ini`、`RemoteControl.ini`：存在且與機台一致。
 - [ ] 注意：啟動時程式會把 `BeamView.ini`／`EnergyMax.ini` 的 `IsUse` 強制寫成 1（正常行為）。
 - [ ] `Recipes\*.xaml` 的 T1 位置（例如 X=7200）依機台實測修改。
+- [ ] **➕ RemoteControl**：`LaserConf.ini`、`SettingConf.ini`（exe 同層）存在且 `[SYS] APP_PATH` 指向已安裝的 `SuperbCON.exe`；`RemoteControl.ini` 只是功能旗標，需存在（或在 `StartupFeatureSelection.ini` 列為 1）才會啟用。
+- [ ] **➕ EKSPLA 雷射（走原生 USB/RS232 時）**：`Files\REMOTECONTROL.ini`（全大寫）存在；`REMOTECONTROL.DLL`＋`REMOTECONTROL.CSV` 已放 exe 同層。
+- [ ] **➕ LaserControl.ini**：`DeviceModel` 只能 `Default`／`EKSPLA_NLL468`／`NLL497`；`ConnectionType`＝0(USB)／1(RS232)／2(HTTP) 與實際連線一致。
 
 ### 9.4 啟動驗證與回退
 - [ ] 管理員啟動 → 登入 → 查 `Logs\`（特別 BeamView 自動連線訊息）→ 軸位置 → 各設備連線 → 無 20801 → AUTO RUN 實測。
