@@ -1,4 +1,4 @@
-# 佈建與部署指南（Deployment Guide）
+﻿# 佈建與部署指南（Deployment Guide）
 
 > SimpleSuperBIN 從開發機建置 Release 後，佈建到最終機台的完整步驟與注意事項。
 > 更新日期：2026-12-10。
