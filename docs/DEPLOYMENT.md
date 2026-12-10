@@ -1,7 +1,7 @@
 # 佈建與部署指南（Deployment Guide）
 
 > SimpleSuperBIN 從開發機建置 Release 後，佈建到最終機台的完整步驟與注意事項。
-> 更新日期：2026-12-09。
+> 更新日期：2026-12-10。
 
 ## 1. 前置：建置 Release 版
 
@@ -21,6 +21,7 @@
 | 項目 | 內容 |
 |---|---|
 | `SimpleSuperbIN_472.exe` + `SimpleSuperbIN_472.exe.config` | 主程式與組態 |
+| 同層所有 `Win_*.exe`（及其 `.config`） | `Win_ACSController_472.exe`、`Win_BeamView_DLL.exe`、`Win_EnergyMax_DLL.exe`、`Win_LaserControl.exe`、`Win_SuperBBase_472.exe`，也是依賴，不可漏 |
 | 同層所有 `*.dll` | 主程式依賴：ACS.SPiiPlusNET、Basler.Pylon、OpenCvSharp、System.Data.SQLite、Newtonsoft.Json、OxyPlot、Intel.RealSense、realsense2、SciCamSDK 等，以及各 `Win_*_DLL.dll`（ACS、Laser、BeamView、EnergyMax、IO、Vision、RealSense、RemoteControl、Serial、SuperBBase、DXFConverter） |
 | `DLL\` 子資料夾 | `OPTController.dll`、`DLL\x64\OpenCvSharpExtern.dll`、`DLL\x64\opencv_videoio_ffmpeg4130_64.dll` |
 | `x64\` 子資料夾 | `SQLite.Interop.dll`（必備） |
@@ -59,7 +60,7 @@ C:\安裝資料夾\
 
 ## 5. 環境與驅動（機台需先裝好）
 
-- .NET Framework 4.7.2（含）以上。
+- .NET Framework 4.8（含）以上（csproj 目標為 v4.8）。
 - ACS SPiiPlus 驅動（軸控）。
 - Basler Pylon（相機）。
 - SciCamSDK／SciCamera（雷射相機，如有使用）。
@@ -92,7 +93,39 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 | 啟動缺 `SQLite.Interop.dll` 錯誤 | `x64\`、`x86\` 子資料夾沒複製完整。 |
 | 登入後軸位置、LaserOffset 不對 | `Files\superbcon.dat` 被開發機測試資料覆蓋。應保留機台原檔。 |
 
-## 9. 版本管理提醒
+## 9. 既有機台升級檢核清單
+
+### 9.1 安裝前（舊電腦）
+- [ ] .NET Framework 4.8 已安裝；OS 為 64 位元。
+- [ ] ACS SPiiPlus 驅動、Basler Pylon、SciCamSDK、RealSense 驅動（有用到者）已安裝。
+- [ ] 以系統管理員身分執行；記下舊程式資料夾、捷徑、開機自啟動項。
+- [ ] 記下 BeamView.exe、EnergyMax、PowerMeter 等外部程式的實際完整路徑（寫在 `Files\*.ini`，新版不會自動修正）。
+- [ ] 網卡 IP／防火牆與雷射、ACS、BeamView 連線一致。PATH 不需改（DLL 以 exe 相對路徑載入）。
+- [ ] 完整備份舊資料夾，特別是 `Files\`（`superbcon.dat`、`Recipes\`、所有 `*.ini`）與 `Logs\`。
+
+### 9.2 複製檔案
+- [ ] 關閉舊程式，確認無殘留 `SimpleSuperbIN_472`／BeamView process。
+- [ ] 以第 7 節 robocopy（`/XD Files`）整包複製，不要按副檔名挑檔。
+- [ ] 確認 exe、`*.dll`、`Win_*.exe`、`DLL\`、`x64\`、`x86\` 皆在；不可複製開發機 `Debug\Files\`。
+
+### 9.3 啟動前 ini 檢查
+- [ ] `Files\` 沿用機台原檔；`Recipes\` 有 `Initialize.xaml`、`AutoRun.xaml`、`BeamView.xaml`。
+- [ ] `StartupFeatureSelection.ini`：要啟用的功能為 `=1`（開發機版全為 0，勿套用）；對應 ini 必須存在。
+- [ ] `BeamView.ini`：`IsUse=1`；`BeamViewAppPath` **不可空白**（空白 → 自動連線被跳過 → 20801，見 T14）；`HWDevice`／`Port` 與 BeamView.exe 一致；`IPAddress` key 無作用（見 T17）。
+- [ ] `BeamViewProfile.ini`：`PeakX/PeakY/XProfile/YProfile/ImageName` 與圖檔存在。
+- [ ] `EnergyMax.ini`：`HWDevice`(COM)、`BaudRate`、`Parity`、`DataBits`、`StopBits`、`ConnectionType`、`EnergyMaxAppPath`、`PollingMode/Command`。
+- [ ] `LaserControl.ini`：`Module`、`DeviceModel`、`HWDevice`(IP)、`Port`、`ConnectionType`、`PowerMeterAppPath`、`EKSPLAThirdPartyAppPath`。
+- [ ] `IOCard.ini`：`BoardName`／`BoardIndex` 與各 `[DIPORTn]/[DOPORTn]`（不可是開發機 `DemoDevice`）。
+- [ ] `Vision.ini`、`OPT.ini`、`Basler.ini`：相機型號、`LightControl IPAddress` 與機台一致。
+- [ ] `DXF.ini`、`PressureMeter.ini`、`MotionData.ini`、`RemoteControl.ini`：存在且與機台一致。
+- [ ] 注意：啟動時程式會把 `BeamView.ini`／`EnergyMax.ini` 的 `IsUse` 強制寫成 1（正常行為）。
+- [ ] `Recipes\*.xaml` 的 T1 位置（例如 X=7200）依機台實測修改。
+
+### 9.4 啟動驗證與回退
+- [ ] 管理員啟動 → 登入 → 查 `Logs\`（特別 BeamView 自動連線訊息）→ 軸位置 → 各設備連線 → 無 20801 → AUTO RUN 實測。
+- [ ] 有問題：關閉程式，用備份資料夾還原。
+
+## 10. 版本管理提醒
 
 - 每次修改程式後，commit 與 push 由使用者自行輸入。
 - 佈建前檢查工作目錄與 commit 是否一致（`git status -sb`、`git diff --stat`）。
