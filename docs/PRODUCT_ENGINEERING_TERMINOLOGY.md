@@ -213,6 +213,38 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
   - 待追蹤（不確定）：(1) 部署機器 `Files\Recipes\Initialize.xaml` 是否存在、內容是否與原始碼一致（輸出目錄與 csproj 都沒有複製設定）；(2) 啟動 log 是否有 `AddTask` 或 Initialize 失敗／逾時訊息；(3) 登入重迴圈在 `_IsInitialized` 為 true 時是否略過初始化；(4) RemoteControl 連線後是否自動執行遠端 Recipe；(5) DEBUG 與 Release 的安全中止行為不同（DEBUG 不設 `_FlowControlAbort`）。
 
 
+## 產品專屬定義：SimpleSuperBIN 執行層用語
+
+> 僅適用於 SimpleSuperBIN。以下定義依程式碼確認，用於消除「服務／任務／腳本步驟／設備介面」等執行層名詞的歧義。通用「用語定義」表中的「服務／領域邏輯／資料層」是跨產品通稱；本節以 SimpleSuperBIN 實際分層為準。
+
+| 用語 | 英文對應 | 定義 | 程式依據 |
+|---|---|---|---|
+| 任務／裝置任務 | Device Task | 可排入排程器佇列的執行單元，統一實作 `IDeviceTask` | `IDeviceTask`；`FlowTask`／`DelayTask`／`LaserTask`／`AcsMoveTask`／`BeamViewTask`／`EnergyMaxTask` |
+| 任務排程器 | Task Flow Control | 依序執行 Task 的佇列；`AddTask()` 排入、`Stop()` 清空佇列、`Cancel()` 中止 | `FlowControl/TaskFlowControl.cs` |
+| 腳本／Recipe 步驟 | Recipe / RecipeStep | XAML 序列化的 Step 清單；`BuildTasks()` 只組裝 Task，不直接執行硬體 | `Recipes/RecipeDefinition.cs`、`RecipeStep.cs` |
+| 設備介面 | Adapter | 薄硬體通訊客戶端（TCP／COM），負責連線與收送 | `IBeamViewAdapter`、`IEnergyMaxAdapter` |
+| 服務／控制 | Service | 提供控制能力的硬體服務層 | `IAcsControllerService`、`ILaserService`、`IIOControl` |
+
+### 執行鏈與責任界線
+
+```
+RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
+        └─ FlowControl.AddTask(task)  →  依序執行
+```
+
+- **腳本步驟（Step）**：只組裝 Task，不碰硬體（`RecipeRuntimeContext` 只拿來建 Task 參數）。
+- **任務（Task）**：執行單元，實作 `IDeviceTask`，執行時才呼叫硬體。
+- **設備介面（Adapter）**：Task 底下的通訊實作（TCP／COM 收送）。
+- **服務（Service）**：提供控制能力（軸控、雷射指令、DIO）。
+- **`RecipeRuntimeContext`**：執行期硬體服務注入容器（`Acs`／`Laser`／`IOControl`／`BeamView`／`EnergyMax`／`IsAbortRequested`）。
+
+### 使用提示（與待辦事項的對應）
+
+- 待辦中凡提到「佇列」「收尾動作」「排入任務」，指的都是**任務排程器**的佇列語意（例如 D14／D15 初始化與 AUTO RUN 任務混在同一佇列、D16–D18 STOP 清空佇列導致已排入的收尾 Task 不執行）。
+- 提到「Recipe」「腳本」時，指 **Recipe／RecipeStep**（如 D8 加工行啟用停用、D19–D22 RecipeTrace 的載入／執行記錄）。
+- 提到「連線」「未連線」時，指**設備介面（Adapter）**或**服務（Service）**的連線狀態（如 D11／D11a BeamView 20801）。
+
+
 ## 新需求：RECIPE 使用追蹤記錄（RecipeTrace）
 
 ### 需求
