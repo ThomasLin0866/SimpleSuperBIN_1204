@@ -105,14 +105,13 @@
 | 點位 | 性質 | 說明 |
 |---|---|---|
 | `XY_Pos_LaserOffset` | 絕對值（Stage 讀值） | Set 時直接取 Stage 讀值；預設（未啟用加工中心）時是 RECIPE 座標 (0,0) 的加工位置，即 RECIPE 原點位置。 |
-| `XY_Pos_CameraOffset` | 差值 | Set 時為 `Stage 讀值 − LaserOffset`；表示 Camera 視角與加工位置的差。 |
+| `XY_Pos_CameraOffset` | 差值 | Set 時為 `Stage 讀值 − LaserOffset`；`CameraOffset = Camera 視角的 Stage 讀值 − 加工位置`。 |
 | `XY_Pos_PrecitechOffset` | 差值 | 算法與 CameraOffset 相同。 |
 
 ### 換算關係
 
 - 加工位置 = RECIPE 座標 + RECIPE 原點位置
 - RECIPE 座標 = 加工位置 − RECIPE 原點位置
-- RECIPE 原點位置：預設 = LaserOffset；啟用加工中心 = 加工中心 − 外框中心
 - 啟用加工中心時，外框中心的加工位置 = 加工中心（外框中心落在加工中心上）
 - Camera 視角的 Stage 讀值 = 加工位置 + CameraOffset
 - 加工位置 = Camera 視角的 Stage 讀值 − CameraOffset
@@ -139,8 +138,7 @@
 ### 加工中心（新增，待實作）
 
 - **加工中心** = 切換當下 Stage 讀值 − CameraOffset（即 Camera 視角中心對應的加工位置）。
-- **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。
-- **RECIPE 原點位置** = 加工中心 − 外框中心；因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
+- **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
 - 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset（RECIPE 原點位置恢復為 LaserOffset）。
 - 操作順序：Camera 子頁按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
 - RECIPE 或 HOME 頁需顯示目前使用的加工中心與外框中心。
@@ -423,12 +421,12 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D4 | 加工中心 | RP_PositionX/Y 唯讀；兩頁顯示加工中心與外框中心 | D1、D3 | 未開始 |
 | D5 | 加工中心 | Camera 視角防呆；切到 HOME 彈窗提示 | D1 | 未開始 |
 | D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證 | 無 | 未開始 |
-| D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查 | D3 | 未開始 |
+| D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查 | D1、D3 | 未開始 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 未開始 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
-| D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | T14 | 未開始 |
-| D11a | 既有問題 | BeamView 20801 誤傷修正：`CheckStatusAsync` 的 BeamView 段加「僅在流程真的用到 BeamView 時才中止」保護（或比照 EnergyMax `_IsEnergyMaxInitializing`），避免誤傷 AutoRun | T14 | 待確認後才進行（使用者指示，與 D11 分開） |
+| D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | 無（T14 已確認根因） | 未開始 |
+| D11a | 既有問題 | BeamView 20801 誤傷修正：`CheckStatusAsync` 的 BeamView 段加「僅在流程真的用到 BeamView 時才中止」保護（或比照 EnergyMax `_IsEnergyMaxInitializing`），避免誤傷 AutoRun | 無（T14 已確認根因；待使用者指示） | 待確認後才進行（使用者指示，與 D11 分開） |
 | D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
 | D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 未開始 |
@@ -440,4 +438,10 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
 | D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
-| D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度；加工前邊界檢查；點數與輸入值驗證 | T15、T16 | 未開始 |
+| D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度；加工前邊界檢查（＝D7）；點數與輸入值驗證 | T15、T16、D7 | 未開始 |
+| D24 | Engineer 頁面 | To Camera／To Laser「有效狀態指示」（位置型）：存在有效工具（`MotionToolLastMotion`）且兩軸 `|Stage 目前讀值 − 錨點| ≤ 0.001` → 綠；偏離 >0.001（Jog／移動中）→ 藍；未按過 → 無色。錨點＝按下時捕捉的目標讀值（`Stage + delta`），避開對加工中心的依賴。Jog 回錨點 ±0.001 內自動回綠；Camera／Laser 互斥（單一有效工具）。UI：`MainWindow.xaml` 兩顆 RadioButton 綁定顏色（`GroupName` 已保證互斥） | 無 | 未開始 |
+
+### 三、依賴稽核註記（2026-12-13）
+
+- D5 捆綁兩種不同依賴：「Camera 視角防呆」依賴 D1 的切換按鈕；「切到 HOME 彈窗提示（沿用 RECIPE）」不依賴 D1。項目層級列「D1」仍正確，如需拆細可再分項。
+- D14／D15（依賴 T7、T8）與 D16／D17（依賴 T12、T13）的 T 依賴屬「機台情境確認」性質，非硬性程式依賴：D14「逾時不清佇列」、D16「STOP 無收尾」等缺陷在程式碼已可靜態確認，T 項資料用於確認機台實際命中與優先順序。
