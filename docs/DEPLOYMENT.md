@@ -3,6 +3,20 @@
 > SimpleSuperBIN 從開發機建置 Release 後，佈建到最終機台的完整步驟與注意事項。
 > 更新日期：2026-12-10。
 
+---
+
+## ⚠️ 重要提醒：ini 內的外部程式路徑與 Release 資料夾位置無關
+
+**換路徑不會自動修正 ini 內容。** `Files\*.ini` 內指向**外部程式**的絕對路徑，
+必須在新機台上自行確認／修改，否則設備會連不到外部程式：
+
+| ini 設定 | 指向 | 需確認 |
+|---|---|---|
+| `Files\BeamView.ini` → `BeamViewAppPath` | BeamView.exe 安裝路徑 | 依機台實際路徑修改 |
+| `LaserConf.ini`（exe 同層）→ `[SYS] APP_PATH` | SuperbCON.exe 安裝路徑 | 依機台實際路徑修改 |
+
+---
+
 ## 1. 前置：建置 Release 版
 
 1. 在 Visual Studio 把方案組態從 `Debug` 切到 `Release`，平台確認是 `x64`。
@@ -48,6 +62,22 @@ C:\安裝資料夾\
 ```
 
 > **➕ 補充**：Release 根目錄另有 `OpenCvSharpExtern.dll`、`opencv_videoio_ffmpeg4130_64.dll`、`SciCamSDK.dll`、`SciCamera.Net.dll`（與 `DLL\x64\` 重複出現），整包複製即可。
+
+### 3.1 路徑解析基準：一律以 exe 同層為準（可任意換路徑）
+
+程式所有執行期資源都**以 exe 所在資料夾為基準**解析（`AppDomain.CurrentDomain.BaseDirectory`），
+不依賴硬編碼絕對路徑、也不依賴「目前工作目錄」（`Directory.GetCurrentDirectory()` 於程式碼中**無使用**）。
+
+| 資源 | 解析方式 | 實際位置 |
+|---|---|---|
+| `Files\*.ini`、`Files\superbcon.dat` | `BaseDirectory\Files`（`IniAppConfiguration.cs` L17/L66） | exe 同層的 `Files\` |
+| `Files\Recipes\*.xaml` | `BaseDirectory\Files\Recipes`（`MainWindowViewModel.cs` L1365/L3238 等） | exe 同層的 `Files\Recipes\` |
+| `supports\*.pfc` | `BaseDirectory\supports`（L2723/L4861） | exe 同層的 `supports\` |
+| `Logs\` | `BaseDirectory\Logs`（L1699、`RecipeTrace.cs` L32） | exe 同層的 `Logs\` |
+
+> ✅ 因此 Release 資料夾搬到**任意路徑**（例：正式機 `C:\work\...\bin\x64\Release`）皆可執行，
+> 只要 `Files\`、`supports\` 保持在 **exe 的兄弟資料夾**、且整包 DLL/`DLL\`/`x64\`/`x86\` 一起搬，
+> 不會因「換路徑」本身產生錯誤。
 
 ## 4. `Files\`：機台專屬資料（絕不可用開發機測試資料）
 
