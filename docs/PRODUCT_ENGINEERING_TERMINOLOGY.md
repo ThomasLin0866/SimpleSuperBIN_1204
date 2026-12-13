@@ -141,6 +141,7 @@
 - **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
 - 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset（RECIPE 原點位置恢復為 LaserOffset）。
 - 操作順序：Camera 子頁按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
+  - 亦可：RECIPE 頁 LOAD 一個 ARRAY 的 RECIPE 並 APPLY → 切到 Engineer 頁 Camera 子頁，用 JOG 移到目標位置 → 按「以 Camera 中心加工」記下加工中心 → 切到 HOME 頁 → AUTO RUN。兩種順序皆成立，因為外框中心在 AUTO RUN 時才重算。
 - RECIPE 或 HOME 頁需顯示目前使用的加工中心與外框中心。
 
 ### 操作前提（絕對不可違背）
@@ -183,6 +184,7 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | Q | Stage 行程檢查 | 查證：程式目前沒有加工前檢查，只有 `MainWindowViewModel.cs` 約 4485–4530 行對控制器限位旗標做事後報錯。需新增加工前檢查；行程上下限從 ACS 控制器讀軟體限位（`SLLIMIT`、`SRLIMIT`）。 |
 | R | 檢查不通過 | 阻擋 AUTO RUN 並彈窗。 |
 | S | 檢查時間點 | 按 AUTO RUN 時與切到 HOME 頁時都檢查。 |
+| T | 「以 Camera 中心加工」按鈕的架構（2026-12-14） | 採**提案 1**：按鈕只做「記下加工中心」（如同 Set 的校正命令），**不自動切頁、不自動啟動製程**；使用者記完後自行切到 HOME 頁按 AUTO RUN。理由：符合現有責任分離（Set 記錄／HOME 頁 AUTO RUN 啟動分開），避免在一個按鈕內複製 `SelectPageType(Home)` 副作用與 AUTO RUN 前置檢查，且雷射製程應明確二次啟動。 |
 
 ### 新增需求：HOME 頁恢復綠點追蹤（待實作）
 
@@ -416,7 +418,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 
 | ID | 分類 | 內容 | 依賴 | 狀態 |
 |---|---|---|---|---|
-| D1 | 加工中心 | 切換、清除、執行期值、「以 Camera 中心加工」按鈕 | 無 | 未開始 |
+| D1 | 加工中心 | 切換、清除、執行期值、「以 Camera 中心加工」按鈕（採提案 1：只記值，不自動切頁／不自動啟動） | 無 | 未開始 |
 | D2 | 加工中心 | LaserOffset 四類使用處改用 RECIPE 原點位置 | D1、D3 | 未開始 |
 | D3 | 加工中心 | 外框與外框中心計算、顯示寬 × 高 | 無 | 未開始 |
 | D4 | 加工中心 | RP_PositionX/Y 唯讀；兩頁顯示加工中心與外框中心 | D1、D3 | 未開始 |
