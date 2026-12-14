@@ -444,13 +444,28 @@ namespace SimpleSuperbIN_472.ViewModel
             };
             if (dlg.ShowDialog() == true)
             {
-                var json = File.ReadAllText(dlg.FileName, Encoding.UTF8);
+                LoadRecipeFromPath(dlg.FileName);
+            }
+        }
+
+        /// <summary>依指定路徑載入並套用 Recipe（供檔案對話框與 RecipeTrace 雙擊重載共用）。</summary>
+        public void LoadRecipeFromPath(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeTrace", "LoadRecipe", $"檔案不存在：{path}"));
+                return;
+            }
+
+            try
+            {
+                var json = File.ReadAllText(path, Encoding.UTF8);
                 var loaded = JsonConvert.DeserializeObject<ObservableCollection<SnakeRowResult>>(json);
                 if (loaded != null)
                 {
                     SnakeRows = loaded;
-                    LastRecipePath = dlg.FileName;
-                    Model.RecipeTrace.Write("LOAD_PARA", $"File={dlg.FileName}; Rows={SnakeRows.Count}");
+                    LastRecipePath = path;
+                    Model.RecipeTrace.Write("LOAD_PARA", $"File={path}; Rows={SnakeRows.Count}");
                     InjectEnergyToAttenuatorFunc();
                     if (SnakeRows.Count == 2)
                     {
@@ -488,6 +503,10 @@ namespace SimpleSuperbIN_472.ViewModel
                 DXFVM.ResetView();
                 OnPropertyChanged(nameof(DXFVM));
                 RecipeParameterChanged = true;
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeTrace", "LoadRecipe", $"載入失敗：{ex.Message}"));
             }
         }
 

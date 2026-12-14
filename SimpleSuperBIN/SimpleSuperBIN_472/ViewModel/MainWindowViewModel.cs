@@ -93,6 +93,7 @@ namespace SimpleSuperbIN_472.ViewModel
             messenger.Register<AxisEventData>(this, HandleAxisEventDataMessage);
             messenger.Register<LoginWindowMessage>(this, HandleLoginWindowMessage);
             messenger.Register<BeamViewTaskCommandMessage>(this, HandleBeamViewTaskCommandMessage);
+            messenger.Register<RecipeTraceReloadRequestMessage>(this, HandleRecipeTraceReloadRequestMessage);
 
             _AcsApiAdapt = new AcsApiAdapt();
             _BufferControlService = new BufferControlService(_AcsApiAdapt);
@@ -281,6 +282,8 @@ namespace SimpleSuperbIN_472.ViewModel
                     RecipeManagePageVM = new RecipeManagePageModel(_Messenger, LaserSettingDatas);
                     RecipeManagePageVM.PropertyChanged += RecipeManagePageVM_PropertyChanged;
                     RecipeManagePageVM.LCM = _LaserControlModule?.ControlVM;
+
+                    RecipeTraceListModel = new RecipeTraceListModel(_Messenger);
 
                     if (LoginWindowVM == null)
                     {
@@ -3924,6 +3927,36 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private void HandleRecipeTraceReloadRequestMessage(object recipient, RecipeTraceReloadRequestMessage message)
+        {
+            if (IsBusy)
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeTrace", "Reload", "流程執行中，忽略 Recipe 重載請求"));
+                return;
+            }
+            if (RecipeManagePageVM == null)
+                return;
+
+            if (string.IsNullOrEmpty(message.FilePath) || !File.Exists(message.FilePath))
+            {
+                _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeTrace", "Reload", $"檔案不存在：{message.FilePath}"));
+                return;
+            }
+
+            StatusAlertWindowVM.Left = ((int)Application.Current.MainWindow.Left) + ((int)Application.Current.MainWindow.Width) / 2;
+            StatusAlertWindowVM.Top = ((int)Application.Current.MainWindow.Top) + ((int)Application.Current.MainWindow.Height) / 2;
+            StatusAlertWindowVM.ButtonType = 1;
+            StatusAlertWindowVM.AlertMessage = $"確定載入並套用 Recipe：{message.FilePath}";
+            var alertWindow = new StatusAlertWindow(_Messenger, StatusAlertWindowVM);
+            alertWindow.Owner = Application.Current.MainWindow;
+            alertWindow.ShowDialog();
+            if (!StatusAlertWindowVM.IsOKPressed)
+                return;
+
+            RecipeManagePageVM.LoadRecipeFromPath(message.FilePath);
+            _Messenger?.Send(new LogMessage(LogSource.UI, "RecipeTrace", "Reload", $"已重新載入並套用：{message.FilePath}"));
+        }
+
         private async void HandleEnergyMaxTaskCommandMessage(object recipient, EnergyMaxTaskCommandMessage message)
         {
             if (_Disposed)
@@ -5230,6 +5263,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private MotionDashboardControlModel _MotionDashboardViewModel;
         private RecipeManagePageModel _RecipeManagePageModel;
         private RecipeEditorViewModel _RecipeEditorVM;
+        private RecipeTraceListModel _RecipeTraceListModel;
 
         private ErrorCodeAlertWindow _ErrorCodeAlertWindowSingleton;
 
@@ -5563,6 +5597,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 SetProperty(ref _RecipeManagePageModel, value);
                 OnPropertyChanged(nameof(RecipeFileName));
             }
+        }
+
+        public RecipeTraceListModel RecipeTraceListModel
+        {
+            get => _RecipeTraceListModel;
+            set { SetProperty(ref _RecipeTraceListModel, value); }
         }
 
         public RecipeEditorViewModel RecipeEditorVM

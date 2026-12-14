@@ -766,7 +766,7 @@
                                     </Grid>
                                     <vBase:LogMessageControl x:Name="LogList" DataContext="{Binding LogMessageControlModel}" Grid.Row="1"/>
                                 </Grid>
-                                <controls:RecipeTraceView Grid.Row="1"/>
+                                <controls:RecipeTraceView Grid.Row="1" DataContext="{Binding RecipeTraceListModel}"/>
                             </Grid>
                         </Grid>
                     </Border>
