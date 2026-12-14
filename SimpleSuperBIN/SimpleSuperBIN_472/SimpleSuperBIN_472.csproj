@@ -98,6 +98,7 @@
     <Compile Include="Framework\ToggleSwitchControl.cs" />
     <Compile Include="Model\RecipeManager.cs" />
     <Compile Include="Model\RecipeTrace.cs" />
+    <Compile Include="ViewModel\ControlModel\RecipeTraceListModel.cs" />
     <Compile Include="Recipes\RecipeDefinition.cs" />
     <Compile Include="Recipes\RecipeRuntimeContext.cs" />
     <Compile Include="ViewModel\CanvasPageModel.cs" />
@@ -147,6 +148,9 @@
     </Compile>
     <Compile Include="View\UserControls\ClockControl.xaml.cs">
       <DependentUpon>ClockControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="View\UserControls\RecipeTraceView.xaml.cs">
+      <DependentUpon>RecipeTraceView.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\UserControls\SteeringWheelPanel.xaml.cs">
       <DependentUpon>SteeringWheelPanel.xaml</DependentUpon>
@@ -231,6 +235,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="View\UserControls\ClockControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="View\UserControls\RecipeTraceView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

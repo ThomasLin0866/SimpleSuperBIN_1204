@@ -247,7 +247,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 ### 使用提示（與待辦事項的對應）
 
 - 待辦中凡提到「佇列」「收尾動作」「排入任務」，指的都是**任務排程器**的佇列語意（例如 D14／D15 初始化與 AUTO RUN 任務混在同一佇列、D16–D18 STOP 清空佇列導致已排入的收尾 Task 不執行）。
-- 提到「Recipe」「腳本」時，指 **Recipe／RecipeStep**（如 D8 加工行啟用停用、D19–D22 RecipeTrace 的載入／執行記錄）。
+- 提到「Recipe」「腳本」時，指 **Recipe／RecipeStep**（如 D8 加工行啟用停用、D19–D22 RecipeTrace 的載入／執行記錄；D25 為 HOME 頁顯示）。
 - 提到「連線」「未連線」時，指**設備介面（Adapter）**或**服務（Service）**的連線狀態（如 D11／D11a BeamView 20801）。
 
 
@@ -285,6 +285,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 - 事件：`LOGIN`、`LOGOUT`、`LOAD_PARA`、`SAVE_PARA`、`LOAD_XAML`、`SAVE_XAML`、`LOAD_DXF`、`SET_RCP`、`AUTORUN_PRESS`、`AUTORUN_CANCEL`、`AUTORUN_START`、`AUTORUN_END`、`STOP`。
 - 帳號：`Model\RecipeTrace.cs` 靜態保存；登出、登入失敗、取消、預設 Operator 登入皆為 `Operator`。
 - `AUTORUN_START` 內含 `.para` 路徑、Pitch、直徑、Delay、雷射參數與各加工單元摘要。
+- HOME 頁顯示（D25）：HOME 頁右側 Log 視窗下方有 RECIPE 視窗（`View\UserControls\RecipeTraceView`、`ViewModel\ControlModel\RecipeTraceListModel`），欄位 TimeStamp／Account／Event／Detail；`RecipeTrace.Write` 寫檔成功後觸發 `EntryWritten` 即時同步；僅保留最近 100 筆（新的在上）；啟動時載入今日記錄最後 100 筆；Detail 欄截斷並可水平捲動；僅 HOME 頁、Operator 也可見。尚待實機確認。
 - 已知限制：DXF 載入對話框取消時可能誤記舊路徑；按 STOP 會清空佇列，故不會有 `AUTORUN_END`（改記 `STOP`）；寫檔失敗只輸出 Debug，不影響操作。
 
 ### 待辦（等使用者指示才動手）
@@ -449,6 +450,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
 | D23 | Camera Jog | Jog/Halt 路徑加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `case "Motion"` 的 null 與方向速度；加工前邊界檢查（＝D7）；點數與輸入值驗證 | T15、T16、D7 | 未開始 |
 | D24 | Engineer 頁面 | To Camera／To Laser「有效狀態指示」（位置型）：存在有效工具（`MotionToolLastMotion`）且兩軸 `|Stage 目前讀值 − 錨點| ≤ 0.001` → 綠；偏離 >0.001（Jog／移動中）→ 藍；未按過 → 無色。錨點＝按下時捕捉的目標讀值（`Stage + delta`），避開對加工中心的依賴。Jog 回錨點 ±0.001 內自動回綠；Camera／Laser 互斥（單一有效工具）。UI：`MainWindow.xaml` 兩顆 RadioButton 綁定顏色（`GroupName` 已保證互斥） | 無 | 未開始 |
+| D25 | RecipeTrace | HOME 頁右側 Log 視窗下方新增 RECIPE 視窗，即時同步顯示 RecipeTrace（最近 100 筆、啟動載入今日記錄、僅 HOME 頁、內容截斷加水平捲軸、Operator 可見） | D19–D21 | 已實作、建置通過，待實機確認 |
 
 ### 三、依賴稽核註記（2026-12-13）
 
