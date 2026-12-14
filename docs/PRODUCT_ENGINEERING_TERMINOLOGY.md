@@ -128,10 +128,10 @@
 
 | 類別 | 用途 | 行號（約） |
 |---|---|---|
-| AUTO RUN 加工位置 | RECIPE 頂點 + RECIPE 原點位置（外框中心於 AUTO RUN 時以當下頂點重算） | 1327、1418、1477、1484、3195（快照：1288、1528、3148） |
-| 進入 RECIPE 頁 | 重設 `RP_PositionX/Y_Value` | 3397–3398 |
-| DXF 預覽光點 | 位置 − RECIPE 原點位置 | 3991–4030 |
-| `SyncSpotLightToStage` | `Stage 讀值 − RECIPE 原點位置` 即時同步光點 | 4886–4908 |
+| AUTO RUN 加工位置 | RECIPE 頂點 + RECIPE 原點位置（外框中心於 AUTO RUN 時以當下頂點重算） | 1294、1535、3158、4049、4066（2026-12-14 grep；實作 D2 時須重新核對） |
+| 進入 RECIPE 頁 | 重設 `RP_PositionX/Y_Value` | 3438–3439 |
+| DXF 預覽光點 | 位置 − RECIPE 原點位置 | 約 4049–4066 |
+| `SyncSpotLightToStage` | `Stage 讀值 − RECIPE 原點位置` 即時同步光點 | 4959–4966 |
 
 不屬於上述範圍（維持以 LaserOffset 為準、不改寫）：Stage 子頁 Set／GO／Save、To Camera／To Laser。
 
@@ -140,8 +140,8 @@
 - **加工中心** = 切換當下 Stage 讀值 − CameraOffset（即 Camera 視角中心對應的加工位置）。
 - **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
 - 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset（RECIPE 原點位置恢復為 LaserOffset）。
-- 操作順序：Camera 子頁按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
-  - 亦可：RECIPE 頁 LOAD 一個 ARRAY 的 RECIPE 並 APPLY → 切到 Engineer 頁 Camera 子頁，用 JOG 移到目標位置 → 按「以 Camera 中心加工」記下加工中心 → 切到 HOME 頁 → AUTO RUN。兩種順序皆成立，因為外框中心在 AUTO RUN 時才重算。
+- 操作順序：Engineer 頁右側移動區按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
+  - 亦可：RECIPE 頁 LOAD 一個 ARRAY 的 RECIPE 並 APPLY → 切到 Engineer 頁，用 JOG 移到目標位置 → 按「以 Camera 中心加工」記下加工中心 → 切到 HOME 頁 → AUTO RUN。兩種順序皆成立，因為外框中心在 AUTO RUN 時才重算。
 - RECIPE 或 HOME 頁需顯示目前使用的加工中心與外框中心。
 
 ### 操作前提（絕對不可違背）
@@ -164,7 +164,7 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | CC-B | DXF 預覽光點 | 跟著 RECIPE 原點位置（啟用加工中心時為 `加工中心 − 外框中心`）。 |
 | CC-C | Camera 視角防呆 | 切換時若判斷不是 Camera 視角（或 `MotionToolLastMotion` 為空），彈出警告，仍可繼續，不阻擋。 |
 | CC-D | 「上次 RECIPE」 | 本次執行期間 `RecipeManagerList` 載入的內容；重啟後沒有，沿用「製程未選取」提示。 |
-| CC-E | 切換按鈕 | 放在 Camera 子頁 To Camera／To Laser 旁，文字「以 Camera 中心加工」；軸移動中停用。 |
+| CC-E | 切換按鈕 | 放在 Engineer 頁右側移動區 To Camera／To Laser 旁（`MainWindow.xaml` 約 1825 行，Grid.Column=2，為 Engineer 頁共用，不屬於 Camera 子頁 TabItem），文字「以 Camera 中心加工」；軸移動中停用。 |
 | CC-F | 小數點 | 驗證與顯示一律使用 `InvariantCulture`。 |
 | CC-G | `ChuckOffset` | 僅用於 DXF 畫布圖形位置，與本需求無關，不動。 |
 | CC-H | 要求 1 | 只靠既有 Set／Save 加驗證；Camera 準星顯示不動。 |
@@ -174,7 +174,7 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | CC-L | 加工範圍的中心 | RECIPE 外框的幾何中心，不是 RECIPE 座標 (0,0)。加工位置 = 頂點 + 加工中心 − 外框中心。 |
 | CC-M | RECIPE 外框 | 待辦 D3：對 `RecipeManagerList` 全部頂點取最小／最大值；SType 的 `±(xSteps × PitchX)` 只是上限，以剔除後剩下的點為準。 |
 
-另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Camera 子頁，不能使用切換按鈕。
+另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Engineer 頁，不能使用切換按鈕。
 
 ### 已定案的決定（CC-N～CC-T，外框、行程檢查與按鈕架構）
 
@@ -188,7 +188,9 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 | CC-S | 檢查時間點 | 按 AUTO RUN 時與切到 HOME 頁時都檢查。 |
 | CC-T | 「以 Camera 中心加工」按鈕的架構（2026-12-14） | 採**提案 1**：按鈕只做「記下加工中心」（如同 Set 的校正命令），**不自動切頁、不自動啟動製程**；使用者記完後自行切到 HOME 頁按 AUTO RUN。理由：符合現有責任分離（Set 記錄／HOME 頁 AUTO RUN 啟動分開），避免在一個按鈕內複製 `SelectPageType(Home)` 副作用與 AUTO RUN 前置檢查，且雷射製程應明確二次啟動。 |
 
-### 新增需求：HOME 頁恢復綠點追蹤（待實作）
+### 新增需求：HOME 頁恢復綠點追蹤（D12 已實作，待實測）
+
+> 現況以總表為準：D12 已實作（`ee2f663`），待實測。以下為原始需求與查證。
 
 AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重設後必須重新開啟綠點，並依目前製程進度顯示追蹤點；不得從 RECIPE 起點重新顯示。此需求只修復畫面追蹤顯示，不應因切換頁面而停止或重啟製程。
 
@@ -196,10 +198,12 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 
 ### 待辦（等使用者指示才動手）
 
+> 本節為背景說明，現況以總表為準：加工行啟用／停用（D8）、Snap Windows（D13）已完成；UType `SnakeRows`（D9）、Pitch 為負（D10）、BeamView 20801（D11）請見總表。
+
 - 既有問題 1：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 約 190 行）。
 - 既有問題 2：Pitch 為負時警告文字誤寫 Diameter 且不中止。
 - 既有問題 3：BeamView 未連線告警（錯誤碼 20801）。來源：`MainWindowViewModel.cs` `CheckStatusAsync()` 約 4570–4585 行，`!_BeamViewControlVM.IsConnected` 即告警並中止流程。`IsConnected` 只在 `Connect()` 設定（`Win_BeamView_DLL` `BeamViewUserControlModel.cs`），沒有定時確認，也沒有自動重連。可能原因：啟動期間自動連線尚未完成（BeamView 沒有像 EnergyMax 的 `!_IsEnergyMaxInitializing` 保護）；啟動逾時 15 秒或 `*IDN?` 連線檢查失敗後不重試；`InitializeBeamViewControls()` 會把 `BeamView.ini` 的 `IsUse` 強制寫成 1。待辦處理方向：加入與 EnergyMax 相同的初始化保護，或加上自動重連。實際原因待查 log（「BeamView 主視窗啟動逾時」、「無法連線到設備」、「自動連線發生例外」）。
-- 新需求：RECIPE 頁既有 Recipe 的加工行可個別設定啟用／停用；設定隨 Recipe 儲存與載入，APPLY 後傳遞到加工資料。HOME 頁 AUTO RUN 略過停用行，只執行啟用行；若全部停用，明確提示且不啟動空加工流程。尚未實作，等使用者指示。
+- 新需求：RECIPE 頁既有 Recipe 的加工行可個別設定啟用／停用；設定隨 Recipe 儲存與載入，APPLY 後傳遞到加工資料。HOME 頁 AUTO RUN 略過停用行，只執行啟用行；若全部停用，明確提示且不啟動空加工流程。（現況：D8 已完成，實測 OK。）
 - 新需求：Snap Windows 時若視窗可視範圍不足，加入捲軸，使主操作介面的內容可捲動至可視範圍。正式修改時逐項確認：
   1. `MainWindow.xaml` 保留標題列與頁面導覽列固定可見；主內容列改用剩餘可用空間，移除內容 Grid 固定 `Height="850"` 的限制。
   2. 主內容頁面區加入按需顯示的水平／垂直外層捲動；確認只捲動目前頁面，不包含標題列及頁面導覽列，並涵蓋 HOME、RECIPE、ENGINEER、Canvas、Log、Status 等頁面。
@@ -207,7 +211,7 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
   4. 逐頁檢查固定尺寸與特殊控制項：HOME 固定欄寬、RECIPE 固定欄寬與加工行清單、ENGINEER 各子頁、Camera／2D Mapping、Canvas 畫布與設定面板；確認它們超出可視範圍時能捲入視野，並保留輸入、按鈕、選取、畫布拖曳等互動。
   5. 驗證視窗因 Snap 變窄、變矮、同時變窄變矮時水平與垂直捲動皆正常；檢查調整視窗尺寸後的捲動位置，尤其 2D Mapping 目前的置中只執行一次，確認不會留下不適當的初始視野。
   6. 確認縮放／捲動後視窗內操作仍可用，且不影響頁面切換、硬體控制、加工流程及目前已有的局部捲動。
-  - 狀態（步驟001）：已實作，待使用者實測。實作：`MainWindow.xaml` 主內容列改 `*`，TabControl 外包 `MainContentScrollViewer`（水平／垂直 Auto）與 `MainContentHost`；`MainWindow.xaml.cs` 的 `MainContentScrollViewer_ScrollChanged` 讓內容尺寸 = max(可視範圍, 1580×850)，維持有限尺寸以保留內層局部捲動。1580×850 為依預設視窗推估的最小尺寸，非實測。已建置成功，尚未做 Snap 實測，各頁固定尺寸尚未逐頁調整。
+  - 狀態（步驟001；現況以總表 D13 為準，已完成）：已實作，原待使用者實測。實作：`MainWindow.xaml` 主內容列改 `*`，TabControl 外包 `MainContentScrollViewer`（水平／垂直 Auto）與 `MainContentHost`；`MainWindow.xaml.cs` 的 `MainContentScrollViewer_ScrollChanged` 讓內容尺寸 = max(可視範圍, 1580×850)，維持有限尺寸以保留內層局部捲動。1580×850 為依預設視窗推估的最小尺寸，非實測。已建置成功，尚未做 Snap 實測，各頁固定尺寸尚未逐頁調整。
   - 實測清單：Snap 左半／右半、縮窄、縮矮、同時縮窄縮矮；HOME／RECIPE／ENGINEER 各子頁／Canvas／Log／Status 捲軸；局部捲動與滑鼠滾輪；Canvas 拖曳；2D Mapping 視野；頁面切換；AUTO RUN 不受影響。
 - 新問題：登入後、主視窗顯示後，HOME 頁出現執行中狀態（疑似產品開啟時自動跑非預期流程）。分析結論：啟動時唯一自動執行的是 `Initialize.xaml`（`InitializeAfterLoginAsync` → `RunInitializeRecipeAsync`；DIO、ACS Buffer Home、Stage 移動，無雷射）；程式中沒有路徑在啟動時自動呼叫 `FlowControl_Insert_AutoRun`；計時器與 DI 事件只讀取狀態。待辦（等使用者指示才修改）：
   - A. `WaitInitializeRecipeFinishedAsync` 逾時（3 分鐘）或遇 `_FlowControlAbort`／`_FlowControlRunningAbort` 時只回傳 false，不清空佇列也不停止 FlowControl，主視窗照常顯示，Initialize 剩餘任務會在使用者可操作時繼續執行，並可能與 AUTO RUN 任務混在同一佇列，使 HOME 顯示執行中。
@@ -275,7 +279,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | RT-Y | 記錄時間點 | 按下 AUTO RUN 時記一次；實際開始與結束也各記一次。 |
 | RT-Z | 未登入的帳號 | 未登入或取消登入（以 Operator 預設登入）時，記錄中的帳號寫成 `Operator`。 |
 
-### 實作狀態（D19–D21 已實作，待使用者實測；D22 未做）
+### 實作狀態（D19–D21 已實作，實測 OK；D22 未做）
 - 檔案：`<exe 目錄>\Logs\RecipeTrace-yyyy-MM-dd.log`（UTF-8，每日一檔，不清理，即時追加）。
 - 格式：`yyyy-MM-dd HH:mm:ss.fff | 帳號 | 事件 | 內容`。
 - 事件：`LOGIN`、`LOGOUT`、`LOAD_PARA`、`SAVE_PARA`、`LOAD_XAML`、`SAVE_XAML`、`LOAD_DXF`、`SET_RCP`、`AUTORUN_PRESS`、`AUTORUN_CANCEL`、`AUTORUN_START`、`AUTORUN_END`、`STOP`。
