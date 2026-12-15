@@ -33,15 +33,13 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             _Messenger = messenger;
             LaserSettingDatas = laserSettingModels;
+            PFCDataSeries = new ObservableCollection<DataPoint>();
             if (LaserSettingsNames.Count > 0)
             {
                 SelectedLaserSetting = LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"));
+                // 設定名稱會觸發 LoadPFCForCurrentLaser() 載入對應 PFC
                 SelectedLaserSettingName = SelectedLaserSetting.Name; 
             }
-
-            PFCDataSeries = new ObservableCollection<DataPoint>();
-            if (!string.IsNullOrWhiteSpace(SelectedLaserSetting.PfcFile))
-                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", SelectedLaserSetting.PfcFile));
 
             DXFVM = new DxfCanvasUserControlModel();
             DXFVM.ControlWidth = 320;
@@ -396,6 +394,55 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
+        private void LoadPFCForCurrentLaser()
+        {
+            if (SelectedLaserSetting == null) return;
+            if (!string.IsNullOrWhiteSpace(SelectedLaserSetting.PfcFile))
+                LoadPFCFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports", SelectedLaserSetting.PfcFile));
+            else
+                // DB 未設定 PfcFile 時，依波長自動從 supports\ 挑選對應 .pfc（與主視窗行為一致）
+                LoadPFCFile(AutoResolvePFCFile(SelectedLaserSetting));
+        }
+
+        /// <summary>
+        /// 依雷射波長從 supports\ 自動挑選對應的 .pfc（例如 532nm → SPDA01_532nm.pfc）。
+        /// 找不到時回傳 null，由 LoadPFCFile 記錄並保持 IsPFCDataAvailable=false。
+        /// </summary>
+        private string AutoResolvePFCFile(LaserSettingModel laserSetting)
+        {
+            if (laserSetting == null) return null;
+
+            string supportDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "supports");
+            if (!Directory.Exists(supportDir)) return null;
+
+            string wavelength = ExtractWavelength(laserSetting);
+            if (string.IsNullOrWhiteSpace(wavelength)) return null;
+
+            // 優先取標準檔名 SPDA01_<wavelength>nm.pfc
+            string canonical = Path.Combine(supportDir, $"SPDA01_{wavelength}nm.pfc");
+            if (File.Exists(canonical)) return canonical;
+
+            // 退而求其次：檔名含該波長數字的第一個 .pfc
+            return Directory.GetFiles(supportDir, "*.pfc")
+                .FirstOrDefault(f => Path.GetFileName(f).Contains(wavelength));
+        }
+
+        private string ExtractWavelength(LaserSettingModel laserSetting)
+        {
+            if (laserSetting == null) return string.Empty;
+
+            // 優先使用 WaveLength（"532nm"），否則從 Name（"Laser_532nm"）解析
+            var source = !string.IsNullOrWhiteSpace(laserSetting.WaveLength)
+                ? laserSetting.WaveLength
+                : laserSetting.Name;
+
+            if (string.IsNullOrWhiteSpace(source)) return string.Empty;
+
+            // 取出連續數字（532nm → 532）
+            var match = System.Text.RegularExpressions.Regex.Match(source, @"\d+");
+            return match.Success ? match.Value : string.Empty;
+        }
+
         private void ApplyRecipe()
         {
             GeneratedRecipeManagers = ProcessingUnitBuilder.BuildRowUnitsAsRecipeManagers(
@@ -633,6 +680,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     SetProperty(ref _SelectedLaserSettingName, value);
                     OnPropertyChanged(nameof(SelectedLaserSettingName));
                     SelectedLaserSetting = LaserSettingDatas.FirstOrDefault(x => x.Name == value);
+                    LoadPFCForCurrentLaser();
                     RecipeParameterChanged = true;
                 }
             }
