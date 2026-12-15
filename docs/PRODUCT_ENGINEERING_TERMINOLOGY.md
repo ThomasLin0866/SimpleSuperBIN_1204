@@ -412,7 +412,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | T4 | 第一次 AUTO RUN 空跑 | AUTO RUN 前後的雷射 State、EnergyLevel、HOME 輪詢顯示 | 使用者 | 待確認 |
 | T5 | 第一次 AUTO RUN 空跑 | 雷射有沒有 Run 成功並完成 5 秒暖機 | 使用者 | 待確認 |
 | T6 | 第一次 AUTO RUN 空跑 | BeamProfile 找不到 View/ViewModel；第二次正常的原因 | Copilot | 待 T1–T5 |
-| T7 | 啟動後 HOME 出現執行中 | 機台 `Files\Recipes\Initialize.xaml` 是否存在、內容 | 使用者 | 待確認 |
+| T7 | 啟動後 HOME 出現執行中 | 機台 `Files\Recipes\Initialize.xaml` **存在**（2026-12-15 使用者附檔確認）。內容：①`FlowStep Start`；②DIO 初始化（DO Index 0＝Port 0, Bit 0=True、DO Index 1＝Port 0, Bit 1=True、Chuck 真空 OFF＝DO Index 16＝Port 2, Bit 0=False）；③`DelayStep 200ms`；④Home X（`RunBufferStep Buffer=ACSC_BUFFER_0`）；⑤Home Y（`RunBufferStep Buffer=ACSC_BUFFER_1`）；⑥`MotionStep Wait_Until_Stop`（X，DependencyAxis=Y）；⑦`MoveAxesStep` (0,0)；⑧`MoveAxesStep` (300,500) 待機位置；⑨`FlowStep Stop`／`Reset`。內容含 `DIOStep`、`RunBufferStep` 兩個 Step 型別（CLAUDE.md 現有 Step 清單未列，需另核對） | 使用者 | 已確認（2026-12-15） |
 | T8 | 啟動後 HOME 出現執行中 | 啟動 log 有無 AddTask、Initialize 失敗或逾時 | 使用者 | 待確認 |
 | T9 | 啟動後 HOME 出現執行中 | 第二次登入時 `_IsInitialized` 是否略過初始化 | Copilot | 待查程式 |
 | T10 | 啟動後 HOME 出現執行中 | RemoteControl 連線後是否自動執行遠端 Recipe | Copilot | 待查程式 |
