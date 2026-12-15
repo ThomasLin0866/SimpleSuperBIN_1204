@@ -3870,6 +3870,12 @@ namespace SimpleSuperbIN_472.ViewModel
                                 break;
                             case "SetAxes":
                                 {
+                                    if (MotionDashboardViewModel == null)
+                                    {
+                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "Axis Home", "Skipped", "Motion 未初始化，略過 HOME / Enable Axes"));
+                                        break;
+                                    }
+
                                     if (message.LogEntry.Detail == "HOME")
                                     {
                                         DateTime tStart = DateTime.Now;
