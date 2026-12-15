@@ -1,7 +1,7 @@
 ﻿# 佈建與部署指南（Deployment Guide）
 
 > SimpleSuperBIN 從開發機建置 Release 後，佈建到最終機台的完整步驟與注意事項。
-> 更新日期：2026-12-10。
+> 更新日期：2026-12-16。
 
 ---
 
@@ -152,6 +152,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 | 機台上設備全部不啟用 | `Files\*.ini` 不存在。程式不自建 ini，需從舊機台複製 `Files\`。 |
 | 啟動缺 `SQLite.Interop.dll` 錯誤 | `x64\`、`x86\` 子資料夾沒複製完整。 |
 | 登入後軸位置、LaserOffset 不對 | `Files\superbcon.dat` 被開發機測試資料覆蓋。應保留機台原檔。 |
+| 點 Recipe 頁「S 型／U 型蛇行箭頭」→ 整個程式退出（`ArgumentOutOfRangeException: index`，在 `TransferLaserEnergyToAttenuator`） | 正式機 `supports\*.pfc` 缺檔、或雷射設定 `PfcFile` 為空，導致 **Recipe 頁自己那份** PFC 換算資料為空；舊版對空資料取 `points[0]` 拋例外（啟動 log 不記例外，只有 MessageBox）。已於 `74a2e1a` 修復：改回傳 0 並以紅字顯示 Attenuator。**會退出代表跑的是舊 binary**，重新建置 Release 佈署並確認 `supports\*.pfc` 存在。 |
 
 ## 9. 既有機台升級檢核清單
 
@@ -166,7 +167,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 ### 9.2 複製檔案
 - [ ] 關閉舊程式，確認無殘留 `SimpleSuperbIN_472`／BeamView process。
 - [ ] 以第 7 節 robocopy（`/XD Files`）整包複製，不要按副檔名挑檔。`/E` 不會刪舊版多餘的檔，複製後檢查目的資料夾有無舊版 DLL 殘留。
-- [ ] `supports\`（`*.pfc`）保留舊機台原檔，確認存在（Release 輸出不含此資料夾）。
+- [ ] `supports\`（`*.pfc`）保留舊機台原檔，確認存在（Release 輸出不含此資料夾）。缺檔時 Recipe 頁 Energy→Attenuator 換算為空：舊版 binary（`74a2e1a` 之前）點「S 型／U 型蛇行箭頭」會直接 crash（`ArgumentOutOfRangeException: index`）；新版改紅字顯示 0，不會退出。
 - [ ] 確認安裝資料夾可寫入（非 `C:\Program Files`）。
 - [ ] 確認 exe、`*.dll`、`Win_*.exe`、`DLL\`、`x64\`、`x86\` 皆在；不可複製開發機 `Debug\Files\`。
 
