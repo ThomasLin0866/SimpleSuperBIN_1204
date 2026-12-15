@@ -426,7 +426,17 @@
                         <GridViewColumn Header="Attenuators">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding FirstAttenuator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}" />
+                                    <TextBlock Text="{Binding FirstAttenuator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAttenuatorInvalid}" Value="True">
+                                                        <Setter Property="Foreground" Value="Red"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>

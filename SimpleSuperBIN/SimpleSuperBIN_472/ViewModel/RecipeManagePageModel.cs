@@ -318,12 +318,16 @@ namespace SimpleSuperbIN_472.ViewModel
             foreach (var row in SnakeRows)
             {
                 row.EnergyToAttenuatorFunc = TransferLaserEnergyToAttenuator;
+                row.IsPFCEmptyFunc = () => !IsPFCDataAvailable;
             }
         }
 
         private double TransferLaserEnergyToAttenuator(double energy)
         {
             if (energy <= 0) return 0.0;
+            // PFC 未載入（空）時無法換算，回傳 0（避免 points[0] 例外），UI 的 Attenuator 欄會以紅色顯示
+            if (PFCDataSeries == null || PFCDataSeries.Count == 0)
+                return 0.0;
             // 只剩一點時直接回傳該點 Attenuator
             if (PFCDataSeries.Count == 1)
                 return PFCDataSeries[0].X;
@@ -363,7 +367,11 @@ namespace SimpleSuperbIN_472.ViewModel
             try
             {
                 if (string.IsNullOrWhiteSpace(PathDFCFile) || !System.IO.File.Exists(PathDFCFile))
+                {
+                    IsPFCDataAvailable = false;
+                    _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案不存在", PathDFCFile, "Energy→Attenuator 換算將回傳 0"));
                     return;
+                }
 
                 var points = new ObservableCollection<DataPoint>();
                 var lines = System.IO.File.ReadAllLines(PathDFCFile, Encoding.UTF8);
@@ -379,9 +387,11 @@ namespace SimpleSuperbIN_472.ViewModel
                     }
                 }
                 PFCDataSeries = points;
+                IsPFCDataAvailable = points.Count > 0;
             }
             catch (Exception ex)
             {
+                IsPFCDataAvailable = false;
                 _Messenger?.Send(new LogMessage(LogSource.SYS, "PFC檔案載入失敗", PathDFCFile, ex.Message));
             }
         }
@@ -516,6 +526,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private DxfCanvasUserControlModel _DXFVM;
 
         private ObservableCollection<DataPoint> _PFCDataSeries;
+        private bool _IsPFCDataAvailable = false;
 
         private ObservableCollection<LaserSettingModel> _LaserSettingDatas;
 
@@ -594,6 +605,12 @@ namespace SimpleSuperbIN_472.ViewModel
                 _PFCDataSeries = value;
                 OnPropertyChanged(nameof(PFCDataSeries));
             }
+        }
+
+        public bool IsPFCDataAvailable
+        {
+            get => _IsPFCDataAvailable;
+            set { SetProperty(ref _IsPFCDataAvailable, value); }
         }
 
         public ObservableCollection<LaserSettingModel> LaserSettingDatas

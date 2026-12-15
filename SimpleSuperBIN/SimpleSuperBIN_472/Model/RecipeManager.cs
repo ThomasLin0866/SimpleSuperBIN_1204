@@ -50,6 +50,8 @@ namespace SimpleSuperbIN_472.Model
 
         [JsonIgnore]
         public Func<double, double> EnergyToAttenuatorFunc { get; set; }
+        [JsonIgnore]
+        public Func<bool> IsPFCEmptyFunc { get; set; }
         public List<double> Energies { get; set; } = new List<double>();
         public double FirstEnergy
         {
@@ -66,12 +68,22 @@ namespace SimpleSuperbIN_472.Model
                 if (EnergyToAttenuatorFunc != null)
                 {
                     double att = EnergyToAttenuatorFunc(value);
+                    // Energy 經 UI 修改且 PFC 為空時，換算會回傳 0；標記此列為無效，Attenuator 以紅色顯示 0
+                    IsAttenuatorInvalid = value > 0 && (IsPFCEmptyFunc?.Invoke() == true);
                     if (Attenuators == null) Attenuators = new List<double>();
                     if (Attenuators.Count == 0) Attenuators.Add(att);
                     else for (int i = 0; i < Attenuators.Count; i++) Attenuators[i] = att;
                     OnPropertyChanged(nameof(FirstAttenuator));
                 }
             }
+        }
+
+        private bool _isAttenuatorInvalid = false;
+        [JsonIgnore]
+        public bool IsAttenuatorInvalid
+        {
+            get => _isAttenuatorInvalid;
+            set => SetProperty(ref _isAttenuatorInvalid, value);
         }
 
         public List<int> BurstCounts { get; set; } = new List<int>();

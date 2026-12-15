@@ -140,6 +140,8 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 
 `/XD Files` 會排除 `Files\`，確保機台專屬資料不會被覆蓋。
 
+> ✅ **`supports\` 不用複製、也不用排除**：Release 輸出本來就不含 `supports\`，robocopy（`/E`）不會碰到它。升級時機台上原有的 `supports\*.pfc`（Energy→Attenuator 換算曲線，機台專屬校正資料）會原封不動保留；**勿試圖從開發機複製**（開發機沒有正式機台值）。若機台上 `supports\` 缺檔，Recipe 頁改 Energy 時 Attenuator 會以紅字顯示 0（PFC 未載入）。
+
 > ⚠️ **指令不可改成 `/MIR` 或加 `/PURGE`。** 這兩個參數會刪除目的資料夾中「來源沒有」的檔案。機台 exe 同層有幾個程式第一次執行時自動產生的設定檔（`LaserConf.ini`、`SettingConf.ini`，內含 `SuperbCON.exe` 路徑、ACS IP 等機台設定），Release 輸出沒有它們；用 `/MIR` 或 `/PURGE` 會把它們刪掉，下次啟動被重建成預設值，路徑恐不符機台。照上面的指令（只用 `/E`）不會動到這些檔案。
 
 ## 8. 常見問題
