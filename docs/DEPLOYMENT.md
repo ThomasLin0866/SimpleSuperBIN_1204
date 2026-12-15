@@ -98,8 +98,8 @@ C:\安裝資料夾\
 > **全新機台第一次啟動必須用 Admin 登入**並存一次啟動選項；若此檔不存在，Engineer／Operator 按「預設啟動」會被擋下（「找不到 StartupFeatureSelection.ini」），無法進入。
 
 > **➕ 補充（RemoteControl 設定檔在 exe 同層，不在 `Files\`）**：
-> - `LaserConf.ini`：`[SYS] APP_PATH`＝`SuperbCON.exe` 完整路徑（預設 `C:\SuperbCON\SuperbCON 1.9.51.1\SuperbCON.exe`）、`[ACS] ACS_IP`（預設 `10.0.0.100`）／`ACS_PORT`（預設 `701`）／`ACS_MOD_BUFFER`、`[LASER]`／`[SYS]` 命令範本。**不存在會自動產生預設值**（路徑恐不符機台）。
-> - `SettingConf.ini`：量測設定（LASER_ID、StageSpeed、Power、PRR…），不存在自動產生。
+> - `LaserConf.ini`：`[SYS] APP_PATH`＝`SuperbCON.exe` 完整路徑（預設 `C:\SuperbCON\SuperbCON 1.9.51.1\SuperbCON.exe`）、`[ACS] ACS_IP`（預設 `10.0.0.100`）／`ACS_PORT`（預設 `701`）／`ACS_MOD_BUFFER`、`[LASER]`／`[SYS]` 命令範本。**不存在會自動產生預設值**（路徑恐不符機台）。**正式機請從舊機台 exe 同層複製此檔，不要讓程式自建。**
+> - `SettingConf.ini`：量測設定（LASER_ID、StageSpeed、Power、PRR…），不存在自動產生；正式機同樣從舊機台 exe 同層複製。
 > - `RemoteControl.ini`（混合大小寫）其實只是**啟動功能旗標**（`FeatureRemoteControl`，靠檔案存在與否決定啟用），本身不是被讀取設定的檔。
 > - `LaserControl.ini`：`DeviceModel` 只能 `Default`／`EKSPLA_NLL468`／`NLL497`；`ConnectionType`＝0(USB)／1(RS232)／2(HTTP)。
 
@@ -140,6 +140,8 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 
 `/XD Files` 會排除 `Files\`，確保機台專屬資料不會被覆蓋。
 
+> ⚠️ **指令不可改成 `/MIR` 或加 `/PURGE`。** 這兩個參數會刪除目的資料夾中「來源沒有」的檔案。機台 exe 同層有幾個程式第一次執行時自動產生的設定檔（`LaserConf.ini`、`SettingConf.ini`，內含 `SuperbCON.exe` 路徑、ACS IP 等機台設定），Release 輸出沒有它們；用 `/MIR` 或 `/PURGE` 會把它們刪掉，下次啟動被重建成預設值，路徑恐不符機台。照上面的指令（只用 `/E`）不會動到這些檔案。
+
 ## 8. 常見問題
 
 | 問題 | 原因與處理 |
@@ -157,7 +159,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 - [ ] 以系統管理員身分執行；記下舊程式資料夾、捷徑、開機自啟動項。
 - [ ] 記下 BeamView.exe、EnergyMax、PowerMeter 等外部程式的實際完整路徑（寫在 `Files\*.ini`，新版不會自動修正）。
 - [ ] 網卡 IP／防火牆與雷射、ACS、BeamView 連線一致。PATH 不需改（DLL 以 exe 相對路徑載入）。
-- [ ] 完整備份舊資料夾，特別是 `Files\`（`superbcon.dat`、`Recipes\`、所有 `*.ini`）與 `Logs\`。
+- [ ] 完整備份舊資料夾，特別是 `Files\`（`superbcon.dat`、`Recipes\`、所有 `*.ini`）與 `Logs\`，以及 **exe 同層的 `LaserConf.ini`、`SettingConf.ini`**（不在 `Files\` 內，容易漏）。
 
 ### 9.2 複製檔案
 - [ ] 關閉舊程式，確認無殘留 `SimpleSuperbIN_472`／BeamView process。
@@ -179,7 +181,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 - [ ] `DXF.ini`、`PressureMeter.ini`、`RemoteControl.ini`：存在且與機台一致。
 - [ ] 注意：啟動時程式會把 `BeamView.ini`／`EnergyMax.ini` 的 `IsUse` 強制寫成 1（正常行為）。
 - [ ] `Recipes\*.xaml` 的 T1 位置（例如 X=7200）依機台實測修改。
-- [ ] **➕ RemoteControl**：`LaserConf.ini`、`SettingConf.ini`（exe 同層）存在且 `[SYS] APP_PATH` 指向已安裝的 `SuperbCON.exe`；`RemoteControl.ini` 只是功能旗標，需存在（或在 `StartupFeatureSelection.ini` 列為 1）才會啟用。
+- [ ] **➕ RemoteControl**：`LaserConf.ini`、`SettingConf.ini`（exe 同層，**新資料夾須從舊機台複製過來**，不可讓程式自建）存在且 `[SYS] APP_PATH` 指向已安裝的 `SuperbCON.exe`；`RemoteControl.ini` 只是功能旗標，需存在（或在 `StartupFeatureSelection.ini` 列為 1）才會啟用。
 - [ ] **➕ EKSPLA 雷射（走原生 USB/RS232 時）**：`Files\REMOTECONTROL.ini`（全大寫）存在；`REMOTECONTROL.DLL`＋`REMOTECONTROL.CSV` 已放 exe 同層。
 - [ ] **➕ LaserControl.ini**：`DeviceModel` 只能 `Default`／`EKSPLA_NLL468`／`NLL497`；`ConnectionType`＝0(USB)／1(RS232)／2(HTTP) 與實際連線一致。
 
