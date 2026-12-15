@@ -27,6 +27,8 @@
 主應用程式 `SimpleSuperBIN_472` 依賴多個硬體控制 DLL，
 基礎設施統一由 `Win_SuperBBase_DLL` 提供。
 
+> 下方為「專案名稱」，不一定等於 repo 名稱：`Win_BeamView_DLL`、`Win_EnergyMax_DLL` 位於 `Win_SerialControl` repo，`Win_RealSense_DLL` 位於 `Win_VisionControl` repo。專案與 repo 對照以 `docs/PROJECT_STRUCTURE.md` §2 為準。
+
 ```
 SuperbCON Solution
 │
@@ -37,12 +39,12 @@ SuperbCON Solution
 │
 ├── Win_ACSController_472       ← 運動控制 (ACS SPiiPlus 軸控)
 ├── Win_LaserControl_DLL        ← 雷射控制 (ILaserService)
-├── Win_BeamView_DLL            ← 光斑量測 (IBeamViewAdapter / TcpClient)
-├── Win_EnergyMax_DLL           ← 能量量測 (IEnergyMaxAdapter / TcpClient)
+├── Win_BeamView_DLL            ← 光斑量測 (IBeamViewAdapter / TcpClient)  [實際在 Win_SerialControl repo]
+├── Win_EnergyMax_DLL           ← 能量量測 (IEnergyMaxAdapter / TcpClient) [實際在 Win_SerialControl repo]
 ├── Win_IOController_DLL        ← I/O 數位輸出入控制
 ├── Win_SerialControl_DLL       ← 序列埠通訊基礎
 ├── Win_RemoteControl_DLL       ← 遠端控制介面
-├── Win_RealSense_DLL           ← Intel RealSense 相機
+├── Win_RealSense_DLL           ← Intel RealSense 相機                     [實際在 Win_VisionControl repo]
 ├── Win_VisionControl_DLL       ← 視覺控制
 └── Win_DXFConverter_DLL        ← DXF 圖檔解析與轉換
 ```

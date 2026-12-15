@@ -171,7 +171,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 - [ ] `StartupFeatureSelection.ini`：要啟用的功能為 `=1`（開發機版全為 0，勿套用）；對應 ini 必須存在；全新機台第一次須用 Admin 登入存設定。
 - [ ] `MotionData.ini`：`[STAGECONTROL] Simulator=0`、`IPAddress`／`Port` 與 ACS 控制器一致（缺 key 預設 `10.0.0.100:701`，連不上時每 10 秒重試、最多 999 次）；各 `[AxisData*]` 的 `No`、`Velocity`、`Acceleration`、`Deceleration`、`Kill_Deceleration`、`Jerk`、`P0`、`P1`、`IsInverse`、`Home_BufferIndex` 與機台一致。
 - [ ] `BeamView.ini`：`IsUse=1`；`BeamViewAppPath` **不可空白**（空白 → 自動連線被跳過 → 20801，見 T14）；`HWDevice`／`Port` 與 BeamView.exe 一致；`IPAddress` key 無作用（見 T17）。
-- [ ] `BeamViewProfile.ini`：`PeakX/PeakY/XProfile/YProfile/ImageName` 與圖檔存在。（此檔 key 由 `Win_BeamView_DLL` 消費；主 repo 無該 DLL 原始碼，無法從主程式碼驗證。）
+- [ ] `BeamViewProfile.ini`：`[Profile]` 節的 `PeakX/PeakY/XProfile/YProfile/ImageName`（`ImageName` 預設 `Default.PNG`，圖檔位於 `Files\`）與圖檔存在；檔名可由 `BeamView.ini` → `[BeamView] ProfileName` 指定（預設 `BeamViewProfile.ini`）。讀取於 `Win_BeamView_DLL`（`BeamViewUserControlModel.cs` L55-80）。
 - [ ] `EnergyMax.ini`：`HWDevice`(COM)、`BaudRate`、`Parity`、`DataBits`、`StopBits`、`ConnectionType`、`EnergyMaxAppPath`、`PollingMode/Command`。
 - [ ] `LaserControl.ini`：`Module`、`DeviceModel`、`HWDevice`(IP)、`Port`、`ConnectionType`、`PowerMeterAppPath`、`EKSPLAThirdPartyAppPath`。
 - [ ] `IOCard.ini`：`BoardName`／`BoardIndex` 與各 `[DIPORTn]/[DOPORTn]`（不可是開發機 `DemoDevice`）。
