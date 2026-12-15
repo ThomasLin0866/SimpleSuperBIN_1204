@@ -443,8 +443,8 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D11a | 既有問題 | BeamView 20801 誤傷修正：`CheckStatusAsync` 的 BeamView 段加「僅在流程真的用到 BeamView 時才中止」保護（或比照 EnergyMax `_IsEnergyMaxInitializing`），避免誤傷 AutoRun | 無（T14 已確認根因；待使用者指示） | 待確認後才進行（使用者指示，與 D11 分開） |
 | D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
-| D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 未開始 |
-| D15 | 啟動流程 | 初始化完成判斷不受 Reset 影響 | T7、T8 | 未開始 |
+| D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 已實作，建置通過，待實測 |
+| D15 | 啟動流程 | 初始化完成判斷不受 Reset 影響 | T7、T8 | 已實作，建置通過，待實測 |
 | D16 | 雷射收尾 | STOP 時直接排入雷射關閉 | T12、T13 | 已實作，待實測（2026-12-15） |
 | D17 | 雷射收尾 | 跑完收尾加 Energy OFF、衰減 0、Stop | T12、T13 | 已實作，待實測（2026-12-15） |
 | D18 | 雷射收尾 | 其他中斷路徑的雷射收尾 | D16 | 已實作，待實測（2026-12-15） |
@@ -460,3 +460,4 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 
 - D5 捆綁兩種不同依賴：「Camera 視角防呆」依賴 D1 的切換按鈕；「切到 HOME 彈窗提示（沿用 RECIPE）」不依賴 D1。項目層級列「D1」仍正確，如需拆細可再分項。
 - D14／D15（依賴 T7、T8）與 D16／D17（依賴 T12、T13）的 T 依賴屬「機台情境確認」性質，非硬性程式依賴：D14「逾時不清佇列」、D16「STOP 無收尾」等缺陷在程式碼已可靜態確認，T 項資料用於確認機台實際命中與優先順序。
+- D14／D15 已實作（2026-12-15）：D14 在 `RunInitializeRecipeAsync` 的 `!completed` 分支補 `_FlowControl.Stop()` 清殘留佇列；D15 將 `WaitInitializeRecipeFinishedAsync` 的完成判斷改為訂閱 `_FlowControl.TaskCompleted` 獨立累計完成數，不再依賴會被 Flow Reset／Stop 歸零的 `FinishedTaskCount`／`QueueTaskCount`。

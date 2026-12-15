@@ -3025,6 +3025,10 @@ namespace SimpleSuperbIN_472.ViewModel
                         "Failed",
                         _InitializationAbortReason));
 
+                    // D14：逾時或中止時清空排程器佇列，
+                    // 避免殘留 Initialize Task 污染後續 AUTO RUN 製程。
+                    _FlowControl.Stop();
+
                     return false;
                 }
 
@@ -3054,53 +3058,73 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private async Task<bool> WaitInitializeRecipeFinishedAsync(int expectedTaskCount, TimeSpan timeout)
         {
+            if (_FlowControl == null)
+            {
+                _InitializationAbortReason = "FlowControl is null.";
+                return false;
+            }
+
             var sw = Stopwatch.StartNew();
             int idleStableCount = 0;
 
-            while (sw.Elapsed < timeout)
+            // D15：以獨立累計完成數判斷初始化完成。
+            // FinishedTaskCount / QueueTaskCount 會在最後的 Flow Reset（或 Stop/Abort）被歸零，
+            // 因此不能作為完成依據；改訂閱 TaskCompleted 事件累計到預期 Task 數。
+            int completedCount = 0;
+            Action<IDeviceTask> onTaskCompleted = _ => Interlocked.Increment(ref completedCount);
+            _FlowControl.TaskCompleted += onTaskCompleted;
+
+            try
             {
-                if (_Disposed)
+                while (sw.Elapsed < timeout)
                 {
-                    _InitializationAbortReason = "ViewModel disposed during initialization.";
-                    return false;
+                    if (_Disposed)
+                    {
+                        _InitializationAbortReason = "ViewModel disposed during initialization.";
+                        return false;
+                    }
+
+                    if (_FlowControlAbort || _FlowControlRunningAbort)
+                    {
+                        _InitializationAbortReason = "Initialization aborted by flow control.";
+                        return false;
+                    }
+
+                    if (_FlowControl == null)
+                    {
+                        _InitializationAbortReason = "FlowControl is null.";
+                        return false;
+                    }
+
+                    bool noPendingTasks = !_FlowControl.PendingTasks.Any();
+                    bool idle = !_FlowControl.IsBusy;
+
+                    bool completedByCount = Volatile.Read(ref completedCount) >= expectedTaskCount;
+
+                    if (noPendingTasks && idle && completedByCount)
+                    {
+                        idleStableCount++;
+
+                        // 避免剛 Dequeue、尚未 IsBusy=true 的短暫空窗誤判完成
+                        if (idleStableCount >= 3)
+                            return true;
+                    }
+                    else
+                    {
+                        idleStableCount = 0;
+                    }
+
+                    await Task.Delay(1000).ConfigureAwait(false);
                 }
 
-                if (_FlowControlAbort || _FlowControlRunningAbort)
-                {
-                    _InitializationAbortReason = "Initialization aborted by flow control.";
-                    return false;
-                }
-
-                if (_FlowControl == null)
-                {
-                    _InitializationAbortReason = "FlowControl is null.";
-                    return false;
-                }
-
-                bool noPendingTasks = !_FlowControl.PendingTasks.Any();
-                bool idle = !_FlowControl.IsBusy;
-
-                bool completedByCount = _FlowControl.FinishedTaskCount >= expectedTaskCount;
-                bool completedByReset = _FlowControl.FinishedTaskCount == 0 && _FlowControl.QueueTaskCount == 0;
-
-                if (noPendingTasks && idle && (completedByCount || completedByReset))
-                {
-                    idleStableCount++;
-
-                    // 避免剛 Dequeue、尚未 IsBusy=true 的短暫空窗誤判完成
-                    if (idleStableCount >= 3)
-                        return true;
-                }
-                else
-                {
-                    idleStableCount = 0;
-                }
-
-                await Task.Delay(1000).ConfigureAwait(false);
+                _InitializationAbortReason = "WaitInitializeRecipeFinishedAsync timeout.";
+                return false;
             }
-
-            _InitializationAbortReason = "WaitInitializeRecipeFinishedAsync timeout.";
-            return false;
+            finally
+            {
+                if (_FlowControl != null)
+                    _FlowControl.TaskCompleted -= onTaskCompleted;
+            }
         }
 
         public void FlowControl_Insert_AutoRun()
