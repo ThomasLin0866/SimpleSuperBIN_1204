@@ -403,7 +403,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | ID | 主題 | 待確認內容 | 負責 | 狀態 |
 |---|---|---|---|---|
 | T1 | 第一次 AUTO RUN 空跑 | 機台 `Files\LaserControl.ini`（DeviceModel、ConnectionType、HWDevice） | 使用者 | 待確認 |
-| T2 | 第一次 AUTO RUN 空跑 | BeamProfile 子頁是哪個畫面，設定值存在哪裡 | 使用者 | 待確認 |
+| T2 | 第一次 AUTO RUN 空跑 | BeamProfile 是哪個畫面、設定值存在哪裡（2026-12-15 讀碼確認）：BeamProfile 只是按鈕顯示文字，對應 BeamView（光斑量測）子頁，畫面本體為 `Win_BeamView_DLL` 的 `BeamViewUserControl`。設定值存於 `Files\` 下 INI 檔、非資料庫：①`BeamView.ini` `[BeamView]`（IsUse/Module/DeviceModel/HWDevice=IP/Port/ConnectionType/BeamViewAppPath/ProfileName）；②`<ProfileName>`（預設 `BeamViewProfile.ini`）`[Profile]`（PeakX/PeakY/XProfile/YProfile/ImageName）。讀入＝`BeamViewUserControlModel.Initialize`；寫回＝`SaveConfig()`（Initialize 結尾＋Save 按鈕 `SaveProfileCommand`）。頁面按鈕列 SAVE/SAVE AS 為 `Collapsed` 且 `CommandParameter="Laser.ProfileData"` 在 `SaveParameterCommand` 無對應 case（死按鈕，不參與儲存） | 使用者 | 已確認 |
 | T3 | 第一次 AUTO RUN 空跑 | 第一次與第二次的 Attn、Burst（原廠 TOOL） | 使用者 | 待確認 |
 | T4 | 第一次 AUTO RUN 空跑 | AUTO RUN 前後的雷射 State、EnergyLevel、HOME 輪詢顯示 | 使用者 | 待確認 |
 | T5 | 第一次 AUTO RUN 空跑 | 雷射有沒有 Run 成功並完成 5 秒暖機 | 使用者 | 待確認 |
