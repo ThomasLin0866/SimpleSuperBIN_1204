@@ -39,7 +39,8 @@ CheckStatusAsync（約 4300，被週期性呼叫）
   結束：needToShowErrorCodeWindow && !IsErrorCheckByPass && (!suppressAbort || hasSafetyCriticalError)
 		→ 若無視窗開啟：new ErrorCodeAlertWindow(...).Show()（單例），否則 Activate；之後 Delay(1000)
 ```
-- `IsSafetyCriticalError`：10601、15610 與各軸（X、Y、Z、T1、T2、R）硬／軟極限共 24 個碼 + 2 個。
+- `IsSafetyCriticalError`：10601、15610 與各軸（X、Y、Z、T1、T2、R）硬／軟極限共 24 個碼 + 2 個；分類抽到 `IsSafetyCriticalErrorCode(int)`（不含 DEBUG 門檻），`IsSafetyCriticalError` 於 DEBUG 回 false、Release 委派給它。
+- `hasSafetyCriticalError`：由 `ErrorCodeAlertWindowVM.ErrorCodeDatas`（目前啟用錯誤碼）以 `IsSafetyCriticalErrorCode` 推導（D18 起），取代原先僅急停／門檢設 true 的做法，使軸極限安全錯誤在初始化期間也正確顯示視窗。
 - `suppressAbort`＝正在跑初始化 Recipe 且尚未完成（`_IsInitializingRecipe && !_InitializationRecipeCompleted`）：此時非安全碼不中止流程，且不顯示視窗（除非有安全類錯誤）。
 
 ## 5. 疑點／風險（讀碼所得，未實測）
@@ -57,5 +58,5 @@ CheckStatusAsync（約 4300，被週期性呼叫）
 9. **用 `MessageBox` 取代的規範落差**：本專案確有彈窗 VM，但 StatusAlert 開窗的邏輯寫在 `MainWindowViewModel` 內（直接 `new Window`），違反 CLAUDE.md 5.1「ViewModel 禁止 UI 控制項」。
 10. **`CheckStatusAsync` 內重複的 `Task.Run + Delay(1000)`** 讓單次檢查可能阻塞 1 秒以上；急停時還 `await StopAsync()`，在 UI 執行緒上等待（是否在 UI 執行緒執行未確認）。
 11. **`using System.Reflection.Emit`**（ErrorCodeAlertWindowViewModel 第 5 行）無用；與 `Win_SuperBBase_DLL.Model` 的 `Label` 型別可能衝突，是此 using 存在的疑似原因（推測）。
-12. 約 4607 行 `if (_FlowControlAbort && false)` 為停用的自動 Stop，保留的死碼；與第 1 點一同暗示曾為了除錯停用自動中止。
+12. 約 4607 行 `if (_FlowControlAbort)` 原本 `&& false` 停用（D18 已重啟為完整 STOP 收尾）；與第 1 點一同暗示曾為了除錯停用自動中止。
 13. 錯誤碼 15303–15356 的軸命名含 T1／T2，與 `MotionControlPanelModel`（X、Y0、Y1、Z、R）不同，後者已確認未被使用。

@@ -322,10 +322,14 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 - 完整跑完後，實測功率是完全沒變、有下降但不為零，還是延遲後才歸零？
 - 實測功率從哪裡讀（EnergyMax、雷射面板或外部功率計）？
 
-### 待辦（等使用者指示才動手）
-- STOP 的收尾：決定是否在 STOP 時直接排入雷射關閉動作（例如 `AddLaserShutdownTask`），不經過會被略過的 `LaserStep.BuildTasks`。
-- 完整跑完的收尾：決定結尾是否要加上與 `AddLaserShutdownTask` 相同的動作（Energy OFF、衰減值 0、雷射 Stop）。
-- 其他中斷路徑（如 CheckStatus 錯誤設定 `_FlowControlAbort`，約 4933–4938 行）同樣沒有雷射收尾，需一併考慮。
+### 修正紀錄（2026-12-15，已實作、待實機驗證）
+- **D16（STOP 收尾）**：`FlowControlStopCommand` 在 `_FlowControl.Stop()` 清空佇列後，立即 `AddLaserShutdownTask(...)` 排入雷射關閉，1 秒後重啟的排程器會執行它。
+- **D17（完整跑完收尾）**：`FlowControl_Insert_AutoRun` 在編譯 `AutoRun.xaml` 後，於 `FlowStep Stop` 前插入整組雷射收尾（Energy OFF、衰減 0、Stop），再寫 `AUTORUN_END`。
+- **方案 A**：`AddLaserShutdownTask` 抽出 `BuildLaserShutdownTasks(...)`，並新增「雷射 Stop」；連帶使連續流程結束、功率量測結束、離開程式、門檢也一併送 Stop。
+- **D18（其他中斷路徑收尾）**：重啟 `CheckStatusAsync` 結尾被 `&& false` 停用的 `FlowControlStopCommand` hook，使所有中斷路徑（急停、門檢、未連線、未回 Home、軸極限等）都複用 D16 的完整 STOP 收尾（停軸＋清佇列＋關雷射＋重啟排程器）；並讓 `hasSafetyCriticalError` 改由 `ErrorCodeAlertWindowVM.ErrorCodeDatas`（目前啟用錯誤碼）以 `IsSafetyCriticalErrorCode` 推導，補上軸極限安全錯誤在初始化期間被遮蔽的缺口。
+
+### 待辦
+- 實機驗證：完整跑完與 STOP 後，實測功率是否歸零；確認收尾指令（OFF／Attenuator 0／Stop）在雷射原廠 TOOL 上有無生效。
 
 ---
 
@@ -396,7 +400,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 - 每次修改後檢查工作目錄與 commit 是否一致（`git status -sb`、`git diff --stat`）。
 ## 追蹤項目與待辦事項總表（唯一依據）
 
-> 本節是追蹤項目（T）與待辦事項（D）的唯一依據。各章節內的「待辦」「待確認」只是背景說明；編號、狀態、依賴與負責，一律以本表為準。狀態變更時只更新本表。依賴欄與負責欄為推定，非原文件內容。更新日期：2026-12-14。
+> 本節是追蹤項目（T）與待辦事項（D）的唯一依據。各章節內的「待辦」「待確認」只是背景說明；編號、狀態、依賴與負責，一律以本表為準。狀態變更時只更新本表。依賴欄與負責欄為推定，非原文件內容。更新日期：2026-12-15。
 
 ### 一、追蹤項目（待使用者或機台資料確認）
 
@@ -413,8 +417,8 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | T9 | 啟動後 HOME 出現執行中 | 第二次登入時 `_IsInitialized` 是否略過初始化 | Copilot | 待查程式 |
 | T10 | 啟動後 HOME 出現執行中 | RemoteControl 連線後是否自動執行遠端 Recipe | Copilot | 待查程式 |
 | T11 | 啟動後 HOME 出現執行中 | 實機用 DEBUG 還是 Release | 使用者 | 已確認：Release（2026-12-09 使用者回覆） |
-| T12 | 雷射能量不歸零 | 跑完後實測功率的變化情況 | 使用者 | 待確認 |
-| T13 | 雷射能量不歸零 | 功率從哪裡讀 | 使用者 | 待確認 |
+| T12 | 雷射能量不歸零 | 跑完後實測功率的變化情況：雷射主機仍保持在 EMISSION 狀態（2026-12-15 使用者確認） | 使用者 | 已確認 |
+| T13 | 雷射能量不歸零 | 功率從哪裡讀：透過雷射主機原廠軟件直接讀取雷射狀態（2026-12-15 使用者確認） | 使用者 | 已確認 |
 | T14 | BeamView 20801 | 讀碼發現（2026-12-09）：<br>①`IsConnected` 是一次性旗標，只在 `Connect()` 成功設 true、`Disconnect()`／`Connect()` 開頭設 false；BeamView DLL 無 timer/heartbeat/重連，`CheckConnectionAsync` 只被 `Connect()` 呼叫一次；<br>②`SendRequestAsync` 吞掉所有例外回傳 ""，量測途中即時斷線不會反映到 `IsConnected`，`BeamViewTask` 仍標記成功；<br>③`CheckStatusAsync` 的 BeamView 段（4633）無「初始化中」保護（對比 EnergyMax `_IsEnergyMaxInitializing` 4616），`BeamViewUserControlModel._IsStarted` 為 write-only 死代碼；<br>④已確認出事機台為 **Release**：`RequestFlowAbortIfNeeded` 於 Release 會設 `_FlowControlAbort=true` 中止進行中流程（DEBUG 只 `Debug.WriteLine`）；<br>⑤`BeamViewAppPath` 為空時（Debug `bin\x64\Debug\Files\BeamView.ini` 即為空），`Call3rdAppCommand("BeamView")` 不啟動 exe、`CheckAppReadyAsync("")` 立即 return false → 自動連線第一關就 return、永不執行 `Connect()` → `IsConnected=false` → 20801，與 BeamView.exe 是否手動開啟無關。<br>⑥補述③（2026-12-10 讀碼確認）：`CheckStatusAsync` 內有 `suppressAbort = _IsInitializingRecipe && !_InitializationRecipeCompleted`（L4368）→ `ShouldAbortForErrorCode`（L5007）會抑制非安全錯誤（含 20801）中止；但 `StartBeamViewAutoConnect` 是背景 `Task.Run`（最長約 16s：`Delay(1000)`＋`CheckAppReadyAsync` 15s），與主流程不同步——一旦 `_IsInitializingRecipe=false`（finally）或 `_InitializationRecipeCompleted=true`（RunInitializeRecipeAsync 內）而 BeamView 連線未完成／已失敗，下個 100ms `CheckStatusAsync` tick 即 20801 + Release 中止；故現有「初始化保護」綁在 recipe 初始化完成、非綁在 BeamView 連線完成，此為 D11 初始化保護要補的缺口。<br>⑦（2026-12-13 讀碼＋實測）`Call3rdAppCommand` 的 `Process.Start(psi)` 直接以含雙引號的 `BeamViewAppPath` 當 `FileName`（未像 `CheckAppAlive`/`CheckAppReadyAsync` 先 `Trim('"')`），**實測確認引號不會導致啟動失敗**；正式機 beamview.exe 是被使用者手動關閉，非啟動失敗。<br>尚缺：<br>①【已確認 2026-12-13】正式機 `Files\BeamView.ini` 的 `BeamViewAppPath` **非空**（=`"C:\Program Files (x86)\Coherent\BeamView\BeamView.exe"`），故 ⑤「路徑空→不啟動」不適用正式機；<br>②【已確認 2026-12-13】20801 跳出時 BeamView.exe **未在執行**（正式機 beamview.exe 被關閉，手動開啟後排除，印證無自動重連缺口）；<br>③【已確認 2026-12-13】220mm AutoRun **未用到 BeamView**（`AutoRun.xaml` 無 `BeamViewStep`；`FlowControl_Insert_AutoRun` 硬編碼 `isUseBeamView=false`，`CheckDeviceConnections` 跳過 BeamView），但 `_CheckMachineStatusTimer`（100ms）→ `CheckStatusAsync` 的 BeamView 段**無條件**偵測 20801（僅判 `_BeamViewControlVM != null`，無 EnergyMax 的 `!_IsEnergyMaxInitializing` 保護）→ AutoRun 期間 20801 仍會 `RequestFlowAbortIfNeeded` → Release 設 `_FlowControlAbort=true` → **誤傷中止 AutoRun** | 使用者＋Copilot | 已確認根因（讀碼＋機台資料 ①②③ 齊全；待 D11 修法） |
 | T15 | Engineer Camera Jog shutdown | 讀碼發現（2026-12-07）：<br>①Jog/Halt 路徑（`MotionControlPanelModel.Receive`、`MotionControlService.JogAxis/HaltAxis/JogAxes/HaltAxes`）無 try/catch，ACS 例外直接上拋；<br>②`App_DispatcherUnhandledException` 設 `Handled=false`，未處理例外會使程式結束；<br>③未註冊 `AppDomain.UnhandledException`/`UnobservedTaskException`，背景執行緒例外會無訊息消失；<br>④`Receive(AxisEventData)` 的 `case "Motion"` 中 `FirstOrDefault` 可能為 null 導致 NullReferenceException；<br>⑤同處 X/Z/R 軸未套用方向速度（`lfVelocity` 只用於 Y）；<br>⑥速度無下限驗證；<br>⑦`IsEnabled` 讀 `_axisStatusCache` 字典，與背景狀態掃描是否有鎖待確認；<br>⑧`Receive` 發送字串訊息，不符強型別規範；<br>⑨（2026-12-13 讀碼）AUTO RUN 製程進行中可切到 Engineer 頁並連續 Jog：Engineer 頁籤 `IsEnabled` 只綁 `SpPageEnabled_Engineer`（只看使用者權限，L5396），`SelectPageType` 切 Engineer 只設 `TabMainSelectedIndex = 2`（L3457）無流程檢查（HOME 的註解亦預期製程中切頁，L3444）；Jog 路徑 `MotionControlPanelModel.Receive` 只檢查 `_AcsControllerService.IsEnabled(軸號)`（軸使能），無 `_FlowControl`／`IsBusy`／AutoRun 判斷 → 製程中 Jog 會與 `AcsMoveTask` 同時對同一軸下指令；ACS 對「軸正在執行 Task 移動時收到 Jog」的行為（拒絕、中斷或丟例外）未查（需看 ACS DLL／實機），若丟例外會因①無 try/catch 上拋。未確認：Engineer 頁各 Jog 按鈕是否都走 `MotionControlPanelModel`。<br>尚缺：事件檢視器堆疊、軸／方向、按住時間、速度設定、Debug/Release | 使用者＋Copilot | 調查中（已讀碼，待當機資料） |
 | T16 | RECIPE 220mm Wafer 當機 | 測試場景：Diameter=220、Stamp/Pitch=10。推論：①Stage 行程超出（路徑外圈超過軸軟/硬限位）→ ACS 例外→ 無 try/catch 導致程式結束（與 T15 同類型）；②LaserSetting 為 null（找不到 532）→ NullReferenceException；③預覽繪圖超出上限；④點數超過下游緩衝區上限；⑤輸入值無驗證。待確認：①當機時間點（Apply、AUTO RUN 移動、還是其他）；②Windows 事件檢視器 .NET Runtime 錯誤堆疊；③Pitch、Position X/Y、機台軸行程；④Debug/Release。期望結果：增加邊界檢查與例外處理（D23 或新待辦） | 使用者＋Copilot | 待確認（已分析，需當機資料） |
@@ -441,9 +445,9 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
 | D14 | 啟動流程 | 初始化逾時或中止時清佇列 | T7、T8 | 未開始 |
 | D15 | 啟動流程 | 初始化完成判斷不受 Reset 影響 | T7、T8 | 未開始 |
-| D16 | 雷射收尾 | STOP 時直接排入雷射關閉 | T12、T13 | 未開始 |
-| D17 | 雷射收尾 | 跑完收尾加 Energy OFF、衰減 0、Stop | T12、T13 | 未開始 |
-| D18 | 雷射收尾 | 其他中斷路徑的雷射收尾 | D16 | 未開始 |
+| D16 | 雷射收尾 | STOP 時直接排入雷射關閉 | T12、T13 | 已實作，待實測（2026-12-15） |
+| D17 | 雷射收尾 | 跑完收尾加 Energy OFF、衰減 0、Stop | T12、T13 | 已實作，待實測（2026-12-15） |
+| D18 | 雷射收尾 | 其他中斷路徑的雷射收尾 | D16 | 已實作，待實測（2026-12-15） |
 | D19 | RecipeTrace | 記錄格式與檔案 | 無 | 已完成，實測 OK（`a23ce70`，已 push） |
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |

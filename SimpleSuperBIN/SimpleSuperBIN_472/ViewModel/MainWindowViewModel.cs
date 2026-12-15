@@ -1243,6 +1243,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     _AcsControllerService.HaltAllSystemAxes();
                 }
                 _FlowControl.Stop();
+                AddLaserShutdownTask(SelectedLaserSettingItem?.WaveLength ?? "532nm", 1000, "STOP, Laser Off");
                 Task.Run(async () =>
                 {
                     await Task.Delay(1000).ConfigureAwait(false);
@@ -3256,7 +3257,12 @@ namespace SimpleSuperbIN_472.ViewModel
 
             // 結束記錄排在最後的 FlowStep Stop 之前，避免 Reset 後多出一個任務
             int stopIndex = compiledTasks.FindLastIndex(t => t is FlowTask ft && ft.Action == FlowControlTaskCommand.Stop);
+            var shutdownTasks = BuildLaserShutdownTasks(laserSetting?.WaveLength ?? "532nm", delayValue, "AutoRun Finish, Laser Off").ToList();
+            if (stopIndex >= 0) compiledTasks.InsertRange(stopIndex, shutdownTasks);
+            else compiledTasks.AddRange(shutdownTasks);
+
             var endTrace = new ActionTask(() => Model.RecipeTrace.Write("AUTORUN_END", "Completed"), "RecipeTrace AutoRun End");
+            stopIndex = compiledTasks.FindLastIndex(t => t is FlowTask ft && ft.Action == FlowControlTaskCommand.Stop);
             if (stopIndex >= 0) compiledTasks.Insert(stopIndex, endTrace);
             else compiledTasks.Add(endTrace);
 
@@ -3391,13 +3397,20 @@ namespace SimpleSuperbIN_472.ViewModel
             }
         }
 
-        private void AddLaserShutdownTask(string waveLength = "532nm", int delayValue = 1000, string description = "Laser OFF")
+        private IEnumerable<IDeviceTask> BuildLaserShutdownTasks(string waveLength, int delayValue, string description)
         {
             var laserProvider = CurrentLaser;
-            if (laserProvider == null) return;
-            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, $"{description}", delayValue));
-            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.PGConfig, "SetPGConfig", waveLength, 0, $"{description} change wavelength : {waveLength}", delayValue));
-            _FlowControl.AddTask(new LaserTask(laserProvider, LaserTaskCommand.Attenuator, $"SetAttnValue{waveLength}", waveLength, 0, $"{description} set AttnValue to 0", delayValue));
+            if (laserProvider == null) yield break;
+            yield return new LaserTask(laserProvider, LaserTaskCommand.Energy, "SetEnergyLevel", "OFF", 0, $"{description}", delayValue);
+            yield return new LaserTask(laserProvider, LaserTaskCommand.PGConfig, "SetPGConfig", waveLength, 0, $"{description} change wavelength : {waveLength}", delayValue);
+            yield return new LaserTask(laserProvider, LaserTaskCommand.Attenuator, $"SetAttnValue{waveLength}", waveLength, 0, $"{description} set AttnValue to 0", delayValue);
+            yield return new LaserTask(laserProvider, LaserTaskCommand.Stop, "Stop", "", 0, $"{description} Stop", delayValue);
+        }
+
+        private void AddLaserShutdownTask(string waveLength = "532nm", int delayValue = 1000, string description = "Laser OFF")
+        {
+            foreach (var task in BuildLaserShutdownTasks(waveLength, delayValue, description))
+                _FlowControl.AddTask(task);
         }
 
         private void AddMoveToPositionTasks(double targetX, double targetY, bool isWaitUntilAxisStop, int moveDelay, int extraDelay)
@@ -4399,7 +4412,6 @@ namespace SimpleSuperbIN_472.ViewModel
         private async Task CheckStatusAsync()
         {
             bool suppressAbort = _IsInitializingRecipe && !_InitializationRecipeCompleted;
-            bool hasSafetyCriticalError = false;
 
             bool isErrorCodeAlertWindowOpen =
                 Application.Current != null &&
@@ -4421,8 +4433,6 @@ namespace SimpleSuperbIN_472.ViewModel
 
                                 if (!DIPorts[i].Value)
                                 {
-                                    hasSafetyCriticalError = true;
-
                                     if (DOPorts != null && DOPorts.Count > 3)
                                     {
                                         DOPorts[3].Value = true;
@@ -4461,8 +4471,6 @@ namespace SimpleSuperbIN_472.ViewModel
 
                                 if (!DIPorts[i].Value && !ErrorCodeAlertWindowVM.IsDoorCheckByPass)
                                 {
-                                    hasSafetyCriticalError = true;
-
                                     if (DOPorts != null && DOPorts.Count > 0)
                                     {
                                         DOPorts[0].Value = true;
@@ -4680,6 +4688,9 @@ namespace SimpleSuperbIN_472.ViewModel
                     RequestFlowAbortIfNeeded(errorCode, "BeamView not connected.");
             }
 
+            bool hasSafetyCriticalError = ErrorCodeAlertWindowVM?.ErrorCodeDatas?
+                .Any(c => IsSafetyCriticalErrorCode(c.Code)) == true;
+
             bool shouldShowErrorWindow = needToShowErrorCodeWindow && !ErrorCodeAlertWindowVM.IsErrorCheckByPass 
                 && (!suppressAbort || hasSafetyCriticalError);
 
@@ -4703,7 +4714,7 @@ namespace SimpleSuperbIN_472.ViewModel
                     _ErrorCodeAlertWindowSingleton.Activate();
                 }
 
-                if (_FlowControlAbort && false)
+                if (_FlowControlAbort)
                 {
                     FlowControlStopCommand.Execute(null);
                 }
@@ -5053,6 +5064,15 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private bool IsSafetyCriticalError(int errorCode)
         {
+#if DEBUG
+            return false;
+#else
+            return IsSafetyCriticalErrorCode(errorCode);
+#endif
+        }
+
+        private static bool IsSafetyCriticalErrorCode(int errorCode)
+        {
             switch (errorCode)
             {
                 case 10601: // Emergency stop
@@ -5081,11 +5101,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 case 15354: // Axis R Hard Right Limit
                 case 15355: // Axis R Soft Left Limit
                 case 15356: // Axis R Soft Right Limit
-#if DEBUG
-                    return false;
-#else
-                        return true;
-#endif
+                    return true;
 
                 default:
                     return false;
