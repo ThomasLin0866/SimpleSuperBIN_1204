@@ -439,7 +439,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 未開始 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
-| D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | 無（T14 已確認根因） | 未開始 |
+| D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | 無（T14 已確認根因） | 已確認無問題，不需處理（2026-12-15） |
 | D11a | 既有問題 | BeamView 20801 誤傷修正：`CheckStatusAsync` 的 BeamView 段加「僅在流程真的用到 BeamView 時才中止」保護（或比照 EnergyMax `_IsEnergyMaxInitializing`），避免誤傷 AutoRun | 無（T14 已確認根因；待使用者指示） | 待確認後才進行（使用者指示，與 D11 分開） |
 | D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |
 | D13 | 介面 | Snap Windows 捲軸 | 無 | 已完成，已 push（`122b830`） |
