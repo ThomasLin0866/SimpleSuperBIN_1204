@@ -94,7 +94,7 @@ C:\安裝資料夾\
 | `RemoteControl.ini`、`PowerMeter.ini` | 機台既有 | 程式有引用（啟動功能清單），Debug 範本未附；是否必備依機台功能確認 |
 | `REMOTECONTROL.ini`（**全大寫**，位於 `Files\`） | 機台既有 | **➕** EKSPLA 雷射（NLL468／NT230）讀的是這個檔（不是 `RemoteControl.ini`）；USB/RS232 原生連線必備 |
 
-> `StartupFeatureSelection.ini` 格式為 `檔名=1`／`true` 啟用，其他值停用。檔案裡沒列的功能保留預設（ini 存在即啟用），明確寫 `=0` 才關閉；ini 檔本身不存在的功能一律停用。
+> `StartupFeatureSelection.ini` 格式為 `檔名=1`／`true` 啟用，其他值停用。檔案裡沒列的功能保留預設：**MainList 的 8 個主要 ini 存在即啟用**（`BeamView.ini`／`EnergyMax.ini`／`Vision.ini`／`IOCard.ini`／`MotionData.ini`／`LaserControl.ini`／`RemoteControl.ini`／`DXF.ini`）；其餘 ini 屬 **PlusInList，存在但預設不啟用**。明確寫 `=0` 才關閉；ini 檔本身不存在的功能一律停用。
 > **全新機台第一次啟動必須用 Admin 登入**並存一次啟動選項；若此檔不存在，Engineer／Operator 按「預設啟動」會被擋下（「找不到 StartupFeatureSelection.ini」），無法進入。
 
 > **➕ 補充（RemoteControl 設定檔在 exe 同層，不在 `Files\`）**：
@@ -171,7 +171,7 @@ robocopy $src $dst /E /XD Files /NFL /NDL /NP
 - [ ] `StartupFeatureSelection.ini`：要啟用的功能為 `=1`（開發機版全為 0，勿套用）；對應 ini 必須存在；全新機台第一次須用 Admin 登入存設定。
 - [ ] `MotionData.ini`：`[STAGECONTROL] Simulator=0`、`IPAddress`／`Port` 與 ACS 控制器一致（缺 key 預設 `10.0.0.100:701`，連不上時每 10 秒重試、最多 999 次）；各 `[AxisData*]` 的 `No`、`Velocity`、`Acceleration`、`Deceleration`、`Kill_Deceleration`、`Jerk`、`P0`、`P1`、`IsInverse`、`Home_BufferIndex` 與機台一致。
 - [ ] `BeamView.ini`：`IsUse=1`；`BeamViewAppPath` **不可空白**（空白 → 自動連線被跳過 → 20801，見 T14）；`HWDevice`／`Port` 與 BeamView.exe 一致；`IPAddress` key 無作用（見 T17）。
-- [ ] `BeamViewProfile.ini`：`PeakX/PeakY/XProfile/YProfile/ImageName` 與圖檔存在。
+- [ ] `BeamViewProfile.ini`：`PeakX/PeakY/XProfile/YProfile/ImageName` 與圖檔存在。（此檔 key 由 `Win_BeamView_DLL` 消費；主 repo 無該 DLL 原始碼，無法從主程式碼驗證。）
 - [ ] `EnergyMax.ini`：`HWDevice`(COM)、`BaudRate`、`Parity`、`DataBits`、`StopBits`、`ConnectionType`、`EnergyMaxAppPath`、`PollingMode/Command`。
 - [ ] `LaserControl.ini`：`Module`、`DeviceModel`、`HWDevice`(IP)、`Port`、`ConnectionType`、`PowerMeterAppPath`、`EKSPLAThirdPartyAppPath`。
 - [ ] `IOCard.ini`：`BoardName`／`BoardIndex` 與各 `[DIPORTn]/[DOPORTn]`（不可是開發機 `DemoDevice`）。
