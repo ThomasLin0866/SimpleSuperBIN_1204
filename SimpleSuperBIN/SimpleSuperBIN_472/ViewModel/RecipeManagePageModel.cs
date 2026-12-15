@@ -407,7 +407,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
         private string DescribeParameters()
         {
-            return $"Rows={SnakeRows?.Count ?? 0}, PitchX={RP_PitchX_Value}, PitchY={RP_PitchY_Value}, Diameter={RP_Diameter_Value}";
+            return $"Rows={SnakeRows?.Count ?? 0}, Disabled={SnakeRows?.Count(r => !r.IsEnabled) ?? 0}, PitchX={RP_PitchX_Value}, PitchY={RP_PitchY_Value}, Diameter={RP_Diameter_Value}";
         }
 
         private void SaveRecipeAs()
@@ -465,7 +465,7 @@ namespace SimpleSuperbIN_472.ViewModel
                 {
                     SnakeRows = loaded;
                     LastRecipePath = path;
-                    Model.RecipeTrace.Write("LOAD_PARA", $"File={path}; Rows={SnakeRows.Count}");
+                    Model.RecipeTrace.Write("LOAD_PARA", $"File={path}; Rows={SnakeRows.Count}; Disabled={SnakeRows.Count(r => !r.IsEnabled)}");
                     InjectEnergyToAttenuatorFunc();
                     if (SnakeRows.Count == 2)
                     {
