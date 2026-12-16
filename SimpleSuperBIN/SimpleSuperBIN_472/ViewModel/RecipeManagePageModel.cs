@@ -175,8 +175,8 @@ namespace SimpleSuperbIN_472.ViewModel
                                     RowY = y1,
                                     Points = row1Pts,
                                     Attenuators = Enumerable.Repeat(tmpAttenuator, row1Pts.Count).ToList(),
-                                    Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row0Pts.Count).ToList(),
-                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row0Pts.Count).ToList(),
+                                    Energies = Enumerable.Repeat(SelectedLaserSetting.LaserEnergy, row1Pts.Count).ToList(),
+                                    BurstCounts = Enumerable.Repeat(SelectedLaserSetting.LaserBurstCount, row1Pts.Count).ToList(),
                                     PitchX = RP_PitchX_Value,
                                     PitchY = RP_PitchY_Value,
                                     WaferDiameter = RP_Diameter_Value
@@ -185,7 +185,7 @@ namespace SimpleSuperbIN_472.ViewModel
 
                             // 3) 生成加工單位（2 個 RecipeManager），供 MainWindowVM 接手到 RecipeManagerList
                             GeneratedRecipeManagers = ProcessingUnitBuilder.BuildRowUnitsAsRecipeManagers(
-                                SnakeRows.ToList(),
+                                rows,
                                 SelectedLaserSetting,
                                 recipeName: "UTypeRowUnits",
                                 laserControlType: LaserControlType.FixedBeam);
@@ -195,7 +195,7 @@ namespace SimpleSuperbIN_472.ViewModel
                             DXFVM.AddDXFPath(row1Pts, DxfEntityType.LwPolyline); // 第二條水平線
 
                             // 可選：如果還要維持舊的 LastSnakeAttenuators debug 值（非必要）
-                            LastSnakeAttenuators = SnakeRows.SelectMany(r => r.Attenuators).ToList();
+                            LastSnakeAttenuators = rows.SelectMany(r => r.Attenuators).ToList();
                             break;
                         case "SType_Backup":
                             TabSampleRecipeSelectedIndex = 0;

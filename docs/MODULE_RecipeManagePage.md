@@ -28,7 +28,7 @@
 `LoadPFCFile(supports\<PfcFile>)` 讀 tab 分隔 `Attenuator<TAB>Energy` → `PFCDataSeries`；`TransferLaserEnergyToAttenuator` 以線性內插由目標能量反推 Attenuator（超出範圍夾到端點）。
 
 ## 5. 疑點／風險（未驗證執行，以下由程式碼閱讀得出）
-1. **U-Type 使用過期資料（高可信）**：約 189–200 行 `BuildRowUnitsAsRecipeManagers(SnakeRows.ToList(), …)` 用的是**舊的 `SnakeRows`**，而新產生的 `rows` 要到 229 行才指派給 `SnakeRows`。第一次按 UType 會得到空（或上次 S-Type）的加工列，預覽卻是新的兩條線。
+1. **U-Type 使用過期資料（高可信）**：約 189–200 行 `BuildRowUnitsAsRecipeManagers(SnakeRows.ToList(), …)` 用的是**舊的 `SnakeRows`**，而新產生的 `rows` 要到 229 行才指派給 `SnakeRows`。第一次按 UType 會得到空（或上次 S-Type）的加工列，預覽卻是新的兩條線。**已修正**：UType 分支改傳剛算好的 `rows`（與 SType 一致），並把 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`。
 2. **建構子可能 NRE**：約 38–43 行 `LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))` 找不到時為 null，隨即 `.Name`／`.PfcFile` 取值；`SampleRecipeSnakeMotionCommand` 內 104、205、217 行同樣 `.Name`。
 3. **PFC 載入失敗時換算會例外（已修正 2026-12-15）**：`TransferLaserEnergyToAttenuator` 於 `PFCDataSeries` 為空（null 或 0 點）時直接回傳 0.0，不再執行 `points[0]`；`LoadPFCFile` 檔案不存在時改為送 `LogMessage(LogSource.SYS, "PFC檔案不存在", …)` 警告，並同步 `IsPFCDataAvailable=false`。UI 上右側加工列的 Attenuator 欄位，在「該列 Energy 經 UI 修改、且 PFC 為空」時以紅色顯示 0（`SnakeRowResult.IsAttenuatorInvalid` 逐列狀態 + `RecipeManagePage.xaml` 的 `DataTrigger`）。
 4. **內插迴圈未排序**：邊界判斷用排序後的 `points`，迴圈卻用未排序的 `PFCDataSeries`。PFC 檔若非單調，結果可能錯。
