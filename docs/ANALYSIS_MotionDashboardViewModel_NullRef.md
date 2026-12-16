@@ -99,4 +99,4 @@ commit `54a1558`「Guard SetAxes HOME/EnableAxes against uninitialized MotionDas
 - 本機路徑：`C:\cs_projects\SimpleSuperBIN_20261204`
 - Remote：
   - `mine` → `https://github.com/ThomasLin0866/SimpleSuperBIN_1204.git`（本分支 upstream，push 目標）
-  - `origin` → `https://github.com/SuperbIN-Git/SimpleSuperBIN.git`
+  - `origin` → `https://github.com/ThomasLin0866/SimpleSuperBIN_1204.git`
