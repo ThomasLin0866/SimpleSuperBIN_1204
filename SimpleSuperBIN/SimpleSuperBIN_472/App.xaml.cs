@@ -8,6 +8,7 @@ using SimpleSuperbIN_472.View;
 using SimpleSuperbIN_472.ViewModel;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Windows;
 using Win_SuperBBase_DLL.Model;
 
@@ -23,11 +24,19 @@ namespace SimpleSuperbIN_472
         public App()
         {
             this.DispatcherUnhandledException += App_DispatcherUnhandledException;
+
+            // 背景執行緒（Thread / ThreadPool）未處理例外
+            AppDomain.CurrentDomain.UnhandledException += App_AppDomainUnhandledException;
+
+            // Task 例外未 Observe（未 await / 未 Wait）
+            TaskScheduler.UnobservedTaskException += App_UnobservedTaskException;
         }
 
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
-            // 印出完整例外資訊
+            // 先落盤，再顯示訊息框
+            Model.CrashLog.Write("Dispatcher", e.Exception);
+
             MessageBox.Show(
                 $"Unhandled Exception: {e.Exception.Message}\n\n{e.Exception.StackTrace}",
                 "Unhandled Exception",
@@ -36,6 +45,20 @@ namespace SimpleSuperbIN_472
             // 你也可以在這裡中斷偵錯
             System.Diagnostics.Debugger.Break();
             e.Handled = false; // 或 true 讓程式繼續
+        }
+
+        private void App_AppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            // 非 UI 執行緒的未處理例外；此事件後程式通常會結束，僅能記錄
+            Model.CrashLog.Write("AppDomain", e.ExceptionObject);
+        }
+
+        private void App_UnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            Model.CrashLog.Write("UnobservedTask", e.Exception);
+
+            // 標記已觀察，避免 Finalizer 執行緒之後再使程式崩潰
+            e.SetObserved();
         }
 
         protected override async void OnStartup(StartupEventArgs e)
