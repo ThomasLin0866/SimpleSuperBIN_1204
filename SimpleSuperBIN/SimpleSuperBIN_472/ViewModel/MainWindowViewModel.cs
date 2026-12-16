@@ -1915,6 +1915,12 @@ namespace SimpleSuperbIN_472.ViewModel
                                 }
                             case EngStageSubPageEnum.Save:
                                 {
+                                    if (HasPointValidationError)
+                                    {
+                                        _Messenger?.Send(new LogMessage(LogSource.SYS, "EngStagePointCommand", "Save", "Point 清單有欄位格式不合法，已禁止儲存"));
+                                        break;
+                                    }
+
                                     _DataBaseModule.SyncMotionPositions(MotionPositionsDatas);
 
                                     axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
@@ -5359,6 +5365,7 @@ namespace SimpleSuperbIN_472.ViewModel
         private int _UserMode = 0;
 
         private bool _IsEngStageSubPageDeleteEnabled = true;
+        private bool _HasPointValidationError = false;
         private bool _IsZAxisEnabled = false;
 
         private LoginWindowViewModel _LoginWindowVM;
@@ -5502,6 +5509,12 @@ namespace SimpleSuperbIN_472.ViewModel
         {
             get => _IsEngStageSubPageDeleteEnabled;
             set { SetProperty(ref _IsEngStageSubPageDeleteEnabled, value); }
+        }
+
+        public bool HasPointValidationError
+        {
+            get => _HasPointValidationError;
+            set { SetProperty(ref _HasPointValidationError, value); }
         }
 
         public bool IsZAxisEnabled

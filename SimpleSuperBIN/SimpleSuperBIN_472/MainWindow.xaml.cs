@@ -18,6 +18,7 @@ namespace SimpleSuperbIN_472
     public partial class MainWindow : Window
     {
         private ViewModel.MainWindowViewModel _ViewModel;
+        private int _PointValidationErrorCount = 0;
 
         public MainWindow()
         {
@@ -36,6 +37,7 @@ namespace SimpleSuperbIN_472
             //_ViewModel.PropertyChanged += ViewModelPropertyChanged;
             //this.DataContext = _ViewModel;
             this.DataContextChanged += MainWindow_DataContextChanged;
+            Validation.AddErrorHandler(PointListBox, PointListBox_ValidationError);
         }
 
         private void MainWindow_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -54,6 +56,20 @@ namespace SimpleSuperbIN_472
                 _ViewModel.PropertyChanged -= ViewModelPropertyChanged;
                 _ViewModel.PropertyChanged += ViewModelPropertyChanged;
             }
+        }
+
+        private void PointListBox_ValidationError(object sender, ValidationErrorEventArgs e)
+        {
+            if (e.Action == ValidationErrorEventAction.Added)
+                _PointValidationErrorCount++;
+            else if (e.Action == ValidationErrorEventAction.Removed)
+                _PointValidationErrorCount--;
+
+            if (_PointValidationErrorCount < 0)
+                _PointValidationErrorCount = 0;
+
+            if (DataContext is ViewModel.MainWindowViewModel vm)
+                vm.HasPointValidationError = _PointValidationErrorCount > 0;
         }
 
         private void ViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)

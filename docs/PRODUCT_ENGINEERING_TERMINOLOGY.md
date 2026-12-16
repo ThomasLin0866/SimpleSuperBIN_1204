@@ -117,7 +117,7 @@
 ### OFFSET 作用範圍
 
 - OFFSET 邏輯只作用於 X、Y。`motion_positions` 資料列雖有 Z、R、T1 欄位，OFFSET 三列的這些欄位沒有任何邏輯讀取。
-- Point 清單 X、Y、Z、R、T1 目前是一般文字輸入，程式沒有任何驗證（待辦 D6）。
+- Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save（D6，已實作）。
 
 ### LaserOffset 使用位置
 
@@ -350,7 +350,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | ID | 分類 | 內容 | 依賴 | 狀態 |
 |---|---|---|---|---|
 | D1–D5 | 已撤銷 | 原「加工中心」設計（外框／外框中心、「以 Camera 中心加工」按鈕、RP_PositionX/Y 唯讀、Camera 視角防呆）已由使用者決定刪除（程式從未實作）；編號保留不重用 | — | 已撤銷 |
-| D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save（目前程式完全沒有驗證） | 無 | 未開始 |
+| D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save | 無 | 已完成 |
 | D7 | 已撤銷 | 原「加工前行程檢查」已由使用者決定不做；編號保留不重用。**現況的保護（程式碼可確認）**：`*_SRLIMIT`、`*_SLLIMIT`、`*_R_LIMIT`、`*_L_LIMIT` 是 `MotionStatus` 的**狀態旗標（bool，無單位）**，來源是 ACS `FAULT` 變數的 bit 5（軟體右限位）、bit 6（軟體左限位）、bit 0（硬體右）、bit 1（硬體左），表示軸「已經」碰到限位；軸一碰到限位，ACS 控制器就在 `FAULT` 設旗標，`CheckStatusAsync()`（經 `UpdateAxisLimitError`）偵測到後加入錯誤碼（軸基底碼 +0 硬左、+1 硬右、+2 軟左、+3 軟右）、請求中止流程並彈出錯誤視窗，屬事後報錯。程式沒有讀取控制器軟體限位的數值，也沒有加工前檢查；超程時延到加工中才發現，中止後的雷射收尾由 D16–D18 處理。控制器是否在限位處擋住軸是 ACS 的行為，程式碼無法確認 | — | 已撤銷 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` L188），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |

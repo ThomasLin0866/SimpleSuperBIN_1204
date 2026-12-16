@@ -911,7 +911,7 @@
                                                             <TextBlock Text="Type" Grid.Column="6" Margin="2" HorizontalAlignment="Stretch"/>
                                                             <TextBlock Text="Deletable" Grid.Column="7" Margin="2" HorizontalAlignment="Stretch"/>
                                                         </Grid>
-                                                        <ListBox Grid.Row="1" Background="Transparent" 
+                                                        <ListBox x:Name="PointListBox" Grid.Row="1" Background="Transparent"
                                                                  ItemsSource="{Binding MotionPositionsDatas}" SelectedItem="{Binding SelectedMotionPosition}">
                                                             <ListBox.ItemTemplate>
                                                                 <DataTemplate>
@@ -927,11 +927,11 @@
                                                                             <ColumnDefinition Width="60" SharedSizeGroup="eng_stage_point_c7"/>
                                                                         </Grid.ColumnDefinitions>
                                                                         <TextBox Text="{Binding Name}" Grid.Column="0" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_x}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_y}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_z}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_r}" Grid.Column="4" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
-                                                                        <TextBox Text="{Binding Position_t1}" Grid.Column="5" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_x, ValidatesOnExceptions=True}" Grid.Column="1" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_y, ValidatesOnExceptions=True}" Grid.Column="2" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_z, ValidatesOnExceptions=True}" Grid.Column="3" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_r, ValidatesOnExceptions=True}" Grid.Column="4" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
+                                                                        <TextBox Text="{Binding Position_t1, ValidatesOnExceptions=True}" Grid.Column="5" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
                                                                         <TextBox Text="{Binding Type}" Grid.Column="6" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
                                                                         <TextBox Text="{Binding Deletable}" Grid.Column="7" Margin="2" HorizontalAlignment="Stretch" Foreground="{StaticResource BrushWhite}" Background="Transparent"/>
                                                                     </Grid>
