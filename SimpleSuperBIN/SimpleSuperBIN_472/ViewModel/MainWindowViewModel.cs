@@ -6397,7 +6397,7 @@ namespace SimpleSuperbIN_472.ViewModel
             set
             {
                 SetProperty(ref _SelectedPFCFileItem, value);
-                LoadLaserSettingPFC(_SelectedPFCFileItem, 1);
+                LoadLaserSettingPFC(_SelectedPFCFileItem, 0);
             }
         }
 
