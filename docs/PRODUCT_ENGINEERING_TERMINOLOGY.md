@@ -91,63 +91,50 @@
 | 名稱 | 定義 | 程式依據 |
 |---|---|---|
 | **Stage 讀值** | ACS 軸控讀到的機台座標。 | `MotionDashboardViewModel.StagePosXValue / StagePosYValue` |
-| **加工位置（Stage 絕對值）** | AUTO RUN 要求 Stage 移到的目標讀值。 | `RECIPE 頂點 + RECIPE 原點位置` |
-| **RECIPE 座標** | RECIPE 頂點座標（`RecipeManagerList` 的頂點）；DXF 預覽光點（含 `SyncSpotLightToStage` 即時同步）使用。 | `Stage 讀值 − RECIPE 原點位置` |
-| **RECIPE 原點位置** | RECIPE 座標 (0,0) 對應的 Stage 絕對值。預設為 `XY_Pos_LaserOffset`；啟用加工中心時為 `加工中心 − 外框中心`。 | 見「加工中心」 |
-| **RECIPE 外框** | `RecipeManagerList` 全部頂點的最小與最大 X、Y（RECIPE 座標）。三種 RECIPE（SType、UType、載入的 JSON／DXF）皆可計算；目前程式沒有此計算。 | 待實作 |
-| **外框中心** | RECIPE 外框的幾何中心（RECIPE 座標）：`((minX+maxX)/2, (minY+maxY)/2)`。 | 待實作 |
-| **RECIPE 頁 Position X/Y（現況）** | RECIPE 頁「Position X/Y (mm)」輸入框（`RP_PositionX/Y_Value`）。進入 RECIPE 頁時被設為 `XY_Pos_LaserOffset` 的 X、Y；可手動修改，但目前**沒有任何程式讀取它做運算**，S 型／U 型路徑產生與 AUTO RUN 都不使用。與 CANVAS 頁的「Position X/Y」（綁 `AddtoChuckOffsetX/Y`）是不同欄位。 | 決定 CC-A 將改為唯讀顯示加工中心 |
+| **加工位置（Stage 絕對值）** | AUTO RUN 要求 Stage 移到的目標讀值。 | `RECIPE 頂點 + XY_Pos_LaserOffset` |
+| **RECIPE 座標** | RECIPE 頂點座標（`RecipeManagerList` 的頂點）；DXF 預覽光點（含 `SyncSpotLightToStage` 即時同步）使用。RECIPE 座標 (0,0) 對應 Stage 讀值 = `XY_Pos_LaserOffset`。(0,0) 在圖形上的位置依 RECIPE 而定：SType 為 wafer 中心；UType 為左下角（第一條線起點）。 | `Stage 讀值 − XY_Pos_LaserOffset` |
+| **RECIPE 頁 Position X/Y** | RECIPE 頁「Position X/Y (mm)」輸入框（`RP_PositionX/Y_Value`）。進入 RECIPE 頁時被設為 `XY_Pos_LaserOffset` 的 X、Y；可手動修改，但**沒有任何程式讀取它做運算**，S 型／U 型路徑產生與 AUTO RUN 都不使用。與 CANVAS 頁的「Position X/Y」（綁 `AddtoChuckOffsetX/Y`）是不同欄位。 | `SelectPageType` 的 Recipe 分支 |
 
-- 「視覺座標」不作為獨立名稱，一律稱「**Camera 視角的 Stage 讀值**」。程式不驗證 Stage 實際位置是否處於 Camera 視角，由操作者決定；程式只記錄最後按下的工具（`MotionToolLastMotion`：Camera／Laser／Precitech，由 To Camera／To Laser／To Precitech 按鈕設定；Stage 子頁對 `XY_Pos_LaserOffset` 按 GO 且 Type 為 1 時也設為 Laser）。
+- 「視覺座標」不作為獨立名稱，一律稱「**Camera 視角的 Stage 讀值**」。程式不驗證 Stage 實際位置是否處於 Camera 視角，由操作者決定；程式只記錄最後按下的工具（`MotionToolLastMotion`：Camera／Laser／Precitech，由 To Camera／To Laser／To Precitech 按鈕設定；Stage 子頁對 `XY_Pos_LaserOffset` 按 GO 且 Type 為 1 時也設為 Laser）。Debug 資料庫中三個 OFFSET 列的 `Type` 皆為 0，GO 只處理 Type 1–4，因此對 OFFSET 列按 GO 目前不動作，也不會設定 `MotionToolLastMotion`。
 - 避免單獨使用「加工座標」一詞，應明確寫「加工位置」或「RECIPE 座標」。
 
 ### OFFSET 點位
 
 | 點位 | 性質 | 說明 |
 |---|---|---|
-| `XY_Pos_LaserOffset` | 絕對值（Stage 讀值） | Set 時直接取 Stage 讀值；預設（未啟用加工中心）時是 RECIPE 座標 (0,0) 的加工位置，即 RECIPE 原點位置。 |
+| `XY_Pos_LaserOffset` | 絕對值（Stage 讀值） | Set 時直接取 Stage 讀值；是 RECIPE 座標 (0,0) 對應的加工位置，即雷射打在 RECIPE 原點時的 Stage 讀值。 |
 | `XY_Pos_CameraOffset` | 差值 | Set 時為 `Stage 讀值 − LaserOffset`；`CameraOffset = Camera 視角的 Stage 讀值 − 加工位置`。 |
 | `XY_Pos_PrecitechOffset` | 差值 | 算法與 CameraOffset 相同。對應的 To Precitech 按鈕目前隱藏（`Visibility=Collapsed`）。 |
 
 ### 換算關係
 
-- 加工位置 = RECIPE 座標 + RECIPE 原點位置
-- RECIPE 座標 = 加工位置 − RECIPE 原點位置
-- 啟用加工中心時，外框中心的加工位置 = 加工中心（外框中心落在加工中心上）
+- 加工位置 = RECIPE 座標 + LaserOffset
+- RECIPE 座標 = 加工位置 − LaserOffset（即 `Stage 讀值 − LaserOffset`；Stage 停在 LaserOffset 時 RECIPE 座標為 (0,0)）
 - Camera 視角的 Stage 讀值 = 加工位置 + CameraOffset
 - 加工位置 = Camera 視角的 Stage 讀值 − CameraOffset
-- To Camera／To Laser 為相對移動：To Camera 為 `Stage 讀值 + CameraOffset`，從 Camera 回 Laser 為 `Stage 讀值 − CameraOffset`。
+- To Camera／To Laser／To Precitech 為相對移動（`EngSubPageMotionCustomizeCommand`）：移動量 = 目標工具偏移 − 上次工具偏移（Laser 的偏移為 0；上次工具依 `MotionToolLastMotion`，為空或 Laser 時視為 0）。因此 Laser→Camera 為 `+ CameraOffset`，Camera→Laser 為 `− CameraOffset`，已是 Camera 時再按 To Camera 移動量為 0。程式不檢查 Stage 實際位置。
 
 ### OFFSET 作用範圍
 
 - OFFSET 邏輯只作用於 X、Y。`motion_positions` 資料列雖有 Z、R、T1 欄位，OFFSET 三列的這些欄位沒有任何邏輯讀取。
-- 驗證規則（**待實作 D6，目前程式沒有任何驗證**；Point 清單 X、Y、Z、R、T1 目前是一般文字輸入）：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save。
+- Point 清單 X、Y、Z、R、T1 目前是一般文字輸入，程式沒有任何驗證（待辦 D6）。
 
-### LaserOffset 使用位置（實作「加工中心」時必須一併處理）
+### LaserOffset 使用位置
 
-`MainWindowViewModel.cs` 中以 `XY_Pos_LaserOffset` 作為 RECIPE 原點位置的地方共三類（2026-12-16 重新核對），必須同步改用 RECIPE 原點位置（預設仍為 LaserOffset；啟用加工中心時為 `加工中心 − 外框中心`），否則加工位置、預覽與光點會不一致：
+`MainWindowViewModel.cs` 中以 `XY_Pos_LaserOffset` 作為 RECIPE 座標原點的地方共三類（2026-12-16 核對）：
 
-| 類別 | 用途 | 位置（2026-12-16 核對；實作 D2 時須再核對） |
+| 類別 | 用途 | 位置（2026-12-16 核對） |
 |---|---|---|
-| AUTO RUN 加工位置 | RECIPE 頂點 + RECIPE 原點位置（外框中心於 AUTO RUN 時以當下頂點重算） | `FlowControl_Insert_AutoRun` 的 `pathProvider`（約 3234–3235 行）；隱藏的連續流程 `FlowControlContinueCommand` 另有一份 `pathProvider`（約 1337–1338），並在首點、各頂點、末點的移動中直接加 LaserOffset（約 1429–1430、1488–1496） |
-| DXF 預覽光點（流程移動時） | 位置 − RECIPE 原點位置 | `HandleACSTaskCommandMessage` 的 `MoveTo_Position`、`MoveTo_Position_Axes`（約 4125–4155 行） |
-| `SyncSpotLightToStage` | `Stage 讀值 − RECIPE 原點位置` 即時同步光點 | 約 5033–5046 行 |
+| AUTO RUN 加工位置 | RECIPE 頂點 + LaserOffset | `FlowControl_Insert_AutoRun` 的 `pathProvider`（約 3234–3235 行）；隱藏的連續流程 `FlowControlContinueCommand` 另有一份 `pathProvider`（約 1337–1338），並在首點、各頂點、末點的移動中直接加 LaserOffset（約 1429–1430、1488–1496） |
+| DXF 預覽光點（流程移動時） | 位置 − LaserOffset | `HandleACSTaskCommandMessage` 的 `MoveTo_Position`、`MoveTo_Position_Axes`（約 4125–4155 行） |
+| `SyncSpotLightToStage` | `Stage 讀值 − LaserOffset` 即時同步光點 | 約 5033–5046 行 |
 
-不屬於上述範圍（維持以 LaserOffset 為準、不改寫）：Stage 子頁 Set／GO／Save、To Camera／To Laser。
+不屬於上述換算：Stage 子頁 Set／GO／Save、To Camera／To Laser，它們直接使用 OFFSET 資料列。
 
 另列說明（2026-12-16 讀碼）：
 
-- 進入 RECIPE 頁時 `RP_PositionX/Y_Value` 被設為 LaserOffset（`SelectPageType` 的 Recipe 分支，約 3478–3479 行），但這兩個值目前**沒有任何讀取者**，不影響加工位置，因此不屬於「必須同步改用」的使用處；它與加工中心的關係見 CC-A、D4。
+- 進入 RECIPE 頁時 `RP_PositionX/Y_Value` 被設為 LaserOffset（`SelectPageType` 的 Recipe 分支，約 3478–3479 行），但這兩個值**沒有任何讀取者**，不影響加工位置。
 - 功率量測流程（`LaserMeasurementAutoCommand`，約 1539 行）只宣告 `motion_XY_LaserOffset`，後續沒有使用。
-
-### 加工中心（新增，待實作）
-
-- **加工中心** = 切換當下 Stage 讀值 − CameraOffset（即 Camera 視角中心對應的加工位置）。
-- **意義**：加工中心是 **RECIPE 外框中心** 要落在的加工位置，不是 RECIPE 座標 (0,0)。RECIPE 座標 (0,0) 不一定是範圍中心：SType 外框對稱，中心約為 (0,0)；UType 的 (0,0) 是左下角，中心在 (PitchX/2, PitchY/2)；載入的 RECIPE 為任意位置。因此 **加工位置 = RECIPE 頂點 + 加工中心 − 外框中心**。
-- 為獨立的執行期值，不改寫 `XY_Pos_LaserOffset`，不寫入資料庫；程式重啟後回到 LaserOffset；可用清除按鈕回到 LaserOffset（RECIPE 原點位置恢復為 LaserOffset）。
-- 操作順序：Engineer 頁右側移動區按「以 Camera 中心加工」記下加工中心 → 切到 RECIPE 頁選 RECIPE（計算外框）→ 切到 HOME 頁 → AUTO RUN。外框中心在 AUTO RUN 時以當下 `RecipeManagerList` 重算，換 RECIPE 後仍一致。
-  - 亦可：RECIPE 頁 LOAD 一個 ARRAY 的 RECIPE 並 APPLY → 切到 Engineer 頁，用 JOG 移到目標位置 → 按「以 Camera 中心加工」記下加工中心 → 切到 HOME 頁 → AUTO RUN。兩種順序皆成立，因為外框中心在 AUTO RUN 時才重算。
-- RECIPE 或 HOME 頁需顯示目前使用的加工中心與外框中心。
 
 ### 操作前提（絕對不可違背）
 
@@ -157,41 +144,7 @@ CameraOffset 只有在下列順序下才代表 Camera 與雷射的差，程式�
 2. 移動 Stage，使 Camera 中心對到**同一個工件點**。
 3. Set `XY_Pos_CameraOffset`。
 
-任何功能設計（含「以 Camera 中心作為 RECIPE 加工中心」）都必須以此前提為基礎；在雷射視角而非 Camera 視角下使用 Camera 相關功能，結果會偏移一個 CameraOffset。
-
-### 已定案的決定（CC-A～CC-M，加工中心）
-
-> 決定編號格式：`CC-` 為加工中心相關決定，`RT-` 為 RecipeTrace 相關決定；與待辦 D、追蹤項目 T 的編號不混用。
-
-| # | 項目 | 決定 |
-|---|---|---|
-| CC-A | `RP_PositionX/Y` | 改為唯讀，顯示目前的加工中心；不存 Camera 中心位置。`RP_PositionX/Y` 不是 RECIPE 範圍的角點，不得當作外框使用。 |
-| CC-B | DXF 預覽光點 | 跟著 RECIPE 原點位置（啟用加工中心時為 `加工中心 − 外框中心`）。 |
-| CC-C | Camera 視角防呆 | 切換時若判斷不是 Camera 視角（或 `MotionToolLastMotion` 為空），彈出警告，仍可繼續，不阻擋。 |
-| CC-D | 「上次 RECIPE」 | 本次執行期間 `RecipeManagerList` 載入的內容；重啟後沒有，沿用「製程未選取」提示。 |
-| CC-E | 切換按鈕 | 放在 Engineer 頁右側移動區 To Camera／To Laser 旁（`MainWindow.xaml` 約 1825 行，Grid.Column=2，為 Engineer 頁共用，不屬於 Camera 子頁 TabItem），文字「以 Camera 中心加工」；軸移動中停用。 |
-| CC-F | 小數點 | 驗證與顯示一律使用 `InvariantCulture`。 |
-| CC-G | `ChuckOffset` | 僅用於 DXF 畫布圖形位置，與本需求無關，不動。 |
-| CC-H | 要求 1 | 只靠既有 Set／Save 加驗證；Camera 準星顯示不動。 |
-| CC-I | OFFSET 三列 `Type` | 機台資料庫與 Debug 副本相同（`Type` 皆為 0），Set／GO 行為維持現況：Set 對三列依名稱處理、不看 Type；GO 只處理 Type 1–4，Type 為 0 時不動作（也不會設定 `MotionToolLastMotion`）。 |
-| CC-J | 清除加工中心按鈕 | RECIPE 頁（`RecipeManagePage.xaml` 約 170–172 行）Save As 的右邊。 |
-| CC-K | 加工中心顯示 | RECIPE 與 HOME 頁各顯示唯讀的加工中心 X、Y 與外框中心 X、Y，小數 3 位。 |
-| CC-L | 加工範圍的中心 | RECIPE 外框的幾何中心，不是 RECIPE 座標 (0,0)。加工位置 = 頂點 + 加工中心 − 外框中心。 |
-| CC-M | RECIPE 外框 | 待辦 D3：對 `RecipeManagerList` 全部頂點取最小／最大值；SType 的 `±(xSteps × PitchX)` 只是上限，以剔除後剩下的點為準。 |
-
-另：切到 HOME 時彈窗提示沿用的 RECIPE；Operator 無法進入 Engineer 頁，不能使用切換按鈕。
-
-### 已定案的決定（CC-N～CC-T，外框、行程檢查與按鈕架構）
-
-| # | 項目 | 決定 |
-|---|---|---|
-| CC-N | 外框範圍顯示 | RECIPE 頁顯示外框範圍（寬 × 高）。 |
-| CC-O | 半個 Pitch | SType 與 UType 的外框要加半個 Pitch（點是單元中心）；載入的 JSON／DXF 沒有 Pitch，只用實際頂點外框。 |
-| CC-P | DXF 與 `ChuckOffset` | DXF 頂點座標不含 `ChuckOffset`；AUTO RUN 維持只加 RECIPE 原點位置，不加 `ChuckOffset`。 |
-| CC-Q | Stage 行程檢查 | 查證：程式目前沒有加工前檢查，只有 `MainWindowViewModel.CheckStatusAsync()`（經 `UpdateAxisLimitError`）對控制器限位旗標（`*_R_LIMIT`、`*_L_LIMIT`、`*_SRLIMIT`、`*_SLLIMIT`）做事後報錯。需新增加工前檢查；行程上下限從 ACS 控制器讀軟體限位（`SLLIMIT`、`SRLIMIT`）。 |
-| CC-R | 檢查不通過 | 阻擋 AUTO RUN 並彈窗。 |
-| CC-S | 檢查時間點 | 按 AUTO RUN 時與切到 HOME 頁時都檢查。 |
-| CC-T | 「以 Camera 中心加工」按鈕的架構（2026-12-14） | 採**提案 1**：按鈕只做「記下加工中心」（如同 Set 的校正命令），**不自動切頁、不自動啟動製程**；使用者記完後自行切到 HOME 頁按 AUTO RUN。理由：符合現有責任分離（Set 記錄／HOME 頁 AUTO RUN 啟動分開），避免在一個按鈕內複製 `SelectPageType(Home)` 副作用與 AUTO RUN 前置檢查，且雷射製程應明確二次啟動。 |
+任何使用 Camera 相關功能的設計都必須以此前提為基礎；在雷射視角而非 Camera 視角下使用 Camera 相關功能，結果會偏移一個 CameraOffset。
 
 ### 新增需求：HOME 頁恢復綠點追蹤（D12 已實作，待實測）
 
@@ -201,10 +154,10 @@ AUTO RUN 執行期間切換離開 HOME 頁，再切回 HOME 頁時，預覽重�
 
 ### 已轉入總表的歷史背景
 
-> 原本此處的「待辦」背景說明已移除，內容全部轉入總表：加工行啟用／停用＝D8；Snap Windows＝D13；BeamView 20801＝T14、D11、D11a；登入後 HOME 出現執行中＝D14、D15 與 T7–T11。以下兩項尚未完成，保留細節：
+> 原本此處的「待辦」背景說明已移除，內容全部轉入總表：加工行啟用／停用＝D8；Snap Windows＝D13；BeamView 20801＝T14、D11、D11a；登入後 HOME 出現執行中＝D14、D15 與 T7–T11。以下兩項已修正，待實機驗證，保留細節：
 
 - 既有問題 1（D9）：UType 分支以舊的 `SnakeRows` 建立加工單位（`RecipeManagePageModel.cs` 的 UType 分支）。**已修正**：UType 分支改傳當下剛算好的 `rows`（與 SType 一致）。
-- 既有問題 2（D10）：Pitch 為負時警告文字誤寫 Diameter 且不中止。
+- 既有問題 2（D10）：Pitch 為負時警告文字誤寫 Diameter 且不中止。**已修正**：三項負值檢查各自送出正確欄位名，任一負值即 `return` 中止。
 
 ## 產品專屬定義：SimpleSuperBIN 執行層用語
 
@@ -260,13 +213,13 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 |---|---|---|
 | RT-T | 使用者 | 記錄帳號名稱（不是只有權限等級）。 |
 | RT-U | 記錄的載入種類 | `.para`、`.rcp`、Recipe Editor 的 XAML、DXF 載入，全部記錄。 |
-| RT-V | 執行製程的內容 | 不只名稱或路徑，要連同參數（如 Pitch、直徑、加工中心、外框）。 |
+| RT-V | 執行製程的內容 | 不只名稱或路徑，要連同參數（如 Pitch、直徑）。 |
 | RT-W | 存檔方式 | 即時寫檔，使用專用的 RECIPE 追蹤檔 `RecipeTrace-yyyy-MM-dd.log`，不依賴 100 筆記憶體清單。 |
 | RT-X | 保存期限 | 不自動清理舊檔；每天建立一個新的追蹤檔。 |
 | RT-Y | 記錄時間點 | 按下 AUTO RUN 時記一次；實際開始與結束也各記一次。 |
 | RT-Z | 未登入的帳號 | 未登入或取消登入（以 Operator 預設登入）時，記錄中的帳號寫成 `Operator`。 |
 
-### 實作狀態（D19–D21 已實作，實測 OK；D22 未做）
+### 實作狀態（D19–D21 已實作，實測 OK）
 - 檔案：`<exe 目錄>\Logs\RecipeTrace-yyyy-MM-dd.log`（UTF-8，每日一檔，不清理，即時追加）。
 - 格式：`yyyy-MM-dd HH:mm:ss.fff | 帳號 | 事件 | 內容`。
 - 事件：`LOGIN`、`LOGOUT`、`LOAD_PARA`、`SAVE_PARA`、`LOAD_XAML`、`SAVE_XAML`、`LOAD_DXF`、`SET_RCP`、`AUTORUN_PRESS`、`AUTORUN_CANCEL`、`AUTORUN_START`、`AUTORUN_END`、`STOP`。
@@ -280,7 +233,6 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 - 設計目前登入帳號的保存方式（供記錄使用）：登入成功時保存帳號；登出與登入失敗時清除。`MainWindowViewModel` 與 `LoginWindowViewModel` 目前都沒有保存。
 - 帳號保存的預設值為 `Operator`（登出、登入失敗、取消登入時皆回到此值，決定 RT-Z）。
 - 在載入（`.para`、`.rcp`、XAML、DXF）、儲存與 AUTO RUN 的按下、開始、結束處加入記錄。
-- 外框與加工中心的參數記錄，依賴 D3 與加工中心功能；未實作前先記錄 RECIPE 參數與檔名。
 
 ## 問題查證：STOP 或製程結束後雷射能量不歸零（D16–D18 已實作，待實機驗證）
 
@@ -389,7 +341,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | T15 | Engineer Camera Jog shutdown | 讀碼發現（2026-12-07，2026-12-16 依實際 Jog 路徑重寫）：<br>**實際路徑**：Engineer 右側 Jog／Step 輪盤是 `MotionDashboard.xaml` 內的 `MotionUserControl`，送出 `AxisData`／`AxisEventData` 訊息，由 `MotionDashboardControlModel`（`Win_ACSController_472`）的 `Receive(AxisData)` 與 `HandleAxisEventData` 呼叫 `JogAxis`／`HaltAxis`／`MoveToPoint`；Jog 區 Stage Pos 文字框按 Enter 則走 `AxisFunction_MoveToPosition`。`MotionControlPanelModel`（舊版分析對象）全專案沒有建立者，`MainWindow.xaml` 中對應的 DataTemplate 已註解，屬死碼，先前針對它的發現不適用。<br>①`MotionControlService.JogAxis`／`HaltAxis`／`JogAxes`／`HaltAxes` 直接呼叫 ACS（`_acs.Jog`／`Halt`／`JogM`／`HaltM`），無 try/catch，呼叫端 `MotionDashboardControlModel` 也沒有，ACS 例外直接上拋；<br>②`App_DispatcherUnhandledException` 設 `Handled=false`，未處理例外會使程式結束；<br>③未註冊 `AppDomain.UnhandledException`／`UnobservedTaskException`，背景執行緒例外會無訊息消失；<br>④（新）`HandleAxisEventData` 的 Jog／Step 分支以 `AxisDatas.FirstOrDefault(a => a.AxisNo == ptrAxis)` 取軸資料後直接讀 `axisData.IsEnable`、`axisData.Velocity`，找不到軸時 `axisData` 為 null 會 NullReferenceException；`HandleMotionTaskCommandMessage` 的 Halt 分支也有同樣寫法；<br>⑤速度無下限驗證（`StageSpeed` 為文字框輸入，沒有檢查）；<br>⑥Jog 路徑對所有軸都套用正負號（`StageSpeed` 或 `axisData.Velocity`），先前「X/Z/R 軸未套用方向速度」只針對死碼，不成立；<br>⑦`IsEnabled` 讀 `_axisStatusCache` 字典，與背景狀態掃描是否有鎖待確認；<br>⑧（2026-12-13 讀碼）AUTO RUN 製程進行中可切到 Engineer 頁並連續 Jog：Engineer 頁籤 `IsEnabled` 只綁 `SpPageEnabled_Engineer`（只看使用者權限），`SelectPageType` 切 Engineer 只設 `TabMainSelectedIndex`，無流程檢查（HOME 的註解亦預期製程中切頁）；實際 Jog 路徑只在軸未使能時自動呼叫 `EnableAxis`，**無 `_FlowControl`／`IsBusy`／AutoRun 判斷** → 製程中 Jog 會與 `AcsMoveTask` 同時對同一軸下指令；ACS 對「軸正在執行 Task 移動時收到 Jog」的行為（拒絕、中斷或丟例外）未查（需看 ACS DLL／實機），若丟例外會因①無 try/catch 上拋。<br>尚缺：事件檢視器堆疊、軸／方向、按住時間、速度設定、Debug/Release；是否清除死碼 `MotionControlPanelModel` | 使用者＋Copilot | 調查中（已讀碼，待當機資料） |
 | T16 | RECIPE 220mm Wafer 當機 | 測試場景：Diameter=220、Stamp/Pitch=10。推論：①Stage 行程超出（路徑外圈超過軸軟/硬限位）→ ACS 例外→ 無 try/catch 導致程式結束（與 T15 同類型）；②LaserSetting 為 null（找不到 532）→ NullReferenceException；③預覽繪圖超出上限；④點數超過下游緩衝區上限；⑤輸入值無驗證。待確認：①當機時間點（Apply、AUTO RUN 移動、還是其他）；②Windows 事件檢視器 .NET Runtime 錯誤堆疊；③Pitch、Position X/Y、機台軸行程；④Debug/Release。期望結果：增加邊界檢查與例外處理（D23 或新待辦） | 使用者＋Copilot | 待確認（已分析，需當機資料） |
 | T17 | BeamView.ini key 矛盾（2026-12-10 更正） | 更正前次描述：不是「兩 key 打架」。實際連線只讀 `HWDevice`／`Port`（`BeamViewUserControlModel.Initialize()` L50-51 → 餵給 `BeamViewAdapter(BeamViewIP, BeamViewPort)`）；`IniAppConfiguration.BeamViewIpAddress`（讀 `IPAddress`，L87）與 `IniAppConfiguration.BeamViewPort`（預設 `5000`，L90）在全 codebase 無任何呼叫者，是孤兒死代碼；`IPAddress` key 不存在於 ini、程式也不寫入。另 `PROJECT_STRUCTURE.md` L181 把 `IAppConfiguration` 描述成 BeamView IP/Port 來源，屬文件誤導 | Copilot | 待確認（是否移除死代碼／更正文件） |
-| T18 | CANVAS DXF Position X/Y（`ChuckOffset`）與實際加工位置的關聯性（2026-12-13） | 讀碼發現：①Position X/Y 欄位綁 `AddtoChuckOffsetX/Y`；Add To Chuck 時是**絕對值**（存成該 DXF 的 `ChuckOffset`，`DXF_Settings_AddToChuckCommand`），Set 時是**增量**（`ChuckOffset += 欄位值`，`DXF_Settings_SetToChuckCommand`，欄位不清零），滑鼠拖曳寫入的也是增量（`MainWindow.xaml.cs` 的畫布滑鼠移動處理）。②預覽位置：控制項左緣 = `ChuckOffset − W/2`（`DxfCanvasCenterX − DxfBoundsLeft = W/2`），故 `ChuckOffset` 對應 DXF 外框**中心**，非左上角。③`ChuckOffset` 在程式中只用於畫布預覽位置、Set／Add、Log 顯示；DXF 頂點座標不含 `ChuckOffset`，AUTO RUN 加工位置 = RECIPE 頂點 + RECIPE 原點位置（目前 = `XY_Pos_LaserOffset`），不加 `ChuckOffset`（見決定 CC-G、CC-P）→ **`ChuckOffset` 目前不影響實際加工位置**。④程式無「Chuck 座標系」定義：無 Chuck 原點、尺寸、有效範圍；畫布（`MainWindow.xaml`、`DxfCanvasUserControl.xaml`、DXF DLL）搜尋未見 Chuck／Wafer 外框繪製（依關鍵字搜尋，未逐行讀全部畫布 XAML）；Add 前無範圍檢查，只檢查數量上限 `DXF_Count_Max`（預設 9，來源為設定檔 `DxfCountMax`）；Set 只作用於已 Add 且已選取的 DXF。⑤`ChuckOffset` 與 Stage 座標無換算關係。⑥（2026-12-16 讀碼確認）多張 DXF 在 AUTO RUN 時：`pathProvider` 對所有啟用 `RecipeManager` 的頂點只加 LaserOffset，各 DXF 以自己的 CAD 座標落在同一座標系，`ChuckOffset` 不參與；⑦`OffsetToChuck`（畫面 ToChuck X/Y）全專案沒有任何寫入者，恆為 (0,0)，只用來顯示；⑧Set 後 `AddtoChuckOffsetX/Y` 不會清零（`DXF_Settings_SetToChuckCommand` 沒有重設）。尚缺：使用者實際用途與預期（Position X/Y 是否應影響加工位置） | 使用者＋Copilot | 待確認（已讀碼，待使用者說明預期） |
+| T18 | CANVAS DXF Position X/Y（`ChuckOffset`）與實際加工位置的關聯性（2026-12-13） | 讀碼發現：①Position X/Y 欄位綁 `AddtoChuckOffsetX/Y`；Add To Chuck 時是**絕對值**（存成該 DXF 的 `ChuckOffset`，`DXF_Settings_AddToChuckCommand`），Set 時是**增量**（`ChuckOffset += 欄位值`，`DXF_Settings_SetToChuckCommand`，欄位不清零），滑鼠拖曳寫入的也是增量（`MainWindow.xaml.cs` 的畫布滑鼠移動處理）。②預覽位置：控制項左緣 = `ChuckOffset − W/2`（`DxfCanvasCenterX − DxfBoundsLeft = W/2`），故 `ChuckOffset` 對應 DXF 外框**中心**，非左上角。③`ChuckOffset` 在程式中只用於畫布預覽位置、Set／Add、Log 顯示；DXF 頂點座標不含 `ChuckOffset`，AUTO RUN 加工位置 = RECIPE 頂點 + `XY_Pos_LaserOffset`，不加 `ChuckOffset`→ **`ChuckOffset` 目前不影響實際加工位置**。④程式無「Chuck 座標系」定義：無 Chuck 原點、尺寸、有效範圍；畫布（`MainWindow.xaml`、`DxfCanvasUserControl.xaml`、DXF DLL）搜尋未見 Chuck／Wafer 外框繪製（依關鍵字搜尋，未逐行讀全部畫布 XAML）；Add 前無範圍檢查，只檢查數量上限 `DXF_Count_Max`（預設 9，來源為設定檔 `DxfCountMax`）；Set 只作用於已 Add 且已選取的 DXF。⑤`ChuckOffset` 與 Stage 座標無換算關係。⑥（2026-12-16 讀碼確認）多張 DXF 在 AUTO RUN 時：`pathProvider` 對所有啟用 `RecipeManager` 的頂點只加 LaserOffset，各 DXF 以自己的 CAD 座標落在同一座標系，`ChuckOffset` 不參與；⑦`OffsetToChuck`（畫面 ToChuck X/Y）全專案沒有任何寫入者，恆為 (0,0)，只用來顯示；⑧Set 後 `AddtoChuckOffsetX/Y` 不會清零（`DXF_Settings_SetToChuckCommand` 沒有重設）。尚缺：使用者實際用途與預期（Position X/Y 是否應影響加工位置） | 使用者＋Copilot | 待確認（已讀碼，待使用者說明預期） |
 | T19 | PFC（功率參數檔 `*.pfc`）資料的使用關聯（2026-12-16 讀碼） | 檔案來源：`<exe目錄>\supports\*.pfc`（只掃第一層，清單只存檔名；清單於初始化與 SAVE AS 後重建，非即時監看資料夾）。**三份獨立資料**：①HOME 圖 `MainWindowViewModel.PFCDataSeries_Home`：啟動時載入第一個檔名含 `532` 的檔（L2813–2814，`targetIndex=2`），之後不再更新；②ENGINEER 圖與 ENGINEER 換算 `MainWindowViewModel.PFCDataSeries`：ENGINEER 下拉選檔時載入（`SelectedPFCFileItem` L6400，`targetIndex=1`），只用於 `LaserCurrentAttenuator` 顯示（L6369）與雷射設定 SAVE 寫入 `AttnValue`（L2614）；③Recipe 加工 `RecipeManagePageModel.PFCDataSeries`：選雷射設定時由 `LoadPFCForCurrentLaser`（L397）載入，優先 DB `LaserSetting.PfcFile`，空白時依波長自動解析 `SPDA01_<波長>nm.pfc`；S/U 型蛇行的 Attenuator 由其 `TransferLaserEnergyToAttenuator`（L323）換算，**不跟隨 ENGINEER 下拉與 HOME 圖**。`PFCFileName` 為單一屬性，`LoadPFCFile` 不分 `targetIndex` 一律寫入，造成 HOME 標題與 HOME 圖不同步（實測 2026-12-16：標題 `SPDA01_532nm_20260602-1.pfc`，圖為 `SPDA01_532nm.pfc` 的近直線，100%≈548 mJ；ENGINEER 圖為 `...20260602-1.pfc`，100%≈498.5 mJ）。另 `MainWindowViewModel.TransferLaserEnergyToAttenuator`（L5211）無空資料防護（同 D26 類型）。尚缺：①DB `LaserSetting.PfcFile` 實際值（決定 Recipe 實際用哪個檔）；②已存 Recipe／AUTO RUN 執行時 Attenuator 是用產生當下的 `AttnValue` 還是執行時重算 | Copilot | 已讀碼，待查 DB `PfcFile` |
 | T20 | 三色燈（右上角 `AlertTowerUserControl`）與實際控制三色燈的 DO 關係（2026-12-16 讀碼） | **顯示鏈**：硬體 DO 輪詢 → `OnIOControlStatusChanged`（`MainWindowViewModel.cs` L4348，逐 bit 把 `DOPorts[port*8+i].Value` 更新為硬體值）→ `SyncAlertTowerFromDOPorts`（L4993）→ `AlertTowerControlModel.RedState/YellowState/GreenState` → 500ms `DispatcherTimer` 切 `IsXxxLightOn` → `AlertTowerUserControl.xaml`（`MainWindow.xaml` L348）。`DOPorts` 來自 `IOControlService`（只收 `Type=="DO"`，依 DB `Dio_Setting` 順序）；`LoadDioSettings`（L4797）以 `Port=index/8`、`Bit=index%8` 建立，故 **`DOPorts[0..2]`＝Port0 Bit0/1/2＝紅/黃/綠（索引寫死於 L4995–4997，非名稱比對）**；蜂鳴器以名稱 `"三色燈BZ"` 查找（L3863），緊急停止另用 `DOPorts[3]`。**控制鏈**：①真的寫硬體：Recipe `DIOStep`→`IOTask`→`IIOAdapt.WriteBit(port,bit,0/1)`（`FlowStep.cs` L567）、DO 按鈕 `SetValueCommand`→`ToggleDO`→`IOService.WriteDOBit`、Recipe 頁真空（Port2 Bit0，`IOControlEventData`→`HandleIOControlEventMessage` L4244→`ToggleDO`）；②只改模型、不寫硬體：門檢（`CheckStatusAsync` L4504–4507 `DOPorts[0].Value=true`）、緊急停止（L4389–4395、L4466–4469 `DOPorts[3].Value=true`）、`ErrorCodeAlertWindowViewModel` 蜂鳴器（Log `SetIO`→L3858 設 `"三色燈BZ"` 的 `.Value`）。原因：`DioSettingModel.Value` setter（`Win_SuperBBase_DLL\Model\SQLite\SQLiteModel.cs` L183）只 `OnPropertyChanged`，不寫硬體；下次硬體輪詢事件會把模型值蓋回實際硬體值。<br>讀碼發現（皆未修改）：<br>①門檢／緊急停止／蜂鳴器三處只讓畫面變色，實體燈與蜂鳴器是否動作未知；<br>②`Initialize.xaml` 把 DO Index 0、1 設 True（T7），依寫死對應＝紅燈＋黃燈，是否合初始化本意待對照正式機 DO 名稱；<br>③畫面只有 Blink／Off（`SyncAlertTowerFromDOPorts` 只給 Blink 或 Off），`On` 僅測試命令 `AlertTowerTestCommand`（`StateCode` 0–7）會用；<br>④`IOControlModule.ToggleDO`（L43–61）以整個 Port 的位元遮罩當 `value` 呼叫 `WriteDOBit(port, bit, value)`，非 0/1；若驅動把非 0 視為 true，關掉一個 bit 而同 Port 其他 bit 仍為 1 時可能被寫成 ON（Advantech `WriteBit` 的 data 語意未確認）；另 `targetPort` 取該 Port 第一個 cell，Log 名稱可能不是目標 bit；<br>⑤`AlertTowerControlModel` L208、L239 的 Tick else 分支用 `RedState` 判斷黃燈／綠燈（計時器只在 Blink 時跑，實際走不到，屬寫錯）。<br>尚缺：①正式機 `Dio_Setting` 的 DO 000–007 名稱（Bit0/1/2 是否紅/黃/綠、Bit3 是否蜂鳴器；Debug DB 只有預設 `DO000…`）；②實機：開門、按緊急停止時實體燈與蜂鳴器是否動作；③Advantech `WriteBit` 對 data>1 的行為 | 使用者＋Copilot | 已讀碼，待正式機 DB 名稱與實機驗證 |
 
@@ -397,13 +349,9 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 
 | ID | 分類 | 內容 | 依賴 | 狀態 |
 |---|---|---|---|---|
-| D1 | 加工中心 | 切換、清除、執行期值、「以 Camera 中心加工」按鈕（採提案 1：只記值，不自動切頁／不自動啟動） | 無 | 未開始 |
-| D2 | 加工中心 | LaserOffset 三類使用處改用 RECIPE 原點位置 | D1、D3 | 未開始 |
-| D3 | 加工中心 | 外框與外框中心計算、顯示寬 × 高 | 無 | 未開始 |
-| D4 | 加工中心 | RP_PositionX/Y 唯讀；兩頁顯示加工中心與外框中心 | D1、D3 | 未開始 |
-| D5 | 加工中心 | Camera 視角防呆；切到 HOME 彈窗提示 | D1 | 未開始 |
-| D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證 | 無 | 未開始 |
-| D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查 | D1、D3 | 未開始 |
+| D1–D5 | 已撤銷 | 原「加工中心」設計（外框／外框中心、「以 Camera 中心加工」按鈕、RP_PositionX/Y 唯讀、Camera 視角防呆）已由使用者決定刪除（程式從未實作）；編號保留不重用 | — | 已撤銷 |
+| D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save（目前程式完全沒有驗證） | 無 | 未開始 |
+| D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查：目前程式沒有加工前檢查，只有 `CheckStatusAsync()`（經 `UpdateAxisLimitError`）對控制器限位旗標（`*_R_LIMIT`、`*_L_LIMIT`、`*_SRLIMIT`、`*_SLLIMIT`）做事後報錯；需新增加工前檢查，行程上下限從 ACS 控制器讀軟體限位；不通過時阻擋 AUTO RUN 並彈窗 | 無 | 未開始 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` L188），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 已修正：三項負值檢查各自送出正確欄位名，且任一負值即 `return` 中止；待實機驗證 |
@@ -419,9 +367,9 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D19 | RecipeTrace | 記錄格式與檔案 | 無 | 已完成，實測 OK（`a23ce70`，已 push） |
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
-| D22 | RecipeTrace | 記錄加工中心與外框參數 | D1、D3、D21 | 暫不做（使用者指示） |
+| D22 | 已撤銷 | 原「記錄加工中心與外框參數」，隨加工中心設計一併刪除；編號保留不重用 | — | 已撤銷 |
 | D23 | Camera Jog | Jog／Halt 路徑（`MotionDashboardControlModel`、`MotionControlService`）加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `HandleAxisEventData`（Jog／Step）與 Halt 分支 `axisData` 可能為 null；加工前邊界檢查（＝D7）；點數與輸入值驗證；死碼 `MotionControlPanelModel` 是否清除待決定 | T15、T16、D7 | 未開始 |
-| D24 | Engineer 頁面 | To Camera／To Laser「有效狀態指示」（位置型）：存在有效工具（`MotionToolLastMotion`）且兩軸 `|Stage 目前讀值 − 錨點| ≤ 0.001` → 綠；偏離 >0.001（Jog／移動中）→ 藍；未按過 → 無色。錨點＝按下時捕捉的目標讀值（`Stage + delta`），避開對加工中心的依賴。Jog 回錨點 ±0.001 內自動回綠；Camera／Laser 互斥（單一有效工具）。UI：`MainWindow.xaml` 兩顆 RadioButton 綁定顏色（`GroupName` 已保證互斥） | 無 | 未開始 |
+| D24 | Engineer 頁面 | To Camera／To Laser「有效狀態指示」（位置型）：存在有效工具（`MotionToolLastMotion`）且兩軸 `|Stage 目前讀值 − 錨點| ≤ 0.001` → 綠；偏離 >0.001（Jog／移動中）→ 藍；未按過 → 無色。錨點＝按下時捕捉的目標讀值（`Stage + delta`）。Jog 回錨點 ±0.001 內自動回綠；Camera／Laser 互斥（單一有效工具）。UI：`MainWindow.xaml` 兩顆 RadioButton 綁定顏色（`GroupName` 已保證互斥） | 無 | 未開始 |
 | D25 | RecipeTrace | HOME 頁右側 Log 視窗下方新增 RECIPE 視窗，即時同步顯示 RecipeTrace（最近 100 筆、啟動載入今日記錄、僅 HOME 頁、內容截斷加水平捲軸、Operator 可見） | D19–D21 | 已實作、建置通過，待實機確認 |
 | D26 | 既有問題 | Recipe 頁 S型/U型蛇行 → `TransferLaserEnergyToAttenuator` 對空 PFC 取 `points[0]` 拋 `ArgumentOutOfRangeException`（正式機 crash）：`74a2e1a` 改回傳 0 並紅字顯示 Attenuator、`LoadPFCFile` 缺檔改送 Log；`fd32072` 讓 `PfcFile` 空白時依波長自動解析 PFC | 無 | 已實作，待實機驗證 |
 | D27 | 既有問題 | `MotionDashboardViewModel` 未初始化（`MotionData.ini` 停用）時 NRE：`54a1558` 已蓋 `SetAxes` HOME/EnableAxes；尚缺 `CheckDeviceConnections` 與各流程 `SetAxisDataAsDefault()`／`AxesEnabledCommand.Execute(null)` 的 null 防護（見 `docs/ANALYSIS_MotionDashboardViewModel_NullRef.md`） | 待使用者指示 | 部分實作（`54a1558`），待補完整 |
@@ -429,6 +377,5 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 
 ### 三、依賴稽核註記（2026-12-13）
 
-- D5 捆綁兩種不同依賴：「Camera 視角防呆」依賴 D1 的切換按鈕；「切到 HOME 彈窗提示（沿用 RECIPE）」不依賴 D1。項目層級列「D1」仍正確，如需拆細可再分項。
 - D14／D15（依賴 T7、T8）與 D16／D17（依賴 T12、T13）的 T 依賴屬「機台情境確認」性質，非硬性程式依賴：D14「逾時不清佇列」、D16「STOP 無收尾」等缺陷在程式碼已可靜態確認，T 項資料用於確認機台實際命中與優先順序。
 - D14／D15 已實作（2026-12-15）：D14 在 `RunInitializeRecipeAsync` 的 `!completed` 分支補 `_FlowControl.Stop()` 清殘留佇列；D15 將 `WaitInitializeRecipeFinishedAsync` 的完成判斷改為訂閱 `_FlowControl.TaskCompleted` 獨立累計完成數，不再依賴會被 Flow Reset／Stop 歸零的 `FinishedTaskCount`／`QueueTaskCount`。
