@@ -351,7 +351,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 |---|---|---|---|---|
 | D1–D5 | 已撤銷 | 原「加工中心」設計（外框／外框中心、「以 Camera 中心加工」按鈕、RP_PositionX/Y 唯讀、Camera 視角防呆）已由使用者決定刪除（程式從未實作）；編號保留不重用 | — | 已撤銷 |
 | D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save（目前程式完全沒有驗證） | 無 | 未開始 |
-| D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查：目前程式沒有加工前檢查，只有 `CheckStatusAsync()`（經 `UpdateAxisLimitError`）對控制器限位旗標（`*_R_LIMIT`、`*_L_LIMIT`、`*_SRLIMIT`、`*_SLLIMIT`）做事後報錯；需新增加工前檢查，行程上下限從 ACS 控制器讀軟體限位；不通過時阻擋 AUTO RUN 並彈窗 | 無 | 未開始 |
+| D7 | 行程檢查 | 加工前行程檢查。現況（讀碼）：`*_SRLIMIT`、`*_SLLIMIT`、`*_R_LIMIT`、`*_L_LIMIT` 是 `MotionStatus` 的**狀態旗標（bool，無單位）**，來源是 ACS `FAULT` 變數的 bit 5（軟體右限位）、bit 6（軟體左限位）、bit 0（硬體右）、bit 1（硬體左），表示軸「已經」碰到限位；`CheckStatusAsync()`（經 `UpdateAxisLimitError`）觸發後加入錯誤碼並請求中止，屬事後報錯。程式**沒有讀取控制器軟體限位的數值**，也沒有任何加工前檢查。需新增：從 ACS 控制器讀取各軸軟體左／右限位數值（變數名與單位須依 ACS 手冊與實機確認，程式碼未定義），再與路徑頂點轉成 Stage 讀值後比對；不通過時阻擋 AUTO RUN 並彈窗 | 無 | 未開始 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` L188），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 已修正：三項負值檢查各自送出正確欄位名，且任一負值即 `return` 中止；待實機驗證 |
