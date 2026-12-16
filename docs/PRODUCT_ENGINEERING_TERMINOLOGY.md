@@ -406,7 +406,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D7 | 行程檢查 | 加工前讀 SLLIMIT/SRLIMIT 檢查 | D1、D3 | 未開始 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
 | D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` L188），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |
-| D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 未開始 |
+| D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 已修正：三項負值檢查各自送出正確欄位名，且任一負值即 `return` 中止；待實機驗證 |
 | D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | 無（T14 已確認根因） | 已確認無問題，不需處理（2026-12-15） |
 | D11a | 既有問題 | BeamView 20801 誤傷修正：`CheckStatusAsync` 的 BeamView 段加「僅在流程真的用到 BeamView 時才中止」保護（或比照 EnergyMax `_IsEnergyMaxInitializing`），避免誤傷 AutoRun | 無（T14 已確認根因；待使用者指示） | 待確認後才進行（使用者指示，與 D11 分開） |
 | D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |

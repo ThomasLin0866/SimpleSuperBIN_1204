@@ -86,14 +86,17 @@ namespace SimpleSuperbIN_472.ViewModel
                     if (RP_Diameter_Value < 0)
                     {
                         _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                        return;
                     }
                     if (RP_PitchX_Value < 0)
                     {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"PitchX value should be positive."));
+                        return;
                     }
                     if (RP_PitchY_Value < 0)
                     {
-                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"Diameter value should be positive."));
+                        _Messenger?.Send(new LogMessage(LogSource.SYS, "RecipeManagePageModel", "SampleRecipeSnakeMotionCommand", $"PitchY value should be positive."));
+                        return;
                     }
                     List<SnakeRowResult> rows = new List<SnakeRowResult>();
                     List<double> attenuators = new List<double>();

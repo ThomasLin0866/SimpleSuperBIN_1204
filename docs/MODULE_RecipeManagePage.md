@@ -32,7 +32,7 @@
 2. **建構子可能 NRE**：約 38–43 行 `LaserSettingDatas.FirstOrDefault(x => x.Name.Contains("532"))` 找不到時為 null，隨即 `.Name`／`.PfcFile` 取值；`SampleRecipeSnakeMotionCommand` 內 104、205、217 行同樣 `.Name`。
 3. **PFC 載入失敗時換算會例外（已修正 2026-12-15）**：`TransferLaserEnergyToAttenuator` 於 `PFCDataSeries` 為空（null 或 0 點）時直接回傳 0.0，不再執行 `points[0]`；`LoadPFCFile` 檔案不存在時改為送 `LogMessage(LogSource.SYS, "PFC檔案不存在", …)` 警告，並同步 `IsPFCDataAvailable=false`。UI 上右側加工列的 Attenuator 欄位，在「該列 Energy 經 UI 修改、且 PFC 為空」時以紅色顯示 0（`SnakeRowResult.IsAttenuatorInvalid` 逐列狀態 + `RecipeManagePage.xaml` 的 `DataTrigger`）。
 4. **內插迴圈未排序**：邊界判斷用排序後的 `points`，迴圈卻用未排序的 `PFCDataSeries`。PFC 檔若非單調，結果可能錯。
-5. **負值檢查無效**：88–99 行只送 Log，不 return；三個訊息都寫 "Diameter value should be positive"（PitchX/Y 的訊息複製錯誤）。
+5. **負值檢查無效**：88–99 行只送 Log，不 return；三個訊息都寫 "Diameter value should be positive"（PitchX/Y 的訊息複製錯誤）。**已修正**：三項各自送出正確欄位名（Diameter/PitchX/PitchY），且任一負值即 `return` 中止，不進入後續產生路徑。
 6. **ApplyCommand 為空殼**：註解掉 `ApplyConfigAsync`，`wvLength`/`attnValue`/`burstLength` 算了沒用（目前 UI 隱藏）。
 7. **Save 不含雷射設定**：`*.para` 只含 `SnakeRows`；讀回後 `SelectedLaserSetting` 沿用目前選擇，同一檔在不同設定下載入結果不同。`LoadRecipe` 無 try/catch，壞檔會直接丟例外；Load 以 JSON 的 `Points.Count` 判斷 U-Type（2 列各 2 點）屬推測。
 8. **違反 MVVM 規則**：VM 內使用 `MessageBox`、`SaveFileDialog`、`OpenFileDialog`（CLAUDE.md 第 5.1、11 節）；VM 並引用 `System.Windows.Media`（Brushes）。
