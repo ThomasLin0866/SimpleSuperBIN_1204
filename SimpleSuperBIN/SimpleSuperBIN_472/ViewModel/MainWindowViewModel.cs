@@ -1767,7 +1767,12 @@ namespace SimpleSuperbIN_472.ViewModel
             MotionStatus = new ObservableCollection<MotionSettingModel>(MotionSettingDatas.Where(_ => _.Type == "STATUS"));
             MotionPositionData = new ObservableCollection<MotionPositionsModel>(MotionPositionsDatas);
 
-            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
+            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService)
+            {
+                LowSpeedWarningThreshold = 5,
+                LowSpeedWarningMessage = "會需要較長時間loading!",
+                LowSpeedWarningTitle = "警告"
+            };
 
             var axisT1Data = MotionDashboardViewModel.AxisDatas.FirstOrDefault(x => x.AxisNo == AxisT1);
             var T1_Pos_P0 = MotionPositionsDatas.FirstOrDefault(x => x.Name == "T1_Pos_P0");

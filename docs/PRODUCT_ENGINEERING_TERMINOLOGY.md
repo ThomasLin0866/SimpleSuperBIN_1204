@@ -373,6 +373,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D26 | 既有問題 | Recipe 頁 S型/U型蛇行 → `TransferLaserEnergyToAttenuator` 對空 PFC 取 `points[0]` 拋 `ArgumentOutOfRangeException`（正式機 crash）：`74a2e1a` 改回傳 0 並紅字顯示 Attenuator、`LoadPFCFile` 缺檔改送 Log；`fd32072` 讓 `PfcFile` 空白時依波長自動解析 PFC | 無 | 已實作，待實機驗證 |
 | D27 | 既有問題 | `MotionDashboardViewModel` 未初始化（`MotionData.ini` 停用）時 NRE：`54a1558` 已蓋 `SetAxes` HOME/EnableAxes；尚缺 `CheckDeviceConnections` 與各流程 `SetAxisDataAsDefault()`／`AxesEnabledCommand.Execute(null)` 的 null 防護（見 `docs/ANALYSIS_MotionDashboardViewModel_NullRef.md`） | 待使用者指示 | 部分實作（`54a1558`），待補完整 |
 | D28 | PFC 顯示 | 修法 B（使用者 2026-12-16 選定）：ENGINEER 下拉選檔時同步更新 HOME 圖與 `PFCFileName`（`SelectedPFCFileItem` setter 的 `LoadLaserSettingPFC(..., 1)` 改 `targetIndex=0`，`MainWindowViewModel.cs` L6400）。只影響顯示，不改變 Recipe 加工資料（見 T19）。改程式前須先單獨向使用者確認 | T19 | 已實作（L6400 `targetIndex` 1→0），建置通過，待實測（2026-12-16） |
+| D29 | Engineer 頁面 | Jog 速度（`Speed (mm/s)` 輸入框，`StageSpeed`）小於等於 5 時跳警告「會需要較長時間loading!」（標題「警告」，確定／取消），確認後才執行 Jog；同一速度值只問一次，改值再問；取消則還原為上次確認值；只擋 Jog，0 與負值也算 ≤5。**架構**：`Win_ACSController` 的 `MotionDashboardControlModel` 提供通用設定（`LowSpeedWarningThreshold`/`LowSpeedWarningMessage`/`LowSpeedWarningTitle`，預設 null 不啟用），檢查邏輯在 `MotionDashboard.xaml.cs`（失去焦點／按 Enter 才檢查，`X10`、`/10` 走同一檢查）；主程式 `MainWindowViewModel.InitializeMotionControls()` 設定門檻 5 與文字 | 無 | 已實作，建置通過，待實測（2026-12-17） |
 
 ### 三、依賴稽核註記（2026-12-13）
 
