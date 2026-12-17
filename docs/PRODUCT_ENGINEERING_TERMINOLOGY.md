@@ -187,7 +187,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 ### 使用提示（與待辦事項的對應）
 
 - 待辦中凡提到「佇列」「收尾動作」「排入任務」，指的都是**任務排程器**的佇列語意（例如 D14／D15 初始化與 AUTO RUN 任務混在同一佇列、D16–D18 STOP 清空佇列導致已排入的收尾 Task 不執行）。
-- 提到「Recipe」「腳本」時，指 **Recipe／RecipeStep**（如 D8 加工行啟用停用、D19–D22 RecipeTrace 的載入／執行記錄；D25 為 HOME 頁顯示）。
+- 提到「Recipe」「腳本」時，指 **Recipe／RecipeStep**（如 D8 加工行啟用停用、D19–D21 RecipeTrace 的載入／執行記錄；D25 為 HOME 頁顯示）。
 - 提到「連線」「未連線」時，指**設備介面（Adapter）**或**服務（Service）**的連線狀態（如 D11 BeamView 20801）。
 
 
@@ -353,7 +353,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D6 | 驗證 | Point 清單 X、Y、Z、R、T1 驗證：只限數字、允許負號與小數、無上下限；紅框標示不合法欄位，有錯誤時禁止 Save | 無 | 已完成 |
 | D7 | 已撤銷 | 原「加工前行程檢查」已由使用者決定不做；編號保留不重用。**現況的保護（程式碼可確認）**：`*_SRLIMIT`、`*_SLLIMIT`、`*_R_LIMIT`、`*_L_LIMIT` 是 `MotionStatus` 的**狀態旗標（bool，無單位）**，來源是 ACS `FAULT` 變數的 bit 5（軟體右限位）、bit 6（軟體左限位）、bit 0（硬體右）、bit 1（硬體左），表示軸「已經」碰到限位；軸一碰到限位，ACS 控制器就在 `FAULT` 設旗標，`CheckStatusAsync()`（經 `UpdateAxisLimitError`）偵測到後加入錯誤碼（軸基底碼 +0 硬左、+1 硬右、+2 軟左、+3 軟右）、請求中止流程並彈出錯誤視窗，屬事後報錯。程式沒有讀取控制器軟體限位的數值，也沒有加工前檢查；超程時延到加工中才發現，中止後的雷射收尾由 D16–D18 處理。控制器是否在限位處擋住軸是 ACS 的行為，程式碼無法確認 | — | 已撤銷 |
 | D8 | RECIPE | 加工行個別啟用／停用（RECIPE 頁最左「啟用」勾選欄；停用行變灰；需重新 APPLY；AUTO RUN 與連續模式只用啟用行；全部停用時提示並不啟動） | 無 | 已完成，實測 OK（`1f5a633`） |
-| D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` L188），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |
+| D9 | 既有問題 | UType 分支仍用舊 SnakeRows | 無 | 已修正：UType 分支改傳 `rows`（`RecipeManagePageModel.cs` UType 分支，約 L191），並將 row1 的 Energies/BurstCounts 由 `row0Pts.Count` 改為 `row1Pts.Count`；待實機驗證 |
 | D10 | 既有問題 | Pitch 為負的警告誤寫 Diameter 且不中止 | 無 | 已修正：三項負值檢查各自送出正確欄位名，且任一負值即 `return` 中止；待實機驗證 |
 | D11 | 既有問題 | BeamView 20801 自動重連／自動重啟 beamview.exe（根因修法 B，治②「exe 被關閉＋無重連」） | 無（T14 已確認根因） | 已確認無問題，不需處理（2026-12-15） |
 | D12 | HOME 頁 | 切回 HOME 恢復綠點與進度 | 無 | 已實作，待實測（`ee2f663`，已 push） |
@@ -367,7 +367,7 @@ RecipeStep.BuildTasks(ctx)  →  IEnumerable<IDeviceTask>
 | D20 | RecipeTrace | 保存登入帳號 | 無 | 已完成，實測 OK（同上） |
 | D21 | RecipeTrace | 載入、儲存、AUTO RUN 處加入記錄 | D19、D20 | 已完成，實測 OK（同上） |
 | D22 | 已撤銷 | 原「記錄加工中心與外框參數」，隨加工中心設計一併刪除；編號保留不重用 | — | 已撤銷 |
-| D23 | Camera Jog | Jog／Halt 路徑（`MotionDashboardControlModel`、`MotionControlService`）加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `HandleAxisEventData`（Jog／Step）與 `HandleMotionTaskCommandMessage`（Jog／Halt）分支 `axisData` 可能為 null；點數與輸入值驗證（T16 假設，待當機資料確認）；死碼 `MotionControlPanelModel` 是否清除待決定。**【已實作 2026-12-16（部分）】**：`MotionDashboardControlModel` 三個 handler 加 try/catch＋`LogMessage` 記錄、Jog／Step／Halt 分支 null 防護（Halt 的 `HaltAxis` 改必執行）；`App.xaml.cs` 補 `AppDomain.UnhandledException`／`TaskScheduler.UnobservedTaskException` 記錄（`Model\CrashLog.cs`，寫 `Logs\Crash-*.log`）。**未做**：點數與輸入值驗證（T16 假設，待當機資料確認）；死碼 `MotionControlPanelModel` 是否清除待決定 | T15、T16 | 已實作（部分） |
+| D23 | Camera Jog | Jog／Halt 路徑（`MotionDashboardControlModel`、`MotionControlService`）加入例外處理與記錄，並補上 `AppDomain.UnhandledException`／`UnobservedTaskException` 記錄；修正 `HandleAxisEventData`（Jog／Step）與 `HandleMotionTaskCommandMessage`（Jog／Halt）分支 `axisData` 可能為 null；點數與輸入值驗證（T16 假設，待當機資料確認）；死碼 `MotionControlPanelModel` 是否清除待決定。**【已實作 2026-12-16（部分）】**：`MotionDashboardControlModel`（在獨立的 `Win_ACSController` repo，commit `6a75bab`，只在 fork `ThomasLin0866/Win_ACSController-` 的 `mine`，`SuperbIN-Git` 的 `origin` 無寫入權限）三個 handler 加 try/catch＋`LogMessage` 記錄、Jog／Step／Halt 分支 null 防護（Halt 的 `HaltAxis` 改必執行）；`App.xaml.cs` 補 `AppDomain.UnhandledException`／`TaskScheduler.UnobservedTaskException` 記錄（`Model\CrashLog.cs`，寫 `Logs\Crash-*.log`）。**未做**：點數與輸入值驗證（T16 假設，待當機資料確認）；死碼 `MotionControlPanelModel` 是否清除待決定 | T15、T16 | 已實作（部分） |
 | D24 | Engineer 頁面 | To Camera／To Laser「有效狀態指示」（位置型）：存在有效工具（`MotionToolLastMotion`）且兩軸 `|Stage 目前讀值 − 錨點| ≤ 0.001` → 綠；偏離 >0.001（Jog／移動中）→ 藍；未按過 → 無色。錨點＝按下時捕捉的目標讀值（`Stage + delta`）。Jog 回錨點 ±0.001 內自動回綠；Camera／Laser 互斥（單一有效工具）。UI：`MainWindow.xaml` 兩顆 RadioButton 綁定顏色（`GroupName` 已保證互斥） | 無 | 未開始 |
 | D25 | RecipeTrace | HOME 頁右側 Log 視窗下方新增 RECIPE 視窗，即時同步顯示 RecipeTrace（最近 100 筆、啟動載入今日記錄、僅 HOME 頁、內容截斷加水平捲軸、Operator 可見） | D19–D21 | 已實作、建置通過，待實機確認 |
 | D26 | 既有問題 | Recipe 頁 S型/U型蛇行 → `TransferLaserEnergyToAttenuator` 對空 PFC 取 `points[0]` 拋 `ArgumentOutOfRangeException`（正式機 crash）：`74a2e1a` 改回傳 0 並紅字顯示 Attenuator、`LoadPFCFile` 缺檔改送 Log；`fd32072` 讓 `PfcFile` 空白時依波長自動解析 PFC | 無 | 已實作，待實機驗證 |
